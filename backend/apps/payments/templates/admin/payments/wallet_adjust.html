@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<p>
+  User: {{ wallet.user }} ·
+  available={{ wallet.available }} ·
+  held={{ wallet.held }}
+</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="submit-row">
+    <input type="submit" class="default" value="Tuzatishni saqlash">
+    <a href="{% url 'admin:payments_wallet_change' wallet.pk %}" class="button cancel-link">Bekor qilish</a>
+  </div>
+</form>
+{% endblock %}

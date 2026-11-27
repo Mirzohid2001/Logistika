@@ -211,6 +211,13 @@ class DriverPayoutRequest(models.Model):
     class Meta:
         db_table = 'driver_payout_requests'
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(status='pending'),
+                name='unique_pending_driver_payout_per_user',
+            ),
+        ]
 
     def __str__(self):
         return f"Payout #{self.id} — {self.user.phone} ({self.amount})"

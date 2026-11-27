@@ -113,6 +113,7 @@ def _write_entry(
     )
 
 
+@transaction.atomic
 def credit_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     amount = money(amount)
     wallet = get_wallet(user, for_update=True)
@@ -126,6 +127,7 @@ def credit_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | Non
     )
 
 
+@transaction.atomic
 def debit_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     amount = money(amount)
     wallet = get_wallet(user, for_update=True)
@@ -141,6 +143,7 @@ def debit_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None
     )
 
 
+@transaction.atomic
 def hold_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     amount = money(amount)
     wallet = get_wallet(user, for_update=True)
@@ -158,6 +161,7 @@ def hold_available(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     )
 
 
+@transaction.atomic
 def release_hold(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     amount = money(amount)
     wallet = get_wallet(user, for_update=True)
@@ -175,6 +179,7 @@ def release_hold(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     )
 
 
+@transaction.atomic
 def capture_hold(user: User, amount: Decimal, **kwargs) -> LedgerEntry | None:
     """Remove held funds without returning them to available (refund/clawback)."""
     amount = money(amount)
@@ -200,6 +205,60 @@ def record_platform_commission(amount: Decimal, **kwargs) -> LedgerEntry | None:
         entry_type=LedgerEntry.TYPE_COMMISSION,
         amount=amount,
         **kwargs,
+    )
+
+
+@transaction.atomic
+def admin_adjust_wallet(
+    user: User,
+    available_delta,
+    *,
+    actor,
+    reason: str,
+    related_payment=None,
+    related_order=None,
+    related_entry_id: int | None = None,
+) -> LedgerEntry | None:
+    """Audited wallet correction. Direct Wallet/LedgerEntry admin edits are forbidden."""
+    import uuid
+
+    delta = money(available_delta)
+    note = (reason or '').strip()
+    if delta == ZERO:
+        raise ValueError('Adjustment amount must be non-zero')
+    if len(note) < 3:
+        raise ValueError('Adjustment reason is required')
+    if actor is None or not getattr(actor, 'is_authenticated', False):
+        raise ValueError('Adjustment actor is required')
+
+    metadata = {
+        'actor_id': getattr(actor, 'id', None),
+        'actor_phone': getattr(actor, 'phone', ''),
+        'reason': note,
+    }
+    if related_entry_id is not None:
+        metadata['related_entry_id'] = int(related_entry_id)
+
+    if delta > ZERO:
+        return credit_available(
+            user,
+            delta,
+            entry_type=LedgerEntry.TYPE_ADMIN_ADJUSTMENT,
+            idempotency_key=f'admin_wallet_adjust:{user.id}:{uuid.uuid4().hex}',
+            note=note[:255],
+            payment=related_payment,
+            order=related_order,
+            metadata=metadata,
+        )
+    return debit_available(
+        user,
+        abs(delta),
+        entry_type=LedgerEntry.TYPE_ADMIN_ADJUSTMENT,
+        idempotency_key=f'admin_wallet_adjust:{user.id}:{uuid.uuid4().hex}',
+        note=note[:255],
+        payment=related_payment,
+        order=related_order,
+        metadata=metadata,
     )
 
 

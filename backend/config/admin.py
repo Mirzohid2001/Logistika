@@ -689,10 +689,13 @@ class CustomAdminSite(AdminSite):
         elif action == 'update_status':
             if not status_code:
                 return _respond("error", "Yangi status tanlanmadi.")
-            new_status = OrderStatus.objects.filter(code=status_code).first()
-            if not new_status:
-                return _respond("error", "Status topilmadi.")
-            Order.objects.filter(id__in=[o.id for o in orders]).update(status=new_status)
+            from apps.orders.transitions import apply_order_status_transitions_bulk
+
+            result = apply_order_status_transitions_bulk(
+                [order.id for order in orders],
+                status_code,
+                actor='admin',
+            )
             channel_layer = get_channel_layer()
             if channel_layer is not None:
                 async_to_sync(channel_layer.group_send)(
@@ -703,7 +706,19 @@ class CustomAdminSite(AdminSite):
                         'updated_at': timezone.localtime(timezone.now()).isoformat(),
                     },
                 )
-            return _respond("success", f"{len(orders)} ta order statusi yangilandi.")
+            if result.failure_count and not result.success_count:
+                first_error = result.failures[0].get('error') or 'Status yangilanmadi.'
+                return _respond("error", f"Hech qaysi order yangilanmadi: {first_error}")
+            if result.failure_count:
+                return _respond(
+                    "warning",
+                    (
+                        f"{result.success_count} ta order yangilandi, "
+                        f"{result.failure_count} tasida xato. "
+                        f"Birinchi xato: {result.failures[0].get('error')}"
+                    ),
+                )
+            return _respond("success", f"{result.success_count} ta order statusi yangilandi.")
         else:
             return _respond("error", "Noto'g'ri bulk amal.")
 

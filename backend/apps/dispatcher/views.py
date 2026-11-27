@@ -42,13 +42,21 @@ def _reject_if_expired_documents(driver: User):
     return document_expiry_forbidden_response(driver)
 
 
-def _apply_assigned_driver(order: Order, driver: User) -> None:
-    order.driver = driver
+def _apply_assigned_driver(order: Order, driver: User, *, actor=None) -> Order:
+    """Set driver and move prepaid commission through the shared balance service."""
+    from apps.payments.balances import transfer_order_driver
+
+    order = transfer_order_driver(order, driver, actor=actor)
     if order.status.code != 'approved_by_client':
         pending_status = OrderStatus.objects.filter(code='pending').first()
-        if pending_status:
+        if pending_status and order.status_id != pending_status.id:
             order.status = pending_status
-    order.save()
+            order.save(update_fields=['status', 'updated_at'])
+    return order
+
+
+def _insufficient_balance_response(exc):
+    return Response(exc.payload(), status=status.HTTP_403_FORBIDDEN)
 
 
 def _driver_presence(last_seen_at):
@@ -209,13 +217,19 @@ class DispatcherAssignView(APIView):
                 if blocked:
                     return blocked
                 
+                from apps.payments.balances import InsufficientBalanceError
+
+                try:
+                    _apply_assigned_driver(order, driver, actor=request.user)
+                except InsufficientBalanceError as exc:
+                    return _insufficient_balance_response(exc)
+
                 assignment = DispatcherAssignment.objects.create(
                     dispatcher=request.user,
                     order=order,
                     assigned_driver=driver,
                     notes=serializer.validated_data.get('notes', '')
                 )
-                _apply_assigned_driver(order, driver)
                 
                 return Response(
                     DispatcherAssignmentSerializer(assignment).data,
@@ -252,6 +266,13 @@ class DispatcherReassignView(APIView):
                 blocked = _reject_if_trip_locked(assignment.order)
                 if blocked:
                     return blocked
+
+                from apps.payments.balances import InsufficientBalanceError
+
+                try:
+                    _apply_assigned_driver(assignment.order, driver, actor=request.user)
+                except InsufficientBalanceError as exc:
+                    return _insufficient_balance_response(exc)
                 
                 assignment.assigned_driver = driver
                 assignment.reassigned_at = timezone.now()
@@ -259,8 +280,6 @@ class DispatcherReassignView(APIView):
                 if serializer.validated_data.get('notes'):
                     assignment.notes = serializer.validated_data['notes']
                 assignment.save()
-                assignment.order.driver = driver
-                assignment.order.save(update_fields=['driver', 'updated_at'])
                 
                 return Response(
                     DispatcherAssignmentSerializer(assignment).data,
@@ -580,20 +599,36 @@ class DispatcherBulkOperationsView(APIView):
                         })
                         continue
                     
+                    from apps.payments.balances import InsufficientBalanceError
+
+                    try:
+                        _apply_assigned_driver(order, driver, actor=request.user)
+                    except InsufficientBalanceError as exc:
+                        results['failed'].append({
+                            'order_id': order.id,
+                            'error': exc.payload().get('error') or str(exc),
+                            'code': exc.payload().get('code'),
+                        })
+                        continue
                     DispatcherAssignment.objects.create(
                         dispatcher=request.user,
                         order=order,
                         assigned_driver=driver,
                         notes=notes
                     )
-                    _apply_assigned_driver(order, driver)
                     results['success'].append(order.id)
                 
                 elif action == 'cancel':
-                    cancelled_status = OrderStatus.objects.filter(code='cancelled').first()
-                    if cancelled_status:
-                        order.status = cancelled_status
-                        order.save()
+                    from apps.orders.transitions import (
+                        OrderTransitionError,
+                        cancel_order_with_settlement,
+                    )
+
+                    try:
+                        cancel_order_with_settlement(order, actor='dispatcher')
+                    except OrderTransitionError as exc:
+                        results['failed'].append({'order_id': order.id, 'error': str(exc)})
+                        continue
                     assignment = DispatcherAssignment.objects.filter(
                         order=order,
                         dispatcher=request.user,
@@ -633,14 +668,23 @@ class DispatcherBulkOperationsView(APIView):
                         dispatcher=request.user
                     ).first()
                     if assignment:
+                        from apps.payments.balances import InsufficientBalanceError
+
+                        try:
+                            _apply_assigned_driver(order, driver, actor=request.user)
+                        except InsufficientBalanceError as exc:
+                            results['failed'].append({
+                                'order_id': order.id,
+                                'error': exc.payload().get('error') or str(exc),
+                                'code': exc.payload().get('code'),
+                            })
+                            continue
                         assignment.assigned_driver = driver
                         assignment.reassigned_at = timezone.now()
                         assignment.status = 'reassigned'
                         if notes:
                             assignment.notes = notes
                         assignment.save()
-                        order.driver = driver
-                        order.save(update_fields=['driver', 'updated_at'])
                         results['success'].append(order.id)
                     else:
                         results['failed'].append({'order_id': order.id, 'error': 'Assignment not found'})
@@ -1389,13 +1433,19 @@ class DispatcherSuggestionsAssignView(APIView):
         if blocked:
             return blocked
 
+        from apps.payments.balances import InsufficientBalanceError
+
+        try:
+            _apply_assigned_driver(order, driver, actor=request.user)
+        except InsufficientBalanceError as exc:
+            return _insufficient_balance_response(exc)
+
         assignment = DispatcherAssignment.objects.create(
             dispatcher=request.user,
             order=order,
             assigned_driver=driver,
             notes='Auto-assigned by suggestion engine'
         )
-        _apply_assigned_driver(order, driver)
 
         return Response(DispatcherAssignmentSerializer(assignment).data, status=status.HTTP_200_OK)
 

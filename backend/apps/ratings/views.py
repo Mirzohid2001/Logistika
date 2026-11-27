@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from django.db.models import Avg, Count, Q
+from .access import can_view_order_ratings
 from .models import Rating, Complaint
 from .serializers import RatingSerializer, RatingCreateSerializer
 from apps.orders.models import Order
@@ -73,7 +74,10 @@ class RatingCreateView(APIView):
             except Exception:
                 pass
 
-            return Response(RatingSerializer(rating).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+            return Response(
+                RatingSerializer(rating, context={'request': request}).data,
+                status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+            )
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -85,14 +89,26 @@ class RatingListView(APIView):
     def get(self, request):
         user_id = request.query_params.get('user_id')
         order_id = request.query_params.get('order_id')
-        
-        if user_id:
-            ratings = Rating.objects.filter(to_user_id=user_id)
-        elif order_id:
-            ratings = Rating.objects.filter(order_id=order_id)
+        base_qs = Rating.objects.select_related('from_user', 'to_user', 'order')
+
+        if order_id:
+            try:
+                order = Order.objects.get(pk=order_id)
+            except Order.DoesNotExist:
+                return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
+            if not can_view_order_ratings(request.user, order):
+                return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+            ratings = base_qs.filter(order_id=order.id)
+        elif user_id:
+            try:
+                target_id = int(user_id)
+            except (TypeError, ValueError):
+                return Response({'error': 'Invalid user_id'}, status=status.HTTP_400_BAD_REQUEST)
+            # Received ratings only — public reputation card (serializer strips PII).
+            ratings = base_qs.filter(to_user_id=target_id)
         else:
-            ratings = Rating.objects.filter(to_user=request.user)
-        
+            ratings = base_qs.filter(to_user=request.user)
+
         serializer = RatingSerializer(ratings, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -1,0 +1,11 @@
+# Optional local-only publish. Copy to docker-compose.override.yml:
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+# Binds are loopback-only — never publish Postgres/Redis on 0.0.0.0.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"

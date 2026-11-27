@@ -219,6 +219,17 @@ class AdvertisementListView(APIView):
                 'code': 'company_inn_required',
             }, status=status.HTTP_403_FORBIDDEN)
 
+        from apps.common.idempotency import (
+            extract_idempotency_key,
+            get_cached_idempotent_response,
+            store_idempotent_response,
+        )
+
+        idem_key = extract_idempotency_key(request)
+        cached = get_cached_idempotent_response(request.user, idem_key)
+        if cached is not None:
+            return cached
+
         serializer = AdvertisementCreateSerializer(data=request.data)
         if serializer.is_valid():
             from apps.payments.balances import InsufficientBalanceError, reserve_advertisement_balances
@@ -231,7 +242,15 @@ class AdvertisementListView(APIView):
                 return Response(exc.payload(), status=status.HTTP_403_FORBIDDEN)
             except ValueError as exc:
                 return Response({'error': str(exc), 'code': 'invalid_balance_request'}, status=status.HTTP_400_BAD_REQUEST)
-            return Response(AdvertisementDetailSerializer(advertisement, context={'request': request}).data, status=status.HTTP_201_CREATED)
+            payload = AdvertisementDetailSerializer(advertisement, context={'request': request}).data
+            store_idempotent_response(
+                user=request.user,
+                key=idem_key,
+                path=request.path,
+                status_code=status.HTTP_201_CREATED,
+                body=payload,
+            )
+            return Response(payload, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

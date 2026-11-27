@@ -4,8 +4,12 @@ import { Platform } from 'react-native';
 import { errorService, AppError, ErrorCode } from './errorService';
 import { authSessionService } from './authSessionService';
 import { getApiBaseUrl, getMediaBaseUrl, getApiDebugInfo } from '../config/appConfig';
+import { shouldExpireSessionOnRefreshFailure } from '../utils/authRefresh';
 import { isTokenExpiringSoon } from '../utils/jwt';
 import { secureTokenStorage } from './secureTokenStorage';
+
+export { shouldExpireSessionOnRefreshFailure } from '../utils/authRefresh';
+export { createIdempotencyKey, idempotencyHeaders } from '../utils/requestIdempotency';
 
 export const getMediaUrl = (path?: string | null): string | null => {
   if (!path) {return null;}
@@ -112,7 +116,10 @@ class ApiService {
             originalRequest.headers.Authorization = `Bearer ${accessToken}`;
             return this.client(originalRequest);
           } catch (refreshError) {
-            await this.handleSessionExpired('Refresh token failed');
+            // P2-01: transient refresh/network failures must not wipe the session mid-trip.
+            if (shouldExpireSessionOnRefreshFailure(refreshError)) {
+              await this.handleSessionExpired('Refresh token rejected');
+            }
             return Promise.reject(errorService.parseError(refreshError));
           }
         }
@@ -219,7 +226,12 @@ class ApiService {
     return requestFn();
   }
 
-  async post<T>(url: string, data?: any, config?: any, retry: boolean = true): Promise<T> {
+  /**
+   * P1-12: mutating methods default to no automatic retry.
+   * A timed-out POST that already committed on the server would otherwise
+   * create duplicate ads/payments. Pass retry=true only for safe, idempotent writes.
+   */
+  async post<T>(url: string, data?: any, config?: any, retry: boolean = false): Promise<T> {
     const isFormData = data instanceof FormData;
     const requestFn = () => this.client.post<T>(url, data, {
       ...config,
@@ -238,7 +250,7 @@ class ApiService {
     return requestFn();
   }
 
-  async put<T>(url: string, data?: any, retry: boolean = true): Promise<T> {
+  async put<T>(url: string, data?: any, retry: boolean = false): Promise<T> {
     const isFormData = data instanceof FormData;
     const requestFn = () => this.client.put<T>(url, data, {
       headers: isFormData
@@ -255,7 +267,7 @@ class ApiService {
     return requestFn();
   }
 
-  async patch<T>(url: string, data?: any, retry: boolean = true): Promise<T> {
+  async patch<T>(url: string, data?: any, retry: boolean = false): Promise<T> {
     const requestFn = () => this.client.patch<T>(url, data).then((res) => res.data);
 
     if (retry) {
@@ -265,7 +277,7 @@ class ApiService {
     return requestFn();
   }
 
-  async delete<T>(url: string, retry: boolean = true): Promise<T> {
+  async delete<T>(url: string, retry: boolean = false): Promise<T> {
     const requestFn = () => this.client.delete<T>(url).then((res) => res.data);
 
     if (retry) {
@@ -275,7 +287,11 @@ class ApiService {
     return requestFn();
   }
 
-  async postFormData<T>(url: string, formData: FormData): Promise<T> {
+  async postFormData<T>(
+    url: string,
+    formData: FormData,
+    config?: { headers?: Record<string, string> },
+  ): Promise<T> {
     let token = await secureTokenStorage.getAccessToken();
     if (token && isTokenExpiringSoon(token)) {
       try {
@@ -288,6 +304,7 @@ class ApiService {
       headers: {
         'Content-Type': 'multipart/form-data',
         Authorization: token ? `Bearer ${token}` : '',
+        ...config?.headers,
       },
     });
     return response.data;

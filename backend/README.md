@@ -89,8 +89,11 @@ DJANGO_SETTINGS_MODULE=config.settings_test python manage.py test
 
 ```bash
 cp backend/.env.example backend/.env
+# SECRET_KEY / POSTGRES_PASSWORD / ALLOWED_HOSTS обязательны; слабые значения при DEBUG=False отклоняются.
 docker compose --env-file backend/.env config --quiet
 docker compose --env-file backend/.env up --build
 ```
 
-В production обязательно замените compose development secret, настройте HTTPS/reverse proxy, private object storage, реальные allowed hosts/origins и секреты интеграций.
+`ALLOWED_HOSTS`, CLICK/Payme/Uzum, FCM и связанные секреты прокидываются в `web`/`celery`/`celery-beat`. Postgres/Redis остаются во внутренней сети; локальный publish — через `docker-compose.override.example.yml`.
+
+В production настройте HTTPS/reverse proxy, private object storage и реальные секреты интеграций.

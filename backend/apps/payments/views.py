@@ -95,6 +95,17 @@ class BalanceTopUpView(APIView):
 
     @extend_schema(request=BalanceTopUpSerializer, responses={201: PaymentSerializer})
     def post(self, request):
+        from apps.common.idempotency import (
+            extract_idempotency_key,
+            get_cached_idempotent_response,
+            store_idempotent_response,
+        )
+
+        idem_key = extract_idempotency_key(request)
+        cached = get_cached_idempotent_response(request.user, idem_key)
+        if cached is not None:
+            return cached
+
         serializer = BalanceTopUpSerializer(data=request.data)
         if not serializer.is_valid():
             raise ValidationError(detail=serializer.errors)
@@ -126,7 +137,11 @@ class BalanceTopUpView(APIView):
             'charge_currency': charge['charge_currency'],
         }
         gateway_payload['usd_to_uzs_rate'] = str(charge['exchange_rate'])
+        if idem_key:
+            gateway_payload['client_idempotency_key'] = idem_key
 
+        # Persist the payment row first so gateway failure can leave an audited
+        # failed/processing status instead of rolling back the whole attempt.
         with transaction.atomic():
             payment = Payment.objects.create(
                 user=request.user,
@@ -135,9 +150,12 @@ class BalanceTopUpView(APIView):
                 payment_method=payment_method,
                 gateway_response=gateway_payload,
             )
-            if payment_method == 'mock':
-                if not getattr(settings, 'PAYMENTS_ALLOW_MOCK', False):
-                    raise PermissionDeniedError(detail='Mock to\'lov usuli o\'chirilgan')
+
+        if payment_method == 'mock':
+            if not getattr(settings, 'PAYMENTS_ALLOW_MOCK', False):
+                raise PermissionDeniedError(detail='Mock to\'lov usuli o\'chirilgan')
+            with transaction.atomic():
+                payment = Payment.objects.select_for_update(of=('self',)).get(pk=payment.pk)
                 payment.transaction_id = f'mock-balance-{payment.pk}-{uuid.uuid4().hex[:10]}'
                 payment.save(update_fields=['transaction_id', 'updated_at'])
                 response_payload = {**gateway_payload, 'mock': True}
@@ -148,15 +166,20 @@ class BalanceTopUpView(APIView):
                     status_new='completed',
                     gateway_response=response_payload,
                 )
-            else:
-                initiate_gateway_payment(payment)
+        else:
+            initiate_gateway_payment(payment)
 
         payment.refresh_from_db()
         _invalidate_payment_list_caches(payment)
-        return Response(
-            PaymentSerializer(payment, context={'request': request, 'include_history': True}).data,
-            status=status.HTTP_201_CREATED,
+        payload = PaymentSerializer(payment, context={'request': request, 'include_history': True}).data
+        store_idempotent_response(
+            user=request.user,
+            key=idem_key,
+            path=request.path,
+            status_code=status.HTTP_201_CREATED,
+            body=payload,
         )
+        return Response(payload, status=status.HTTP_201_CREATED)
 
 
 class OrderCompletionFeeListView(APIView):
@@ -228,6 +251,7 @@ class OrderCompletionFeePayView(APIView):
                 payment_status__in=['pending', 'processing'],
             ).order_by('-created_at').first()
             created = False
+            should_initiate_gateway = False
             if payment is None:
                 payment = Payment.objects.create(
                     user=request.user,
@@ -262,7 +286,10 @@ class OrderCompletionFeePayView(APIView):
                         gateway_response=gateway_response,
                     )
                 else:
-                    initiate_gateway_payment(payment)
+                    should_initiate_gateway = True
+
+        if should_initiate_gateway:
+            initiate_gateway_payment(payment)
 
         payment = Payment.objects.select_related('order', 'completion_fee').prefetch_related('history').get(pk=payment.pk)
         _invalidate_payment_list_caches(payment)
@@ -277,7 +304,18 @@ class PaymentCreateView(APIView):
 
     @extend_schema(request=PaymentCreateSerializer, responses={201: PaymentSerializer})
     def post(self, request):
+        from apps.common.idempotency import (
+            extract_idempotency_key,
+            get_cached_idempotent_response,
+            store_idempotent_response,
+        )
+
         try:
+            idem_key = extract_idempotency_key(request)
+            cached = get_cached_idempotent_response(request.user, idem_key)
+            if cached is not None:
+                return cached
+
             serializer = PaymentCreateSerializer(data=request.data)
             if not serializer.is_valid():
                 raise ValidationError(detail=serializer.errors)
@@ -305,6 +343,7 @@ class PaymentCreateView(APIView):
                     amount=amount,
                     payment_method=payment_method,
                     order_id=order_id if order_id else None,
+                    gateway_response={'client_idempotency_key': idem_key} if idem_key else {},
                 )
 
                 if payment_method == 'mock':
@@ -319,16 +358,22 @@ class PaymentCreateView(APIView):
                         status_new='completed',
                         gateway_response={'mock': True},
                     )
-                else:
-                    try:
-                        initiate_gateway_payment(payment, order_id=order_id)
-                    except Exception:
-                        raise
+
+            if payment_method != 'mock':
+                # Outside the create txn so failed gateway status is not rolled back.
+                initiate_gateway_payment(payment, order_id=order_id)
 
             payment = Payment.objects.select_related('order', 'completion_fee').get(pk=payment.pk)
             _invalidate_payment_list_caches(payment)
-            
-            return Response(PaymentSerializer(payment, context={'request': request, 'include_history': True}).data, status=status.HTTP_201_CREATED)
+            payload = PaymentSerializer(payment, context={'request': request, 'include_history': True}).data
+            store_idempotent_response(
+                user=request.user,
+                key=idem_key,
+                path=request.path,
+                status_code=status.HTTP_201_CREATED,
+                body=payload,
+            )
+            return Response(payload, status=status.HTTP_201_CREATED)
         except (ValidationError, NotFoundError, PermissionDeniedError, PaymentError, ExternalServiceError):
             raise
         except Exception as e:
@@ -353,32 +398,6 @@ class PaymentStatusView(APIView):
 class PaymentCallbackView(APIView):
     serializer_class = EmptySerializer
     permission_classes = []
-
-    def _verify_click_callback(self, request, payment, callback_data):
-        client_ip = PaymentSecurityService.get_client_ip(request)
-        if settings.CLICK_ALLOWED_IPS and not PaymentSecurityService.check_ip_whitelist(client_ip, settings.CLICK_ALLOWED_IPS):
-            return False, 'IP address not allowed'
-        
-        merchant_trans_id = callback_data.get('merchant_trans_id', '')
-        service_id = callback_data.get('service_id', '')
-        amount = callback_data.get('amount', '')
-        action = callback_data.get('action', '')
-        sign_time = callback_data.get('sign_time', '')
-        click_trans_id = callback_data.get('click_trans_id', '')
-        sign_string = callback_data.get('sign_string', '')
-        
-        if not ClickPaymentService.verify_signature(
-            merchant_trans_id, service_id, amount, action, sign_time, click_trans_id, sign_string
-        ):
-            return False, 'Invalid signature'
-        
-        if str(payment.id) != merchant_trans_id:
-            return False, 'Payment ID mismatch'
-        
-        if float(amount) != float(payment.amount):
-            return False, 'Amount mismatch'
-        
-        return True, None
 
     def _verify_payme_callback(self, request, payment, callback_data):
         client_ip = PaymentSecurityService.get_client_ip(request)
@@ -429,20 +448,18 @@ class PaymentCallbackView(APIView):
                 payment_method = payment.payment_method
                 callback_data = request.data.copy()
 
+                if payment_method == 'click':
+                    from apps.payments.click_callback import handle_click_callback
+
+                    click_payload = handle_click_callback(request, payment, callback_data)
+                    payment.refresh_from_db()
+                    _invalidate_payment_list_caches(payment)
+                    return Response(click_payload, status=status.HTTP_200_OK)
+
                 verification_passed = False
                 error_message = None
 
-                if payment_method == 'click':
-                    verification_passed, error_message = self._verify_click_callback(request, payment, callback_data)
-                    if verification_passed:
-                        action = callback_data.get('action')
-                        error_code = callback_data.get('error')
-                        if action == 0 and error_code == 0:
-                            payment.payment_status = 'completed'
-                            payment.paid_at = timezone.now()
-                        elif error_code != 0:
-                            payment.payment_status = 'failed'
-                elif payment_method == 'payme':
+                if payment_method == 'payme':
                     verification_passed, error_message = self._verify_payme_callback(request, payment, callback_data)
                     if verification_passed:
                         result = callback_data.get('result', {})
@@ -634,7 +651,11 @@ class PaymentRefundView(APIView):
                 elif payment_method == 'click':
                     refund_result = ClickPaymentService.refund_payment(payment.transaction_id, refund_amount)
                 elif payment_method == 'payme':
-                    refund_result = PaymePaymentService.refund_payment(payment.transaction_id, refund_amount)
+                    refund_result = PaymePaymentService.refund_payment(
+                        payment.transaction_id,
+                        refund_amount,
+                        payment_amount=payment.amount,
+                    )
                 elif payment_method == 'uzum':
                     refund_result = UzumPaymentService.refund_payment(payment.transaction_id, refund_amount)
                 else:

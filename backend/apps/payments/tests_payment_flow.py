@@ -88,7 +88,7 @@ class PaymentCallbackSubscriptionTest(TestCase):
         )
 
     @patch('apps.orders.realtime.broadcast_order_payment_updated')
-    def test_click_callback_does_not_broadcast_for_subscription_payment(self, mock_broadcast):
+    def test_click_prepare_does_not_broadcast_or_complete(self, mock_broadcast):
         url = f'/api/payments/{self.payment.id}/callback/'
         callback_data = {
             'merchant_trans_id': str(self.payment.id),
@@ -102,10 +102,12 @@ class PaymentCallbackSubscriptionTest(TestCase):
         }
         response = self.api.post(url, callback_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.payment_status, 'processing')
         mock_broadcast.assert_not_called()
 
     @patch('apps.orders.realtime.broadcast_order_payment_updated')
-    def test_duplicate_callback_is_idempotent(self, mock_broadcast):
+    def test_duplicate_prepare_is_idempotent(self, mock_broadcast):
         url = f'/api/payments/{self.payment.id}/callback/'
         callback_data = {
             'merchant_trans_id': str(self.payment.id),
@@ -125,9 +127,9 @@ class PaymentCallbackSubscriptionTest(TestCase):
         mock_broadcast.assert_not_called()
 
     @patch('apps.orders.realtime.broadcast_order_payment_updated')
-    def test_click_callback_activates_subscription(self, mock_broadcast):
+    def test_click_complete_activates_subscription(self, mock_broadcast):
         url = f'/api/payments/{self.payment.id}/callback/'
-        callback_data = {
+        prepare_data = {
             'merchant_trans_id': str(self.payment.id),
             'service_id': '12345',
             'amount': '50000',
@@ -137,7 +139,14 @@ class PaymentCallbackSubscriptionTest(TestCase):
             'sign_string': 'dummy_signature',
             'error': 0,
         }
-        response = self.api.post(url, callback_data, format='json')
+        complete_data = {
+            **prepare_data,
+            'action': 1,
+            'merchant_prepare_id': str(self.payment.id),
+            'sign_time': '1234567891',
+        }
+        self.api.post(url, prepare_data, format='json')
+        response = self.api.post(url, complete_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         self.payment.refresh_from_db()

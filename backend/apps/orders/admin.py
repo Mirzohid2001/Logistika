@@ -53,6 +53,32 @@ class OrderAdmin(OperatorOrderMixin, admin.ModelAdmin):
             return readonly_fields + ['advertisement', 'driver', 'client']
         return readonly_fields
 
+    def save_model(self, request, obj, form, change):
+        """Route terminal status edits through settlement, not a bare FK write."""
+        if not change or 'status' not in form.changed_data:
+            super().save_model(request, obj, form, change)
+            return
+
+        target_code = getattr(obj.status, 'code', None)
+        if target_code not in {'completed', 'cancelled'}:
+            super().save_model(request, obj, form, change)
+            return
+
+        from django.contrib import messages
+        from apps.orders.transitions import OrderTransitionError, apply_order_status_transition
+
+        try:
+            apply_order_status_transition(obj.pk, target_code, actor='admin')
+            obj.refresh_from_db()
+            messages.success(
+                request,
+                f'Buyurtma #{obj.pk} statusi "{target_code}" ga o\'tkazildi (moliyaviy hisob-kitob bilan).',
+            )
+        except OrderTransitionError as exc:
+            messages.error(request, f'Status yangilanmadi: {exc}')
+            # Keep the in-memory object aligned with DB after a rejected terminal change.
+            obj.refresh_from_db()
+
 
 @admin.register(OrderLocationTrack, site=admin_site)
 class OrderLocationTrackAdmin(OperatorMixin, admin.ModelAdmin):

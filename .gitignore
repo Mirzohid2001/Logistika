@@ -104,6 +104,8 @@ instance/
 
 # Sphinx documentation
 docs/_build/
+docs/.pptx-venv/
+docs/.mplconfig/
 
 # PyBuilder
 target/

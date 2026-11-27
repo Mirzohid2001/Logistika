@@ -1,4 +1,5 @@
 import { apiService } from './api';
+import { createIdempotencyKey, idempotencyHeaders } from '../utils/requestIdempotency';
 import {
   OrderCompletionFeeListResponse,
   OrderCompletionFeeSummary,
@@ -18,8 +19,16 @@ export const paymentsService = {
     amount: number;
     currency: 'UZS' | 'USD';
     payment_method: 'click' | 'payme' | 'uzum' | 'mock';
+    idempotencyKey?: string;
   }): Promise<Payment> {
-    return apiService.post('/payments/balances/top-up/', data);
+    const key = data.idempotencyKey || createIdempotencyKey('topup');
+    const { idempotencyKey: _ignored, ...payload } = data;
+    return apiService.post(
+      '/payments/balances/top-up/',
+      payload,
+      { headers: idempotencyHeaders(key) },
+      false,
+    );
   },
 
   // Создать платеж
@@ -28,8 +37,16 @@ export const paymentsService = {
     amount: number;
     currency?: string;
     payment_method: string;
+    idempotencyKey?: string;
   }): Promise<Payment> {
-    return apiService.post('/payments/create/', data);
+    const key = data.idempotencyKey || createIdempotencyKey('pay');
+    const { idempotencyKey: _ignored, ...payload } = data;
+    return apiService.post(
+      '/payments/create/',
+      payload,
+      { headers: idempotencyHeaders(key) },
+      false,
+    );
   },
 
   // Получить мои платежи

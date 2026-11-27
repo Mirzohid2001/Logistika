@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework import status
 from django.contrib.auth import get_user_model
@@ -14,6 +14,7 @@ from apps.users.models import DriverDocument
 User = get_user_model()
 
 
+@override_settings(PREPAID_BALANCES_ENFORCED=False)
 class DispatcherModelTest(TestCase):
     def setUp(self):
         self.dispatcher = User.objects.create_user(
@@ -119,6 +120,7 @@ class DispatcherModelTest(TestCase):
         self.assertEqual(note.note, 'Test note')
 
 
+@override_settings(PREPAID_BALANCES_ENFORCED=False)
 class DispatcherAPITest(TestCase):
     def setUp(self):
         self.client = APIClient()

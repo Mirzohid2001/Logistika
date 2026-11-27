@@ -1,4 +1,5 @@
 import { apiService } from './api';
+import { createIdempotencyKey, idempotencyHeaders } from '../utils/requestIdempotency';
 import { Advertisement, FavoriteAdvertisement, SavedSearch } from '../types';
 
 export const advertisementsService = {
@@ -129,9 +130,18 @@ export const advertisementsService = {
           }
         }
       });
-      return apiService.postFormData('/advertisements/', formData);
+      const key = createIdempotencyKey('ad');
+      return apiService.postFormData('/advertisements/', formData, {
+        headers: idempotencyHeaders(key),
+      });
     }
-    return apiService.post('/advertisements/', data);
+    const key = createIdempotencyKey('ad');
+    return apiService.post(
+      '/advertisements/',
+      data,
+      { headers: idempotencyHeaders(key) },
+      false,
+    );
   },
 
   // Обновить объявление

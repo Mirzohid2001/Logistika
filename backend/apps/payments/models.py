@@ -448,6 +448,7 @@ class LedgerEntry(models.Model):
     TYPE_DISPUTE_RELEASE = 'dispute_release'
     TYPE_PAYOUT_RESERVE = 'payout_reserve'
     TYPE_PAYOUT_REJECT = 'payout_reject'
+    TYPE_ADMIN_ADJUSTMENT = 'admin_adjustment'
 
     TYPE_CHOICES = [
         (TYPE_LEGACY_SEED, 'Legacy seed'),
@@ -460,6 +461,7 @@ class LedgerEntry(models.Model):
         (TYPE_DISPUTE_RELEASE, 'Dispute release'),
         (TYPE_PAYOUT_RESERVE, 'Payout reserve'),
         (TYPE_PAYOUT_REJECT, 'Payout reject'),
+        (TYPE_ADMIN_ADJUSTMENT, 'Admin adjustment'),
     ]
 
     wallet = models.ForeignKey(

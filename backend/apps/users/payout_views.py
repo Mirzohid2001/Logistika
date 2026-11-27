@@ -6,7 +6,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 
-from apps.orders.financial import driver_available_payout_balance, driver_earnings_payload
+from apps.orders.financial import driver_earnings_payload
+from apps.payments.payouts import PayoutRequestError, create_driver_payout_request
 from apps.users.models import DriverPayoutRequest
 from apps.users.permissions import IsDriver
 from apps.common.openapi import PayoutRequestSerializer
@@ -47,48 +48,25 @@ class DriverPayoutRequestListCreateView(APIView):
             amount = Decimal(str(raw_amount))
         except (InvalidOperation, TypeError, ValueError):
             return Response({'error': 'Noto\'g\'ri summa'}, status=status.HTTP_400_BAD_REQUEST)
-        if amount <= 0:
-            return Response({'error': 'Summa 0 dan katta bo\'lishi kerak'}, status=status.HTTP_400_BAD_REQUEST)
 
-        available = driver_available_payout_balance(request.user)
-        if amount > available:
-            return Response(
-                {
-                    'error': 'Mavjud balans yetarli emas',
-                    'available_balance': float(available),
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        pending = DriverPayoutRequest.objects.filter(
-            user=request.user,
-            status=DriverPayoutRequest.STATUS_PENDING,
-        ).exists()
-        if pending:
-            return Response({'error': 'Kutilayotgan so\'rov mavjud'}, status=status.HTTP_400_BAD_REQUEST)
-
-        payout = DriverPayoutRequest.objects.create(
-            user=request.user,
-            amount=amount,
-            bank_details=bank_details,
-        )
         try:
-            from apps.payments.ledger import debit_available
-            from apps.payments.models import LedgerEntry
-            debit_available(
+            payout = create_driver_payout_request(
                 request.user,
                 amount,
-                entry_type=LedgerEntry.TYPE_PAYOUT_RESERVE,
-                idempotency_key=f'payout_reserve:{payout.id}',
-                note=f'Payout request #{payout.id}',
-                payout_request=payout,
+                bank_details=bank_details,
             )
-        except ValueError:
-            payout.delete()
+        except PayoutRequestError as exc:
+            payload = {'error': str(exc), 'code': exc.code}
+            if exc.available_balance is not None:
+                payload['available_balance'] = float(exc.available_balance)
+            return Response(payload, status=status.HTTP_400_BAD_REQUEST)
+        except ValueError as exc:
+            # Wallet helpers may still raise plain ValueError for race conditions.
             return Response(
-                {'error': 'Mavjud balans yetarli emas', 'available_balance': float(available)},
+                {'error': str(exc) or 'Mavjud balans yetarli emas'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
         return Response({
             'id': payout.id,
             'amount': float(payout.amount),

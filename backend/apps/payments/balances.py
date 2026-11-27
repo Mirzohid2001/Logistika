@@ -217,6 +217,49 @@ def _write_entry(
 
 
 @transaction.atomic
+def admin_adjust_account_balance(
+    *,
+    user,
+    balance_type: str,
+    available_delta,
+    actor,
+    reason: str,
+    related_payment: Payment | None = None,
+    related_order=None,
+    related_entry_id: int | None = None,
+) -> BalanceEntry:
+    """Audited prepaid-balance correction. Direct admin field edits are forbidden."""
+    delta = money(available_delta)
+    note = (reason or '').strip()
+    if delta == ZERO:
+        raise ValueError('Adjustment amount must be non-zero')
+    if len(note) < 3:
+        raise ValueError('Adjustment reason is required')
+    if actor is None or not getattr(actor, 'is_authenticated', False):
+        raise ValueError('Adjustment actor is required')
+
+    balance = get_balance(user, balance_type, for_update=True)
+    metadata = {
+        'actor_id': getattr(actor, 'id', None),
+        'actor_phone': getattr(actor, 'phone', ''),
+        'reason': note,
+    }
+    if related_entry_id is not None:
+        metadata['related_entry_id'] = int(related_entry_id)
+    return _write_entry(
+        balance=balance,
+        entry_type=BalanceEntry.TYPE_ADMIN_ADJUSTMENT,
+        amount=abs(delta),
+        available_delta=delta,
+        idempotency_key=f'admin_adjust:{balance.id}:{uuid.uuid4().hex}',
+        order=related_order,
+        payment=related_payment,
+        note=note[:255],
+        metadata=metadata,
+    )
+
+
+@transaction.atomic
 def credit_balance_from_payment(payment: Payment) -> AccountBalance | None:
     gateway = payment.gateway_response if isinstance(payment.gateway_response, dict) else {}
     if payment.payment_status != 'completed' or gateway.get('purpose') != 'balance_top_up':
@@ -481,6 +524,80 @@ def reserve_advertisement_balances(advertisement) -> list[BalanceReservation]:
     return [item for item in reservations if item]
 
 
+def _refund_captured_reservation(
+    reservation: BalanceReservation,
+    *,
+    reason: str,
+) -> BalanceReservation:
+    """Return previously captured funds to available (e.g. driver reassignment)."""
+    if reservation.status != BalanceReservation.STATUS_CAPTURED:
+        return reservation
+    balance = AccountBalance.objects.select_for_update().get(pk=reservation.balance_id)
+    _write_entry(
+        balance=balance,
+        entry_type=BalanceEntry.TYPE_RELEASE,
+        amount=reservation.balance_amount,
+        available_delta=reservation.balance_amount,
+        reserved_delta=ZERO,
+        idempotency_key=f'balance_refund_capture:{reservation.id}',
+        reservation=reservation,
+        advertisement=reservation.advertisement,
+        order=reservation.order,
+        note=reason,
+    )
+    reservation.status = BalanceReservation.STATUS_RELEASED
+    reservation.released_at = timezone.now()
+    reservation.save(update_fields=['status', 'released_at', 'updated_at'])
+    return reservation
+
+
+def _find_captured_driver_commission(order, driver) -> BalanceReservation | None:
+    qs = BalanceReservation.objects.select_for_update().filter(
+        purpose=BalanceReservation.PURPOSE_DRIVER_COMMISSION,
+        status=BalanceReservation.STATUS_CAPTURED,
+        user_id=driver.pk,
+    )
+    by_order = qs.filter(order_id=order.pk).order_by('-captured_at', '-id').first()
+    if by_order:
+        return by_order
+    return qs.filter(advertisement_id=order.advertisement_id).order_by('-captured_at', '-id').first()
+
+
+def _charge_driver_commission(
+    *,
+    advertisement,
+    driver,
+    order,
+    actor=None,
+    reason: str,
+) -> BalanceReservation | None:
+    if is_staff_account(driver):
+        return None
+    fee_settings = get_commission_settings()
+    if not (fee_settings.is_enabled and fee_settings.driver_fee_enabled):
+        return None
+    already = BalanceReservation.objects.select_for_update().filter(
+        order=order,
+        purpose=BalanceReservation.PURPOSE_DRIVER_COMMISSION,
+        status=BalanceReservation.STATUS_CAPTURED,
+        user_id=driver.pk,
+    ).exists()
+    if already:
+        return None
+    reservation = _reserve(
+        user=driver,
+        balance_type=AccountBalance.TYPE_COMMISSION,
+        currency=fee_settings.currency,
+        amount=fee_settings.driver_fee_amount,
+        advertisement=advertisement,
+        purpose=BalanceReservation.PURPOSE_DRIVER_COMMISSION,
+        owner='user' if actor and actor.pk == driver.pk else 'counterparty',
+    )
+    if reservation:
+        return _capture_reservation(reservation, order=order, reason=reason)
+    return None
+
+
 @transaction.atomic
 def fund_order_assignment(
     advertisement,
@@ -530,27 +647,19 @@ def fund_order_assignment(
                 existing_client_commission,
                 reason='Client commission disabled before assignment',
             )
-    else:
-        fee_settings = get_commission_settings()
-
-    if not is_staff_account(driver) and fee_settings.is_enabled and fee_settings.driver_fee_enabled:
-        driver_commission = _reserve(
-            user=driver,
-            balance_type=AccountBalance.TYPE_COMMISSION,
-            currency=fee_settings.currency,
-            amount=fee_settings.driver_fee_amount,
-            advertisement=advertisement,
-            purpose=BalanceReservation.PURPOSE_DRIVER_COMMISSION,
-            owner='user' if actor and actor.pk == driver.pk else 'counterparty',
-        )
 
     if order_reservation:
         order_reservation.order = order
         order_reservation.save(update_fields=['order', 'updated_at'])
     if client_commission:
         _capture_reservation(client_commission, order=order, reason='Client commission charged on assignment')
-    if driver_commission:
-        _capture_reservation(driver_commission, order=order, reason='Driver commission charged on assignment')
+    driver_commission = _charge_driver_commission(
+        advertisement=advertisement,
+        driver=driver,
+        order=order,
+        actor=actor,
+        reason='Driver commission charged on assignment',
+    )
 
     order.client_paid_reported = True
     order.client_paid_reported_at = timezone.now()
@@ -564,6 +673,64 @@ def fund_order_assignment(
         'updated_at',
     ])
     return [item for item in (order_reservation, client_commission, driver_commission) if item]
+
+
+@transaction.atomic
+def transfer_order_driver(order, new_driver, *, actor=None):
+    """
+    Point the order at new_driver and move prepaid driver commission with it.
+
+    Previous captured driver commission is refunded; the new driver is charged
+    (or refused with InsufficientBalanceError). Client order hold / client
+    commission are left untouched when already funded.
+    """
+    from apps.orders.models import Order
+
+    order = (
+        Order.objects.select_for_update()
+        .select_related('advertisement', 'client', 'driver', 'status')
+        .get(pk=order.pk)
+    )
+    advertisement = order.advertisement
+    old_driver = order.driver
+
+    if old_driver and old_driver.pk == new_driver.pk:
+        return order
+
+    if prepaid_balances_enabled():
+        if old_driver:
+            previous = _find_captured_driver_commission(order, old_driver)
+            if previous:
+                _refund_captured_reservation(
+                    previous,
+                    reason=f'Driver commission refunded on reassignment of order #{order.id}',
+                )
+
+        if order_has_funding(order) or is_staff_account(order.client):
+            _charge_driver_commission(
+                advertisement=advertisement,
+                driver=new_driver,
+                order=order,
+                actor=actor,
+                reason='Driver commission charged on reassignment',
+            )
+        else:
+            agreed = money(
+                order.agreed_amount
+                or getattr(order, 'total_amount', None)
+                or advertisement.proposed_cost
+            )
+            fund_order_assignment(
+                advertisement,
+                new_driver,
+                agreed,
+                order,
+                actor=actor,
+            )
+
+    order.driver = new_driver
+    order.save(update_fields=['driver', 'updated_at'])
+    return order
 
 
 @transaction.atomic

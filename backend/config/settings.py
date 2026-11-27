@@ -4,11 +4,42 @@ from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+import os
+
 SECRET_KEY = config('SECRET_KEY', default='django-insecure-*eh*rch14p(_v)446m*xji3)&2!%&d$q_#v$p*dwz6hjyktk^3')
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-if not DEBUG and SECRET_KEY.startswith('django-insecure'):
-    raise ValueError('Set a strong SECRET_KEY in production (DEBUG=False).')
+
+def validate_runtime_secrets(*, debug: bool, secret_key: str, postgres_password: str = '') -> None:
+    """Fail closed for predictable compose/production secrets when DEBUG is off."""
+    if debug:
+        return
+
+    weak_secret_markers = (
+        'django-insecure',
+        'compose-development-only',
+        'change-me',
+        'replace-with',
+        'insecure',
+    )
+    secret = (secret_key or '').strip()
+    if len(secret) < 40 or any(marker in secret.lower() for marker in weak_secret_markers):
+        raise ValueError(
+            'Set a strong SECRET_KEY (40+ chars, not a placeholder) when DEBUG=False.'
+        )
+
+    weak_db_passwords = {'', 'postgres', 'password', 'pass', 'root', 'admin', 'change-me'}
+    if (postgres_password or '').strip().lower() in weak_db_passwords:
+        raise ValueError(
+            'Set a strong POSTGRES_PASSWORD (not a default/placeholder) when DEBUG=False.'
+        )
+
+
+validate_runtime_secrets(
+    debug=DEBUG,
+    secret_key=SECRET_KEY,
+    postgres_password=os.environ.get('POSTGRES_PASSWORD', ''),
+)
 
 # When True, clients can use payment_method="mock" to mark a payment completed immediately (no gateway callback).
 # Default follows DEBUG so local/staging works without Click/Payme webhooks hitting localhost.
@@ -82,8 +113,6 @@ if SENTRY_DSN:
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0', cast=lambda v: [s.strip() for s in v.split(',') if s.strip()])
 
 REDIS_URL = config('REDIS_URL', default='redis://127.0.0.1:6379/1')
-
-import os
 
 # Cache configuration
 # Use Redis for production, LocMemCache for development
@@ -495,7 +524,6 @@ LOGGING = {
 }
 
 # Create logs directory if it doesn't exist
-import os
 logs_dir = BASE_DIR / 'logs'
 if not os.path.exists(logs_dir):
     os.makedirs(logs_dir)

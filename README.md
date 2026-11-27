@@ -29,10 +29,13 @@
 
 ```bash
 cp backend/.env.example backend/.env
+# Обязательно задайте SECRET_KEY, POSTGRES_PASSWORD и ALLOWED_HOSTS (см. комментарии в .env.example)
 docker compose --env-file backend/.env up --build
 ```
 
 API будет доступен на `http://localhost:8000`, Swagger — на `http://localhost:8000/api/docs/`, health checks — `/health/` и `/ready/`.
+
+Postgres и Redis по умолчанию не публикуются наружу. Для локального доступа с хоста: `cp docker-compose.override.example.yml docker-compose.override.yml` (только `127.0.0.1`).
 
 Без Telegram credentials контейнеры запускаются, но Telegram-вход вернёт ошибку конфигурации. Настройка приведена в [backend/README.md](backend/README.md).
 

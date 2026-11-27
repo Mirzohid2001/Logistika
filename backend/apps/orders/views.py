@@ -767,29 +767,9 @@ class OrderCompleteView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             
-            completed_status = OrderStatus.objects.get(code='completed')
-            order.status = completed_status
-            order.completed_at = timezone.now()
-            order.save()
-            from apps.orders.distance_tracking import on_order_completed
+            from apps.orders.transitions import complete_order_with_settlement
 
-            on_order_completed(order)
-            order.refresh_from_db()
-            from apps.payments.balances import settle_prepaid_order
-            from apps.payments.escrow import settle_driver_on_complete
-
-            prepaid_settlement = settle_prepaid_order(order)
-            if prepaid_settlement is None:
-                settle_driver_on_complete(order)
-            try:
-                from apps.orders.documents import ensure_order_documents
-
-                ensure_order_documents(order)
-            except Exception:
-                logger.exception(
-                    'Failed to generate order documents',
-                    extra={'event': 'order_documents_failed', 'order_id': order.id},
-                )
+            order = complete_order_with_settlement(order, actor='driver')
             _invalidate_order_list_cache(order)
             
             try:

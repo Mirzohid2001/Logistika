@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from datetime import datetime, timedelta
+from .access import can_view_user_rating_history
 from .models import Rating
 from .serializers import RatingSerializer
 
@@ -27,11 +28,20 @@ class ReviewsHistoryView(APIView):
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
         rating_filter = request.query_params.get('rating')
+        base_qs = Rating.objects.select_related('from_user', 'to_user', 'order')
 
         if user_id:
-            ratings = Rating.objects.filter(to_user_id=user_id)
+            try:
+                target_id = int(user_id)
+            except (TypeError, ValueError):
+                return Response({'error': 'Invalid user_id'}, status=status.HTTP_400_BAD_REQUEST)
+            if not can_view_user_rating_history(request.user, target_id):
+                return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+            ratings = base_qs.filter(
+                Q(from_user_id=target_id) | Q(to_user_id=target_id)
+            )
         else:
-            ratings = Rating.objects.filter(
+            ratings = base_qs.filter(
                 Q(from_user=request.user) | Q(to_user=request.user)
             )
 
@@ -72,7 +82,15 @@ class ReviewsStatisticsView(APIView):
         responses={200: {'type': 'object'}}
     )
     def get(self, request):
-        user_id = request.query_params.get('user_id', request.user.id)
+        from .access import can_view_user_rating_history
+
+        raw_user_id = request.query_params.get('user_id', request.user.id)
+        try:
+            user_id = int(raw_user_id)
+        except (TypeError, ValueError):
+            return Response({'error': 'Invalid user_id'}, status=status.HTTP_400_BAD_REQUEST)
+        if not can_view_user_rating_history(request.user, user_id):
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
 
         received_ratings = Rating.objects.filter(to_user_id=user_id)
         given_ratings = Rating.objects.filter(from_user_id=user_id)
