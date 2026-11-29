@@ -115,9 +115,10 @@ const DispatcherDriversListScreen = () => {
         </View>
       ) : loadError && drivers.length === 0 ? (
         <EmptyState
+          variant="error"
           title={t('common.error')}
           message={loadError}
-          actionText={t('dashboard.retry')}
+          actionText={t('common.retry')}
           onActionPress={loadDrivers}
         />
       ) : (

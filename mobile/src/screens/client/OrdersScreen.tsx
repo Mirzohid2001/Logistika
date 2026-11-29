@@ -21,6 +21,7 @@ import { useAppTheme } from '../../theme/useAppTheme';
 import { toastService } from '../../services/toastService';
 import { AnimatedListItem } from '../../components/AnimatedListItem';
 import { OrderListCard } from '../../components/OrderListCard';
+import { OrderPeriodFilter } from '../../components/OrderPeriodFilter';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { getOrderStatusColor } from '../../utils/statusColors';
 import { getClientListHintKey } from '../../utils/orderWorkflow';
@@ -31,8 +32,10 @@ const ClientOrdersScreen = () => {
   const { t, currentLanguage } = useTranslation();
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const dateFrom = (route.params as any)?.date_from;
-  const dateTo = (route.params as any)?.date_to;
+  const routeDateFrom = (route.params as any)?.date_from as string | undefined;
+  const routeDateTo = (route.params as any)?.date_to as string | undefined;
+  const [dateFrom, setDateFrom] = useState<string | undefined>(routeDateFrom);
+  const [dateTo, setDateTo] = useState<string | undefined>(routeDateTo);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,6 +54,13 @@ const ClientOrdersScreen = () => {
   useEffect(() => {
     loadingMoreRef.current = loadingMore;
   }, [loadingMore]);
+
+  useEffect(() => {
+    if (routeDateFrom !== undefined || routeDateTo !== undefined) {
+      setDateFrom(routeDateFrom);
+      setDateTo(routeDateTo);
+    }
+  }, [routeDateFrom, routeDateTo]);
 
   const loadOrders = useCallback(async (targetPage: number = 1, reset: boolean = true) => {
     if (!reset && (loadingMoreRef.current || !hasMoreRef.current)) {
@@ -171,10 +181,22 @@ const ClientOrdersScreen = () => {
     );
   };
 
-  if (loading) {
+  const periodFilter = (
+    <OrderPeriodFilter
+      dateFrom={dateFrom}
+      dateTo={dateTo}
+      onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
+        setDateFrom(nextFrom);
+        setDateTo(nextTo);
+      }}
+    />
+  );
+
+  if (loading && orders.length === 0 && !loadError) {
     return (
       <ScreenBackground>
         <AppHeader variant="hero" title={t('orders.title')} subtitle={t('orders.screenSubtitle')} />
+        {periodFilter}
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
@@ -185,6 +207,7 @@ const ClientOrdersScreen = () => {
   return (
     <ScreenBackground>
       <AppHeader variant="hero" title={t('orders.title')} subtitle={t('orders.screenSubtitle')} />
+      {periodFilter}
       {loadError && (
         <EmptyState
           variant="error"

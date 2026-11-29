@@ -29,6 +29,7 @@ export const NOTIFICATION_TYPE_KEYS = [
   'saved_search_match',
   'driver_load_offer',
   'complaint_filed',
+  'proof_of_delivery',
   'system',
 ] as const;
 

@@ -13,6 +13,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { createListScreenStyles } from '../../theme/listScreenStyles';
 import { formatDateTime } from '../../utils/formatLocale';
+import { paymentMethodDisplayName } from '../../utils/paymentMethods';
 
 const UpdaterPaymentMonitoringScreen = () => {
   const { t, currentLanguage } = useTranslation();
@@ -20,20 +21,24 @@ const UpdaterPaymentMonitoringScreen = () => {
   const styles = useMemo(() => createListScreenStyles(colors), [colors]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadPayments = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await updaterService.getPaymentMonitoring();
       setPayments(data);
     } catch (error) {
       console.error('Error loading payment monitoring:', error);
+      setPayments([]);
+      setLoadError(t('dispatcherOps.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -85,7 +90,9 @@ const UpdaterPaymentMonitoringScreen = () => {
           </View>
           <View style={localStyles.row}>
             <Text style={styles.rowSubtitle}>{t('updaterLists.paymentMethod')}:</Text>
-            <Text style={styles.rowTitle}>{item.payment_method}</Text>
+            <Text style={styles.rowTitle}>
+              {paymentMethodDisplayName(item.payment_method, t)}
+            </Text>
           </View>
           {item.created_at ? (
             <Text style={styles.rowMeta}>{formatDateTime(item.created_at, currentLanguage)}</Text>
@@ -113,10 +120,20 @@ const UpdaterPaymentMonitoringScreen = () => {
           }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           ListEmptyComponent={
-            <EmptyState
-              title={t('updaterLists.noPayments')}
-              message={t('updaterLists.noPaymentsMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('dispatcherLists.retry')}
+                onActionPress={() => void loadPayments()}
+              />
+            ) : (
+              <EmptyState
+                title={t('updaterLists.noPayments')}
+                message={t('updaterLists.noPaymentsMessage')}
+              />
+            )
           }
         />
       )}

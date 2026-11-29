@@ -94,6 +94,8 @@ const CreateAdvertisementScreen = () => {
   const [loading, setLoading] = useState(false);
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationsLoadFailed, setLocationsLoadFailed] = useState(false);
+  const [formStep, setFormStep] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
 
   // Form fields
   const [photo, setPhoto] = useState<any>(null);
@@ -302,7 +304,6 @@ const CreateAdvertisementScreen = () => {
     } catch (error) {
       console.error('Error loading countries:', error);
       setLocationsLoadFailed(true);
-      Alert.alert(t('common.error'), t('advertisementsCreate.errors.countriesLoadFailed'));
     } finally {
       setLoadingLocations(false);
     }
@@ -763,6 +764,73 @@ const CreateAdvertisementScreen = () => {
     setIntermediateStops(next);
   };
 
+  const goToStep = (step: number) => {
+    setFormStep(step);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const validateCargoStep = () => {
+    const parsedWeight = parseFloat(weight);
+    const parsedCost = proposedCost ? parseFloat(proposedCost) : undefined;
+    const parsedVolume = volumeM3 ? parseFloat(volumeM3) : undefined;
+    const parsedUnits = unitsCount ? parseInt(unitsCount, 10) : undefined;
+    if (!titleRu.trim() || !descriptionRu.trim() || !weight) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.fillRequiredFields'));
+      return false;
+    }
+    if (isNaN(parsedWeight) || parsedWeight <= 0) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.weightInvalid'));
+      return false;
+    }
+    if (parsedCost === undefined || isNaN(parsedCost) || parsedCost <= 0) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.costInvalid'));
+      return false;
+    }
+    if (parsedVolume !== undefined && (isNaN(parsedVolume) || parsedVolume <= 0)) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.volumeInvalid'));
+      return false;
+    }
+    if (parsedUnits !== undefined && (isNaN(parsedUnits) || parsedUnits <= 0)) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.unitsInvalid'));
+      return false;
+    }
+    return true;
+  };
+
+  const validateRouteStep = () => {
+    if (!departureAddress.trim() || !destinationAddress.trim()) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.fillRequiredFields'));
+      return false;
+    }
+    if (!selectedDepartureCity || !selectedDestinationCity) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.selectCities'));
+      return false;
+    }
+    if (selectedDepartureCity === selectedDestinationCity) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.citiesCannotMatch'));
+      return false;
+    }
+    if (intermediateStops.some((stop) => !stop.address.trim())) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.stopAddressRequired'));
+      return false;
+    }
+    if (intermediateStops.some((stop) => !resolveStopCoords(stop))) {
+      Alert.alert(t('common.error'), t('advertisementsCreate.errors.stopCoordsRequired'));
+      return false;
+    }
+    return true;
+  };
+
+  const handleNextStep = () => {
+    if (formStep === 0 && !validateCargoStep()) {
+      return;
+    }
+    if (formStep === 1 && !validateRouteStep()) {
+      return;
+    }
+    goToStep(Math.min(formStep + 1, 2));
+  };
+
   const handleSubmit = async () => {
     if (loading) {
       return;
@@ -993,13 +1061,44 @@ const CreateAdvertisementScreen = () => {
   return (
     <ScreenBackground>
     <ScrollView
+      ref={scrollRef}
       style={styles.container}
       contentContainerStyle={styles.content}
       scrollEnabled={!mapGestureActive}
       nestedScrollEnabled
       keyboardShouldPersistTaps="handled">
       <AppHeader variant="hero" title={isEditMode ? t('advertisements.editAdvertisement') : t('advertisements.createAdvertisement')} />
+      <View style={styles.stepper}>
+        {[
+          t('advertisementsCreate.wizard.stepCargo'),
+          t('advertisementsCreate.wizard.stepRoute'),
+          t('advertisementsCreate.wizard.stepDetails'),
+        ].map((label, index) => {
+          const active = formStep === index;
+          const done = formStep > index;
+          return (
+            <TouchableOpacity
+              key={label}
+              style={styles.stepItem}
+              onPress={() => {
+                if (index < formStep) {
+                  goToStep(index);
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}>
+              <View style={[styles.stepDot, (active || done) && styles.stepDotActive]} />
+              <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <Text style={styles.stepProgress}>
+        {t('advertisementsCreate.wizard.progress', { current: formStep + 1, total: 3 })}
+      </Text>
       <Card variant="soft" style={styles.formCard}>
+      {formStep === 0 ? (
+      <>
       <Text style={styles.sectionTitle}>{t('advertisementsCreate.sections.image')}</Text>
       <TouchableOpacity style={styles.imagePicker} onPress={handlePickImage}>
         {photo ? (
@@ -1124,7 +1223,11 @@ const CreateAdvertisementScreen = () => {
           );
         })}
       </View>
+      </>
+      ) : null}
 
+      {formStep === 2 ? (
+      <>
       <Text style={styles.sectionTitle}>{t('advertisementsCreate.sections.timeWindows')}</Text>
       <TouchableOpacity onPress={() => openDateTimePicker('pickupStart', pickupWindowStart)}>
         <View pointerEvents="none">
@@ -1184,7 +1287,21 @@ const CreateAdvertisementScreen = () => {
           </TouchableOpacity>
         ))}
       </View>
+      </>
+      ) : null}
 
+      {formStep === 1 ? (
+      <>
+      {locationsLoadFailed ? (
+        <View style={styles.inlineError}>
+          <Text style={styles.inlineErrorText}>{t('advertisementsCreate.errors.countriesLoadFailed')}</Text>
+          <Button
+            title={t('common.retry')}
+            variant="outline"
+            onPress={() => void loadCountries()}
+          />
+        </View>
+      ) : null}
       <Text style={styles.sectionTitle}>{t('advertisementsCreate.sections.departureAddress')}</Text>
       <TouchableOpacity onPress={() => openCountrySelection(true)}>
         <Input
@@ -1371,7 +1488,11 @@ const CreateAdvertisementScreen = () => {
           ])
         }
       />
+      </>
+      ) : null}
 
+      {formStep === 2 ? (
+      <>
       <PriceInsightCard
         fromCityId={selectedDepartureCity}
         toCityId={selectedDestinationCity}
@@ -1445,14 +1566,34 @@ const CreateAdvertisementScreen = () => {
           ))}
         </Card>
       ) : null}
+      </>
+      ) : null}
       </Card>
 
-      <Button
-        title={t('advertisementsCreate.submit')}
-        onPress={handleSubmit}
-        loading={loading}
-        style={styles.submitButton}
-      />
+      <View style={styles.wizardActions}>
+        {formStep > 0 ? (
+          <Button
+            title={t('advertisementsCreate.wizard.back')}
+            variant="outline"
+            onPress={() => goToStep(formStep - 1)}
+            style={styles.wizardButton}
+          />
+        ) : null}
+        {formStep < 2 ? (
+          <Button
+            title={t('advertisementsCreate.wizard.next')}
+            onPress={handleNextStep}
+            style={styles.wizardButton}
+          />
+        ) : (
+          <Button
+            title={t('advertisementsCreate.submit')}
+            onPress={handleSubmit}
+            loading={loading}
+            style={styles.wizardButton}
+          />
+        )}
+      </View>
 
       <Modal
         visible={locationModalVisible}
@@ -1585,6 +1726,58 @@ const createStyles = (colors: AppColors) =>
   },
   formCard: {
     marginBottom: spacing.lg,
+  },
+  stepper: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  stepItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  stepDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.borderLight,
+  },
+  stepDotActive: {
+    backgroundColor: colors.primary,
+  },
+  stepLabel: {
+    fontSize: fontSize.xs,
+    color: colors.textTertiary,
+    fontWeight: fontWeight.semibold,
+    textAlign: 'center',
+  },
+  stepLabelActive: {
+    color: colors.primary,
+  },
+  stepProgress: {
+    fontSize: fontSize.sm,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+    fontWeight: fontWeight.semibold,
+  },
+  wizardActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  wizardButton: {
+    flex: 1,
+  },
+  inlineError: {
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  inlineErrorText: {
+    color: colors.danger,
+    fontSize: fontSize.sm,
+    lineHeight: 20,
   },
   sectionTitle: {
     fontSize: fontSize.sm,

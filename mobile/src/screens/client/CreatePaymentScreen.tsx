@@ -21,6 +21,10 @@ import { ScreenBackground } from '../../components/ScreenBackground';
 import { AppHeader } from '../../components/AppHeader';
 import { getApiErrorMessage } from '../../services/errorService';
 import { isPaymentAwaitingCheckout } from '../../utils/paymentCheckout';
+import {
+  getSelectablePaymentMethods,
+  paymentMethodPickerLabel,
+} from '../../utils/paymentMethods';
 import { spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import type { AppColors } from '../../theme/colors';
@@ -69,14 +73,29 @@ const CreatePaymentScreen = () => {
   };
 
   const paymentMethods = useMemo(
-    () => [
-      { id: 'click' as const, name: 'Click', icon: 'credit-card', color: colors.paymentProvider.click },
-      { id: 'payme' as const, name: 'Payme', icon: 'payment', color: colors.paymentProvider.payme },
-      { id: 'uzum' as const, name: 'Uzum', icon: 'account-balance-wallet', color: colors.paymentProvider.uzum },
-      ...(__DEV__
-        ? [{ id: 'mock' as const, name: t('payments.mockMethod'), icon: 'science', color: colors.textTertiary }]
-        : []),
-    ],
+    () =>
+      getSelectablePaymentMethods().map(id => {
+        if (id === 'click') {
+          return { id, name: 'Click', icon: 'credit-card' as const, color: colors.paymentProvider.click };
+        }
+        if (id === 'payme') {
+          return { id, name: 'Payme', icon: 'payment' as const, color: colors.paymentProvider.payme };
+        }
+        if (id === 'uzum') {
+          return {
+            id,
+            name: 'Uzum',
+            icon: 'account-balance-wallet' as const,
+            color: colors.paymentProvider.uzum,
+          };
+        }
+        return {
+          id,
+          name: paymentMethodPickerLabel(id, t),
+          icon: 'science' as const,
+          color: colors.textTertiary,
+        };
+      }),
     [colors, t],
   );
 
@@ -271,42 +290,51 @@ const CreatePaymentScreen = () => {
         )}
 
         <Text style={styles.label}>{t('payments.paymentMethodLabel')}</Text>
-        <View style={styles.methodsContainer}>
-          {paymentMethods.map((method) => (
-            <TouchableOpacity
-              key={method.id}
-              style={[
-                styles.methodCard,
-                paymentMethod === method.id && [
-                  styles.methodCardActive,
-                  { borderColor: method.color },
-                ],
-              ]}
-              onPress={() => setPaymentMethod(method.id as 'click' | 'payme' | 'uzum' | 'mock')}
-              activeOpacity={0.7}>
-              <View
+        <View
+          style={styles.methodsContainer}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('payments.paymentMethodLabel')}>
+          {paymentMethods.map((method) => {
+            const selected = paymentMethod === method.id;
+            return (
+              <TouchableOpacity
+                key={method.id}
                 style={[
-                  styles.methodIconContainer,
-                  paymentMethod === method.id && { backgroundColor: method.color + '20' },
-                ]}>
-                <MaterialIcons
-                  name={method.icon}
-                  size={32}
-                  color={paymentMethod === method.id ? method.color : colors.textSecondary}
-                />
-              </View>
-              <Text
-                style={[
-                  styles.methodName,
-                  paymentMethod === method.id && [
-                    styles.methodNameActive,
-                    { color: method.color },
+                  styles.methodCard,
+                  selected && [
+                    styles.methodCardActive,
+                    { borderColor: method.color },
                   ],
-                ]}>
-                {method.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                ]}
+                onPress={() => setPaymentMethod(method.id)}
+                activeOpacity={0.7}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={method.name}>
+                <View
+                  style={[
+                    styles.methodIconContainer,
+                    selected && { backgroundColor: method.color + '20' },
+                  ]}>
+                  <MaterialIcons
+                    name={method.icon}
+                    size={32}
+                    color={selected ? method.color : colors.textSecondary}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.methodName,
+                    selected && [
+                      styles.methodNameActive,
+                      { color: method.color },
+                    ],
+                  ]}>
+                  {method.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </Card>
 

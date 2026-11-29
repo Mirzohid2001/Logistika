@@ -177,7 +177,10 @@ const RatingScreen = () => {
               <TouchableOpacity
                 key={star}
                 style={styles.starButton}
-                onPress={() => setSelectedRating(star)}>
+                onPress={() => setSelectedRating(star)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: star <= selectedRating }}
+                accessibilityLabel={t('ratings.starsCount', { count: star })}>
                 <MaterialIcons
                   name={star <= selectedRating ? 'star' : 'star-border'}
                   size={40}

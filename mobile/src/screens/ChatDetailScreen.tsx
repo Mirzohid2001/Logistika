@@ -67,6 +67,7 @@ const ChatDetailScreen = () => {
   const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [otherUserTyping, setOtherUserTyping] = useState(false);
   const [otherUserOnline, setOtherUserOnline] = useState(false);
@@ -248,20 +249,19 @@ const ChatDetailScreen = () => {
     setIsTyping(false);
     websocketService.sendTyping(false);
     setSending(true);
+    setSendFailed(false);
 
     try {
-      // Xabarni yuborish, lekin local state'ga qo'shmaslik
-      // WebSocket orqali keladi va u yerda qo'shiladi
       await chatService.sendMessage(id, {
         text,
         reply_to: replyToId,
       });
-      // Muvaffaqiyatli yuborilgandan keyin reply mode'dan chiqish
       setReplyingTo(null);
-      // WebSocket orqali xabar keladi, shuning uchun bu yerda qo'shmaslik
+      setSendFailed(false);
     } catch (error) {
       console.error('Error sending message:', error);
       setMessageText(text);
+      setSendFailed(true);
       toastService.error(t('chat.sendError'));
     } finally {
       setSending(false);
@@ -981,7 +981,10 @@ const ChatDetailScreen = () => {
               </Text>
             </View>
           </View>
-          <TouchableOpacity onPress={() => setReplyingTo(null)}>
+          <TouchableOpacity
+            onPress={() => setReplyingTo(null)}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}>
             <MaterialIcons name="close" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -990,10 +993,13 @@ const ChatDetailScreen = () => {
       {editingMessage && (
         <View style={styles.editBar}>
           <Text style={styles.editBarText}>{t('chat.editingMessage')}</Text>
-          <TouchableOpacity onPress={() => {
-            setEditingMessage(null);
-            setMessageText('');
-          }}>
+          <TouchableOpacity
+            onPress={() => {
+              setEditingMessage(null);
+              setMessageText('');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}>
             <MaterialIcons name="close" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -1014,21 +1020,22 @@ const ChatDetailScreen = () => {
         </View>
       ) : null}
 
+      {sendFailed ? (
+        <View style={styles.sendFailedBar}>
+          <Text style={styles.sendFailedText}>{t('chat.sendError')}</Text>
+          <TouchableOpacity onPress={() => void handleSend()} disabled={sending}>
+            <Text style={styles.sendFailedRetry}>{t('chat.retrySend')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <TouchableOpacity
           style={styles.attachButton}
-          onPress={() => setShowMediaPicker(true)}>
+          onPress={() => setShowMediaPicker(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.file')}>
           <MaterialIcons name="attach-file" size={24} color={colors.primary} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.micButton, isRecording && styles.micButtonActive]}
-          onPress={handleToggleVoiceRecording}
-          disabled={uploading}>
-          <MaterialIcons
-            name={isRecording ? 'stop' : 'keyboard-voice'}
-            size={24}
-            color={isRecording ? colors.danger : colors.primary}
-          />
         </TouchableOpacity>
         <TextInput
           style={styles.input}
@@ -1045,7 +1052,9 @@ const ChatDetailScreen = () => {
           <TouchableOpacity
             style={[styles.sendButton, (!messageText.trim() || sending) && styles.sendButtonDisabled]}
             onPress={handleSend}
-            disabled={!messageText.trim() || sending}>
+            disabled={!messageText.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel={editingMessage ? t('common.save') : t('chat.send')}>
             <MaterialIcons
               name={editingMessage ? 'check' : 'send'}
               size={24}
@@ -1081,6 +1090,15 @@ const ChatDetailScreen = () => {
               <MaterialIcons name="location-on" size={24} color={colors.primary} />
               <Text style={styles.modalOptionText}>{t('chat.location')}</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => {
+                setShowMediaPicker(false);
+                handleToggleVoiceRecording();
+              }}>
+              <MaterialIcons name="keyboard-voice" size={24} color={colors.primary} />
+              <Text style={styles.modalOptionText}>{t('chat.voiceMessage')}</Text>
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -1115,7 +1133,11 @@ const ChatDetailScreen = () => {
         <View style={styles.searchModalOverlay}>
           <View style={[styles.searchModalContent, { paddingTop: insets.top + spacing.md }]}>
             <View style={styles.searchHeaderRow}>
-              <TouchableOpacity style={styles.headerIconButton} onPress={() => setShowSearch(false)}>
+              <TouchableOpacity
+                style={styles.headerIconButton}
+                onPress={() => setShowSearch(false)}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}>
                 <MaterialIcons name="arrow-back" size={24} color={colors.text} />
               </TouchableOpacity>
               <Text style={styles.searchTitle}>{t('chat.searchMessages')}</Text>
@@ -1131,7 +1153,11 @@ const ChatDetailScreen = () => {
                 returnKeyType="search"
                 onSubmitEditing={handleSearchMessages}
               />
-              <TouchableOpacity style={styles.searchSubmit} onPress={handleSearchMessages}>
+              <TouchableOpacity
+                style={styles.searchSubmit}
+                onPress={handleSearchMessages}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.search')}>
                 {searching ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
@@ -1564,6 +1590,29 @@ const createStyles = (colors: AppColors) =>
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
     color: colors.textLight,
+  },
+  sendFailedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.dangerGlow || colors.backgroundTertiary,
+  },
+  sendFailedText: {
+    flex: 1,
+    marginRight: spacing.sm,
+    color: colors.danger,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
+  sendFailedRetry: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
   },
   inputContainer: {
     flexDirection: 'row',

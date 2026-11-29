@@ -16,6 +16,11 @@ import type { AppColors } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { toastService } from '../services/toastService';
 import { getApiErrorMessage } from '../services/errorService';
+import {
+  getSelectablePaymentMethods,
+  paymentMethodPickerLabel,
+  type SelectablePaymentMethod,
+} from '../utils/paymentMethods';
 
 const SubscriptionPaywallScreen = () => {
   const navigation = useNavigation();
@@ -27,9 +32,7 @@ const SubscriptionPaywallScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [purchasingPlanId, setPurchasingPlanId] = useState<number | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'mock' | 'click' | 'payme' | 'uzum'>(
-    __DEV__ ? 'mock' : 'click',
-  );
+  const [paymentMethod, setPaymentMethod] = useState<SelectablePaymentMethod>('click');
 
   const loadPlans = useCallback(async (silent = false) => {
     try {
@@ -77,12 +80,11 @@ const SubscriptionPaywallScreen = () => {
     }
   };
 
-  const paymentMethods: Array<{ id: typeof paymentMethod; label: string }> = [
-    { id: 'click', label: 'Click' },
-    { id: 'payme', label: 'Payme' },
-    { id: 'uzum', label: 'Uzum' },
-    ...(__DEV__ ? [{ id: 'mock' as const, label: t('payments.mockMethod') }] : []),
-  ];
+  const paymentMethods: Array<{ id: SelectablePaymentMethod; label: string }> =
+    getSelectablePaymentMethods().map(id => ({
+      id,
+      label: paymentMethodPickerLabel(id, t),
+    }));
 
   const trial = user?.subscription?.trial ?? user?.account?.trial;
   const trialRemaining = trial?.remaining ?? 0;
@@ -153,21 +155,30 @@ const SubscriptionPaywallScreen = () => {
         )}
 
         <Text style={styles.methodLabel}>{t('payments.selectMethod')}</Text>
-        <View style={styles.methodRow}>
-          {paymentMethods.map((method) => (
-            <TouchableOpacity
-              key={method.id}
-              style={[styles.methodChip, paymentMethod === method.id && styles.methodChipActive]}
-              onPress={() => setPaymentMethod(method.id)}>
-              <Text
-                style={[
-                  styles.methodChipText,
-                  paymentMethod === method.id && styles.methodChipTextActive,
-                ]}>
-                {method.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        <View
+          style={styles.methodRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('payments.selectMethod')}>
+          {paymentMethods.map((method) => {
+            const selected = paymentMethod === method.id;
+            return (
+              <TouchableOpacity
+                key={method.id}
+                style={[styles.methodChip, selected && styles.methodChipActive]}
+                onPress={() => setPaymentMethod(method.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={method.label}>
+                <Text
+                  style={[
+                    styles.methodChipText,
+                    selected && styles.methodChipTextActive,
+                  ]}>
+                  {method.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {plans.map((plan) => {

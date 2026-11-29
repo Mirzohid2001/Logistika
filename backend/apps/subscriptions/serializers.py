@@ -89,4 +89,4 @@ class UserSubscriptionSerializer(serializers.ModelSerializer):
 
 class SubscribeSerializer(serializers.Serializer):
     plan_id = serializers.IntegerField()
-    payment_method = serializers.ChoiceField(choices=['mock', 'click', 'payme', 'uzum'], default='mock')
+    payment_method = serializers.ChoiceField(choices=['click', 'payme', 'uzum', 'mock'], default='click')

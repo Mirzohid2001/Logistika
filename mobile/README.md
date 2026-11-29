@@ -1,6 +1,6 @@
-# Logistika Mobile
+# Logivo Mobile
 
-React Native 0.73 + TypeScript приложение для клиентов, водителей, диспетчеров и операторов.
+React Native 0.73 + TypeScript приложение для клиентов и водителей. Диспетчерский кабинет — только веб (мобильный вход завершает сессию). Updater/operator — внутренний staff-доступ, не маркетинговая роль App Store.
 
 ## Требования и запуск
 
@@ -55,7 +55,7 @@ src/
 ├── components/       переиспользуемые UI-компоненты
 ├── context/          auth и badge contexts
 ├── navigation/       навигация и deep links
-├── screens/          auth/client/driver/dispatcher/updater экраны
+├── screens/          auth/client/driver (+ staff: updater; dispatcher screens legacy/unused in nav)
 ├── services/         API, secure storage, push и session services
 ├── types/            TypeScript модели API
 └── utils/            маршруты, tracking и вспомогательная логика

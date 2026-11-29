@@ -32,7 +32,8 @@
     "offlineBanner": "Нет подключения к интернету. Некоторые функции могут быть недоступны.",
     "loadFailed": "Не удалось загрузить данные. Попробуйте снова.",
     "retry": "Повторить",
-    "sectionNoData": "Нет данных для этого раздела"
+    "sectionNoData": "Нет данных для этого раздела",
+    "all": "Все"
   },
   "auth": {
     "login": "Вход",
@@ -82,7 +83,7 @@
     "companyInnRequiredHint": "Для существующих клиентов — однократное заполнение. ИНН из 9 цифр.",
     "alreadyHaveAccount": "Уже есть аккаунт?",
     "noAccount": "Нет аккаунта?",
-    "loginSubtitle": "Добро пожаловать на платформу Logistika",
+    "loginSubtitle": "Добро пожаловать на платформу Logivo",
     "telegramLogin": "Войти через Telegram",
     "telegramRegister": "Продолжить через Telegram",
     "telegramLoginSubtitle": "Безопасный вход через ваш аккаунт Telegram",
@@ -92,7 +93,7 @@
     "demoLoginHint": "Только для локальной проверки — без ручного ввода телефона и пароля",
     "demoClient": "Клиент",
     "demoDriver": "Водитель",
-    "demoUpdater": "Оператор",
+    "demoUpdater": "Staff / Оператор",
     "demoFeeClient": "Клиент · долг",
     "demoFeeDriver": "Водитель · долг",
     "telegramRegisterHint": "Имя и подтверждённый телефон будут получены из Telegram. Пароль и SMS-код не нужны.",
@@ -103,9 +104,12 @@
     "telegramPhoneRequired": "Для регистрации разрешите Telegram передать подтверждённый номер телефона.",
     "telegramVerificationFailed": "Не удалось проверить вход через Telegram. Попробуйте ещё раз.",
     "telegramSessionExpired": "Ссылка входа устарела. Начните вход заново.",
-    "dispatcherLoginUnavailable": "Вход для диспетчеров больше недоступен в мобильном приложении.",
+    "dispatcherLoginUnavailable": "Аккаунты диспетчеров в мобильном приложении не открываются. Используйте веб-кабинет.",
     "legacyLogin": "Вход для существующих аккаунтов",
+    "legacyLoginDevOnly": "Dev: телефон и пароль",
     "legacyLoginAction": "Войти по телефону и паролю",
+    "passwordResetDisabledSubtitle": "Сброс пароля отключён",
+    "passwordResetDisabledBody": "Logivo поддерживает только вход через Telegram. Сбросить пароль нельзя — откройте экран входа и войдите через Telegram.",
     "smsVerification": "SMS подтверждение",
     "verifySuccess": "Код подтвержден",
     "smsSendError": "Ошибка отправки SMS кода",
@@ -391,6 +395,7 @@
     "complaintsQueue": "Очередь жалоб"
   },
   "updaterDashboard": {
+    "staffSubtitle": "Внутренний staff-кабинет — операционные обновления",
     "pendingUpdates": "Ожидающие обновления",
     "activeTracking": "Активные отслеживания",
     "todayUpdates": "Обновления сегодня",
@@ -528,7 +533,9 @@
     "proposedPriceTitle": "Предлагаемая цена",
     "enterYourBid": "Введите вашу цену",
     "pricePlaceholder": "Цена ({{currency}})",
-    "closedAdvertisement": "Это объявление закрыто"
+    "closedAdvertisement": "Это объявление закрыто",
+    "sortByTrust": "Доверие",
+    "loadError": "Не удалось загрузить объявления. Попробуйте снова."
   },
   "advertisementsCreate": {
     "sections": {
@@ -537,7 +544,8 @@
       "timeWindows": "Временные окна",
       "contact": "Контактная информация",
       "departureAddress": "Адрес отправки",
-      "destinationAddress": "Адрес доставки"
+      "destinationAddress": "Адрес доставки",
+      "intermediateStops": "Промежуточные остановки"
     },
     "fields": {
       "title": "Заголовок *",
@@ -560,7 +568,8 @@
       "routePreference": "Приоритет маршрута",
       "country": "Страна",
       "city": "Город *",
-      "fullAddress": "Полный адрес *"
+      "fullAddress": "Полный адрес *",
+      "stopLabel": "Название точки"
     },
     "placeholders": {
       "title": "Например: Перевозка мебели",
@@ -570,7 +579,8 @@
       "unitsCount": "Например: 20",
       "select": "Выберите",
       "personName": "Имя Фамилия",
-      "fullAddress": "Улица, номер дома"
+      "fullAddress": "Улица, номер дома",
+      "stopLabel": "Например: Склад"
     },
     "cargoCategory": {
       "general": "Общий груз",
@@ -657,6 +667,18 @@
       "stopGpsFailed": "Не удалось получить GPS",
       "createFailed": "Ошибка при создании объявления",
       "loadFailed": "Не удалось загрузить объявление"
+    },
+    "actions": {
+      "addStop": "Добавить остановку"
+    },
+    "updatedSuccess": "Объявление успешно обновлено",
+    "wizard": {
+      "stepCargo": "Груз",
+      "stepRoute": "Маршрут",
+      "stepDetails": "Детали",
+      "next": "Далее",
+      "back": "Назад",
+      "progress": "{{current}} / {{total}}"
     }
   },
   "orders": {
@@ -669,6 +691,11 @@
     "noOrders": "Нет заказов",
     "noActiveOrders": "Нет активных заказов",
     "noCompletedOrders": "Нет завершенных заказов",
+    "screenSubtitle": "Фильтруйте, отслеживайте и быстро открывайте",
+    "retry": "Повторить",
+    "loadError": "Ошибка загрузки заказа",
+    "loadErrorWithRetry": "Ошибка загрузки заказов. Проверьте интернет и попробуйте снова.",
+    "routeStopsTitle": "Остановки маршрута",
     "status": "Статус",
     "all": "Все",
     "pending": "Ожидание",
@@ -831,7 +858,14 @@
     "clientDeliveryConfirmHint": "Водитель отправил POD. Подтвердите получение груза.",
     "clientDeliveryConfirmed": "Получение груза подтверждено",
     "clientDeliveryConfirmedToast": "Клиент принял груз",
-    "waitingForClientDeliveryHint": "Чтобы завершить заказ, клиент должен нажать «Груз получен»."
+    "waitingForClientDeliveryHint": "Чтобы завершить заказ, клиент должен нажать «Груз получен».",
+    "periodAll": "Все",
+    "period7d": "7 дней",
+    "period30d": "30 дней",
+    "period90d": "90 дней",
+    "periodCustom": "Даты",
+    "dateFrom": "С",
+    "dateTo": "По"
   },
   "bids": {
     "title": "Мои заявки",
@@ -871,7 +905,7 @@
   "subscriptions": {
     "title": "Подписка",
     "headerHint": "Доступ к платформе по подписке",
-    "subtitle": "Чтобы пользоваться Logistika, оформите подписку для вашей роли.",
+    "subtitle": "Чтобы пользоваться Logivo, оформите подписку для вашей роли.",
     "subscribe": "Оформить подписку",
     "durationDays": "{{count}} дней",
     "purchaseSuccess": "Подписка активирована. Добро пожаловать!",
@@ -929,19 +963,16 @@
     "screenSubtitle": "История, статусы и привязка к заказам",
     "retry": "Повторить",
     "loadErrorWithRetry": "Ошибка загрузки платежей. Попробуйте снова.",
+    "noPayments": "Нет платежей",
     "noPaymentsYet": "Вы пока не совершали платежей",
     "processingStatus": "В обработке",
     "fullyPaid": "Полностью оплачено",
     "notPaid": "Не оплачено",
     "makePayment": "Оплатить",
     "payRemaining": "Оплатить остаток",
-    "loadError": "Ошибка при загрузке платежа",
     "paymentId": "ID платежа",
     "transactionId": "ID транзакции",
     "orderId": "ID заказа",
-    "screenSubtitle": "Фильтруйте, отслеживайте и быстро открывайте",
-    "retry": "Повторить",
-    "loadErrorWithRetry": "Ошибка загрузки заказов. Проверьте интернет и попробуйте снова.",
     "createdAt": "Создано",
     "paidAt": "Оплачено",
     "updatedAt": "Обновлено",
@@ -964,6 +995,7 @@
     "refundedAmount": "Сумма возврата",
     "history": "История платежа",
     "mockMethod": "Тест (mock, только для разработки)",
+    "otherMethod": "Другое",
     "orderInfoTitle": "Данные заказа",
     "paymentInfoTitle": "Данные оплаты",
     "orderIdLabel": "ID заказа",
@@ -1131,7 +1163,6 @@
     "statusStopped": "Стоит",
     "statusMoving": "В движении",
     "statusUnknown": "Неизвестно",
-    "speed": "Скорость",
     "kmh": "км/ч",
     "lastStop": "Последняя остановка",
     "longestStop": "Самая длинная остановка",
@@ -1312,7 +1343,7 @@
     "callUser": "Позвонить",
     "moreActions": "Ещё",
     "orderLabel": "Заказ #{{id}}",
-    "voiceMessage": "Голосовое сообщение",
+    "voiceMessage": "Голосовое",
     "voiceUploadError": "Не удалось отправить голосовое сообщение",
     "voiceRecordError": "Не удалось записать голос",
     "voiceTooShort": "Голосовое сообщение слишком короткое",
@@ -1322,7 +1353,8 @@
     "editedLabel": "(изменено)",
     "voicePlay": "Воспроизвести голос",
     "voicePause": "Пауза",
-    "voiceMaxDuration": "Достигнут лимит {{seconds}}с, сообщение отправлено"
+    "voiceMaxDuration": "Достигнут лимит {{seconds}}с, сообщение отправлено",
+    "retrySend": "Отправить снова"
   },
   "profile": {
     "title": "Профиль",
@@ -1395,7 +1427,7 @@
     "avatarMaxSize": "Размер изображения не должен превышать 5MB",
     "avatarUpdated": "Фото профиля обновлено",
     "dispatcher": "Диспетчер",
-    "updater": "Обновляющий",
+    "updater": "Операции (staff)",
     "dashboard": "Дашборд",
     "pendingUpdates": "Ожидающие обновления",
     "activeTracking": "Активные отслеживания",
@@ -1461,13 +1493,35 @@
     "saveError": "Не удалось сохранить настройки",
     "types": {
       "order_created": "Новый заказ",
-      "bid_received": "Новое предложение",
+      "order_accepted": "Заказ принят",
+      "order_approved": "Заказ подтверждён",
+      "order_started": "Заказ начат",
+      "order_in_transit": "Груз в пути",
+      "order_completed": "Заказ завершён",
       "stop_alert": "Остановка",
       "route_deviation": "Отклонение маршрута",
-      "route_stop_arrived": "Точка маршрута",
+      "order_cancelled": "Заказ отменён",
+      "payment_received": "Платёж получен",
+      "driver_assigned": "Водитель назначен",
       "message_received": "Сообщение в чате",
+      "rating_received": "Получен рейтинг",
+      "geofence_event": "Событие геозоны",
+      "document_expiry": "Срок документа",
+      "bid_received": "Новое предложение",
+      "route_stop_arrived": "Точка маршрута",
+      "route_stop_completed": "Точка маршрута завершена",
+      "driver_verification_pending": "Проверка водителя ожидает",
+      "vehicle_verification_pending": "Проверка транспорта ожидает",
       "driver_verification_approved": "Водитель подтверждён",
       "driver_verification_rejected": "Документы отклонены",
+      "vehicle_verification_approved": "Транспорт подтверждён",
+      "vehicle_verification_rejected": "Транспорт отклонён",
+      "driver_sos": "SOS водителя",
+      "driver_arriving": "Водитель приближается",
+      "saved_search_match": "Совпадение сохранённого поиска",
+      "driver_load_offer": "Подходящий груз для вас",
+      "complaint_filed": "Новая жалоба",
+      "proof_of_delivery": "POD отправлен",
       "system": "Системные"
     }
   },
@@ -1488,7 +1542,8 @@
     "daily": "Ежедневно",
     "monthly": "Ежемесячно",
     "earnings": "Доходы",
-    "spending": "Расходы"
+    "spending": "Расходы",
+    "currencySuffix": "сум"
   },
   "vehicles": {
     "title": "Транспортные средства",
@@ -1573,7 +1628,8 @@
     "applyError": "Ошибка при применении поиска",
     "alertsOn": "Уведомления включены",
     "alertsToggle": "Уведомлять о новых объявлениях",
-    "alertsUpdateError": "Не удалось обновить настройки уведомлений"
+    "alertsUpdateError": "Не удалось обновить настройки уведомлений",
+    "loadError": "Не удалось загрузить сохранённые поиски."
   },
   "accountRestriction": {
     "blockedTitle": "Аккаунт заблокирован",
@@ -1633,8 +1689,17 @@
       "confirmResolve": "Отметить жалобу как решённую?",
       "confirmDismiss": "Отклонить эту жалобу?",
       "resolvedSuccess": "Жалоба обновлена",
-      "resolveError": "Не удалось обновить жалобу"
-    }
+      "resolveError": "Не удалось обновить жалобу",
+      "resolutionAction": "Мера",
+      "actions": {
+        "none": "Без меры",
+        "warn": "Предупреждение",
+        "suspend_7": "Блокировка на 7 дней",
+        "suspend_30": "Блокировка на 30 дней",
+        "block": "Заблокировать"
+      }
+    },
+    "historyLoadError": "Не удалось загрузить историю жалоб."
   },
   "driverVerification": {
     "requiredTitle": "Аккаунт не подтверждён",
@@ -1661,7 +1726,7 @@
     "analyticsSubtitle": "Анализ заказов и водителей",
     "statisticsTitle": "Статистика диспетчера",
     "statisticsSubtitle": "Назначения и эффективность",
-    "updaterAnalyticsTitle": "Аналитика обновлений",
+    "updaterAnalyticsTitle": "Staff-аналитика",
     "updaterAnalyticsSubtitle": "Анализ обновлений",
     "period7d": "7 дней",
     "period30d": "30 дней",
@@ -1801,7 +1866,12 @@
     "monthlyStatistics": "Месячная статистика"
   },
   "errors": {
-    "networkError": "Не удалось подключиться к интернету",
+    "networkError": "Не удалось подключиться к интернету. Проверьте соединение.",
+    "networkGeneric": "Произошла сетевая ошибка.",
+    "serverUnreachable": "Не удалось подключиться к серверу. Убедитесь, что сервер запущен.",
+    "timeout": "Время ожидания истекло. Проверьте интернет-соединение.",
+    "rateLimited": "Слишком много запросов. Подождите немного и попробуйте снова.",
+    "generic": "Произошла ошибка.",
     "serverError": "Ошибка сервера",
     "unknownError": "Неизвестная ошибка",
     "tryAgain": "Попробуйте снова"
@@ -2121,6 +2191,15 @@
     "noteAdded": "Заметка добавлена",
     "orderCancelled": "Заказ отменён",
     "returnsQuality": "Качество возврата",
+    "returnQualitySaved": "Качество возврата сохранено",
+    "returnQualitySaveFailed": "Не удалось сохранить качество возврата",
+    "returnNotePlaceholder": "Комментарий",
+    "returnStatusOk": "OK",
+    "returnStatusOpened": "Вскрыт",
+    "returnStatusDamaged": "Повреждён",
+    "actionDoneNote": "Готово: заметка",
+    "actionDoneCancel": "Готово: отмена",
+    "actionDoneReturnQuality": "Готово: качество возврата",
     "update": "Обновить",
     "classify": "Классифицировать",
     "noteLabel": "Заметка",

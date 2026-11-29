@@ -27,8 +27,8 @@ All accounts use password `demo12345`.
 | Administrator | `+998901000100` | Django admin |
 | Client | `+998901000101` | Client dashboard with active tracking |
 | Driver | `+998901000102` | Driver dashboard and available cargo |
-| Dispatcher | `+998901000103` | Dispatcher monitoring |
-| Updater | `+998901000104` | Operator/updater workspace |
+| Dispatcher | `+998901000103` | Web cabinet only (mobile login ends the session) |
+| Updater | `+998901000104` | Internal staff/operator workspace (debug demo only) |
 | Client with unpaid fee | `+998901000105` | Required service-fee payment |
 | Driver with unpaid fee | `+998901000106` | Required service-fee payment |
 

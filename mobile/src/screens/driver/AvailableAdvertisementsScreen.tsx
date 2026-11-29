@@ -49,6 +49,7 @@ const AvailableAdvertisementsScreen = () => {
   const styles = useThemedStyles(createStyles);
   const [advertisements, setAdvertisements] = useState<Advertisement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -193,14 +194,20 @@ const AvailableAdvertisementsScreen = () => {
         }
 
         setHasMore(hasMorePages);
+        setLoadError(null);
       } catch (error) {
         console.error('Error loading advertisements:', error);
+        if (pageNum === 1) {
+          setAdvertisements([]);
+          setLoadError(t('advertisements.loadError'));
+        }
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
     [
+      t,
       selectedDepartureCity,
       selectedDestinationCity,
       weightMin,
@@ -409,14 +416,18 @@ const AvailableAdvertisementsScreen = () => {
                 setSearchQuery('');
                 setPage(1);
               }}
-              style={styles.clearButton}>
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('advertisements.clear')}>
               <MaterialIcons name="close" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
         <TouchableOpacity
           style={[styles.filterButton, hasActiveFilters && styles.filterButtonActive]}
-          onPress={() => setShowFilters(true)}>
+          onPress={() => setShowFilters(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.filter')}>
           <MaterialIcons
             name="tune"
             size={20}
@@ -426,7 +437,9 @@ const AvailableAdvertisementsScreen = () => {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.filterButton}
-          onPress={() => setShowSavedSearches(true)}>
+          onPress={() => setShowSavedSearches(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('advertisements.savedSearches')}>
           <MaterialIcons name="bookmark" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
@@ -479,10 +492,23 @@ const AvailableAdvertisementsScreen = () => {
         showsVerticalScrollIndicator={true}
         removeClippedSubviews={false}
         ListEmptyComponent={
-          <EmptyState
-            title={t('advertisements.noAdvertisements')}
-            message={t('advertisements.noAdvertisementsMessage')}
-          />
+          loadError ? (
+            <EmptyState
+              variant="error"
+              title={t('common.error')}
+              message={loadError}
+              actionText={t('common.retry')}
+              onActionPress={() => {
+                setPage(1);
+                void loadAdvertisements(1, false);
+              }}
+            />
+          ) : (
+            <EmptyState
+              title={t('advertisements.noAdvertisements')}
+              message={t('advertisements.noAdvertisementsMessage')}
+            />
+          )
         }
         ListFooterComponent={
           hasMore && advertisements.length > 0 ? (

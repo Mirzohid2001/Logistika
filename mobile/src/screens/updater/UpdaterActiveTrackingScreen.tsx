@@ -21,20 +21,24 @@ const UpdaterActiveTrackingScreen = () => {
   const styles = useMemo(() => createListScreenStyles(colors), [colors]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await updaterService.getActiveTracking();
       setOrders(data);
     } catch (error) {
       console.error('Error loading active tracking:', error);
+      setOrders([]);
+      setLoadError(t('dispatcherOps.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -99,10 +103,20 @@ const UpdaterActiveTrackingScreen = () => {
         contentContainerStyle={orders.length === 0 ? styles.emptyContainer : styles.listContainer}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         ListEmptyComponent={
-          <EmptyState
-            title={t('updaterLists.noActiveTracking')}
-            message={t('updaterLists.noActiveTrackingMessage')}
-          />
+          loadError ? (
+            <EmptyState
+              variant="error"
+              title={t('common.error')}
+              message={loadError}
+              actionText={t('dispatcherLists.retry')}
+              onActionPress={() => void loadOrders()}
+            />
+          ) : (
+            <EmptyState
+              title={t('updaterLists.noActiveTracking')}
+              message={t('updaterLists.noActiveTrackingMessage')}
+            />
+          )
         }
       />
     </ScreenBackground>

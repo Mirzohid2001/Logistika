@@ -32,7 +32,8 @@
     "offlineBanner": "No internet connection. Some features may be unavailable.",
     "loadFailed": "Could not load data. Please try again.",
     "retry": "Retry",
-    "sectionNoData": "No data for this section"
+    "sectionNoData": "No data for this section",
+    "all": "All"
   },
   "auth": {
     "login": "Sign in",
@@ -82,7 +83,7 @@
     "companyInnRequiredHint": "One-time update for existing clients. TIN must be 9 digits.",
     "alreadyHaveAccount": "Already have an account?",
     "noAccount": "Don't have an account?",
-    "loginSubtitle": "Welcome to the Logistika platform",
+    "loginSubtitle": "Welcome to the Logivo platform",
     "telegramLogin": "Sign in with Telegram",
     "telegramRegister": "Continue with Telegram",
     "telegramLoginSubtitle": "Secure sign-in with your Telegram account",
@@ -92,7 +93,7 @@
     "demoLoginHint": "For local testing only — no phone number or password entry required",
     "demoClient": "Client",
     "demoDriver": "Driver",
-    "demoUpdater": "Operator",
+    "demoUpdater": "Staff / Operator",
     "demoFeeClient": "Client · fee due",
     "demoFeeDriver": "Driver · fee due",
     "telegramRegisterHint": "Your name and verified phone come from Telegram. No password or SMS code is required.",
@@ -103,9 +104,12 @@
     "telegramPhoneRequired": "Allow Telegram to share your verified phone number to register.",
     "telegramVerificationFailed": "Telegram sign-in could not be verified. Try again.",
     "telegramSessionExpired": "The sign-in link expired. Start again.",
-    "dispatcherLoginUnavailable": "Dispatcher accounts are no longer available in the mobile app.",
+    "dispatcherLoginUnavailable": "Dispatcher accounts cannot open the mobile app. Please use the web cabinet.",
     "legacyLogin": "Sign in to an existing account",
+    "legacyLoginDevOnly": "Dev: phone and password",
     "legacyLoginAction": "Sign in with phone and password",
+    "passwordResetDisabledSubtitle": "Password reset is disabled",
+    "passwordResetDisabledBody": "Logivo supports Telegram sign-in only. You cannot reset a password — open Login and continue with Telegram.",
     "smsVerification": "SMS verification",
     "verifySuccess": "Code verified",
     "smsSendError": "Failed to send SMS code",
@@ -391,6 +395,7 @@
     "complaintsQueue": "Complaints queue"
   },
   "updaterDashboard": {
+    "staffSubtitle": "Internal staff workspace — operational updates",
     "pendingUpdates": "Pending updates",
     "activeTracking": "Active tracking",
     "todayUpdates": "Today's updates",
@@ -528,7 +533,9 @@
     "proposedPriceTitle": "Proposed price",
     "enterYourBid": "Enter your bid",
     "pricePlaceholder": "Price ({{currency}})",
-    "closedAdvertisement": "This listing is closed"
+    "closedAdvertisement": "This listing is closed",
+    "sortByTrust": "Trust",
+    "loadError": "Could not load advertisements. Please try again."
   },
   "advertisementsCreate": {
     "sections": {
@@ -537,7 +544,8 @@
       "timeWindows": "Time windows",
       "contact": "Contact information",
       "departureAddress": "Pickup address",
-      "destinationAddress": "Delivery address"
+      "destinationAddress": "Delivery address",
+      "intermediateStops": "Intermediate stops"
     },
     "fields": {
       "title": "Title *",
@@ -560,7 +568,8 @@
       "routePreference": "Route priority",
       "country": "Country",
       "city": "City *",
-      "fullAddress": "Full address *"
+      "fullAddress": "Full address *",
+      "stopLabel": "Stop name"
     },
     "placeholders": {
       "title": "e.g. Furniture transport",
@@ -570,7 +579,8 @@
       "unitsCount": "e.g. 20",
       "select": "Select",
       "personName": "Full name",
-      "fullAddress": "Street, house number"
+      "fullAddress": "Street, house number",
+      "stopLabel": "E.g. Warehouse"
     },
     "cargoCategory": {
       "general": "General cargo",
@@ -658,6 +668,17 @@
       "stopGpsFailed": "Could not get GPS",
       "createFailed": "Failed to create listing",
       "loadFailed": "Failed to load listing"
+    },
+    "actions": {
+      "addStop": "Add stop"
+    },
+    "wizard": {
+      "stepCargo": "Cargo",
+      "stepRoute": "Route",
+      "stepDetails": "Details",
+      "next": "Continue",
+      "back": "Back",
+      "progress": "{{current}} / {{total}}"
     }
   },
   "orders": {
@@ -670,6 +691,11 @@
     "noOrders": "No orders",
     "noActiveOrders": "No active orders yet",
     "noCompletedOrders": "No completed orders",
+    "screenSubtitle": "Filter, track, and open quickly",
+    "retry": "Retry",
+    "loadError": "Failed to load order",
+    "loadErrorWithRetry": "Failed to load orders. Check your internet and try again.",
+    "routeStopsTitle": "Route stops",
     "status": "Status",
     "all": "All",
     "pending": "Pending",
@@ -832,7 +858,14 @@
     "clientDeliveryConfirmHint": "The driver submitted POD. Confirm that you received the cargo.",
     "clientDeliveryConfirmed": "Cargo receipt confirmed",
     "clientDeliveryConfirmedToast": "Client confirmed cargo receipt",
-    "waitingForClientDeliveryHint": "The client must tap “I received the cargo” before you can complete the order."
+    "waitingForClientDeliveryHint": "The client must tap “I received the cargo” before you can complete the order.",
+    "periodAll": "All",
+    "period7d": "7 days",
+    "period30d": "30 days",
+    "period90d": "90 days",
+    "periodCustom": "Dates",
+    "dateFrom": "From",
+    "dateTo": "To"
   },
   "bids": {
     "title": "My bids",
@@ -872,7 +905,7 @@
   "subscriptions": {
     "title": "Subscription",
     "headerHint": "Subscription required for platform access",
-    "subtitle": "Activate a subscription for your role to use Logistika.",
+    "subtitle": "Activate a subscription for your role to use Logivo.",
     "subscribe": "Activate subscription",
     "durationDays": "{{count}} days",
     "purchaseSuccess": "Subscription activated. Welcome!",
@@ -930,19 +963,16 @@
     "screenSubtitle": "History, status, and order linkage",
     "retry": "Retry",
     "loadErrorWithRetry": "Failed to load payments. Please try again.",
+    "noPayments": "No payments",
     "noPaymentsYet": "You have not made any payments yet",
     "processingStatus": "Processing",
     "fullyPaid": "Fully paid",
     "notPaid": "Not paid",
     "makePayment": "Make payment",
     "payRemaining": "Pay remaining balance",
-    "loadError": "Failed to load payment",
     "paymentId": "Payment ID",
     "transactionId": "Transaction ID",
     "orderId": "Order ID",
-    "screenSubtitle": "Filter, track, and open quickly",
-    "retry": "Retry",
-    "loadErrorWithRetry": "Failed to load orders. Check your internet and try again.",
     "createdAt": "Created",
     "paidAt": "Paid",
     "updatedAt": "Updated",
@@ -965,6 +995,7 @@
     "refundedAmount": "Refunded amount",
     "history": "Payment history",
     "mockMethod": "Test (mock, dev only)",
+    "otherMethod": "Other",
     "orderInfoTitle": "Order details",
     "paymentInfoTitle": "Payment details",
     "orderIdLabel": "Order ID",
@@ -1132,7 +1163,6 @@
     "statusStopped": "Stopped",
     "statusMoving": "Moving",
     "statusUnknown": "Unknown",
-    "speed": "Speed",
     "kmh": "km/h",
     "lastStop": "Last stop",
     "longestStop": "Longest stop",
@@ -1323,7 +1353,8 @@
     "editedLabel": "(edited)",
     "voicePlay": "Play voice message",
     "voicePause": "Pause voice message",
-    "voiceMaxDuration": "Reached {{seconds}}s limit, message sent"
+    "voiceMaxDuration": "Reached {{seconds}}s limit, message sent",
+    "retrySend": "Retry send"
   },
   "profile": {
     "title": "Profile",
@@ -1396,7 +1427,7 @@
     "avatarMaxSize": "Image size must not exceed 5MB",
     "avatarUpdated": "Profile photo updated",
     "dispatcher": "Dispatcher",
-    "updater": "Updater",
+    "updater": "Operations (staff)",
     "dashboard": "Dashboard",
     "pendingUpdates": "Pending updates",
     "activeTracking": "Active tracking",
@@ -1462,13 +1493,35 @@
     "saveError": "Could not save settings",
     "types": {
       "order_created": "New order",
-      "bid_received": "New bid",
+      "order_accepted": "Order accepted",
+      "order_approved": "Order approved",
+      "order_started": "Order started",
+      "order_in_transit": "Cargo in transit",
+      "order_completed": "Order completed",
       "stop_alert": "Stop alert",
       "route_deviation": "Route deviation",
-      "route_stop_arrived": "Route stop",
+      "order_cancelled": "Order cancelled",
+      "payment_received": "Payment received",
+      "driver_assigned": "Driver assigned",
       "message_received": "Chat message",
+      "rating_received": "Rating received",
+      "geofence_event": "Geofence event",
+      "document_expiry": "Document expiry",
+      "bid_received": "New bid",
+      "route_stop_arrived": "Route stop",
+      "route_stop_completed": "Route stop completed",
+      "driver_verification_pending": "Driver verification pending",
+      "vehicle_verification_pending": "Vehicle verification pending",
       "driver_verification_approved": "Driver approved",
       "driver_verification_rejected": "Documents rejected",
+      "vehicle_verification_approved": "Vehicle approved",
+      "vehicle_verification_rejected": "Vehicle rejected",
+      "driver_sos": "Driver SOS",
+      "driver_arriving": "Driver arriving",
+      "saved_search_match": "Saved search match",
+      "driver_load_offer": "Matching load for you",
+      "complaint_filed": "New complaint",
+      "proof_of_delivery": "Proof of delivery sent",
       "system": "System messages"
     }
   },
@@ -1489,7 +1542,8 @@
     "daily": "Daily",
     "monthly": "Monthly",
     "earnings": "Earnings",
-    "spending": "Spending"
+    "spending": "Spending",
+    "currencySuffix": "so'm"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -1574,7 +1628,8 @@
     "applyError": "Failed to apply search",
     "alertsOn": "Alerts on",
     "alertsToggle": "Notify on new matches",
-    "alertsUpdateError": "Failed to update alert settings"
+    "alertsUpdateError": "Failed to update alert settings",
+    "loadError": "Could not load saved searches."
   },
   "accountRestriction": {
     "blockedTitle": "Account blocked",
@@ -1634,8 +1689,17 @@
       "confirmResolve": "Mark this complaint as resolved?",
       "confirmDismiss": "Dismiss this complaint?",
       "resolvedSuccess": "Complaint updated",
-      "resolveError": "Failed to update complaint"
-    }
+      "resolveError": "Failed to update complaint",
+      "resolutionAction": "Action",
+      "actions": {
+        "none": "No action",
+        "warn": "Warning",
+        "suspend_7": "Suspend 7 days",
+        "suspend_30": "Suspend 30 days",
+        "block": "Block"
+      }
+    },
+    "historyLoadError": "Could not load complaint history."
   },
   "driverVerification": {
     "requiredTitle": "Account not verified",
@@ -1662,7 +1726,7 @@
     "analyticsSubtitle": "Orders and drivers analysis",
     "statisticsTitle": "Dispatcher statistics",
     "statisticsSubtitle": "Assignments and performance",
-    "updaterAnalyticsTitle": "Updater analytics",
+    "updaterAnalyticsTitle": "Staff analytics",
     "updaterAnalyticsSubtitle": "Updates analysis",
     "period7d": "7 days",
     "period30d": "30 days",
@@ -1802,7 +1866,12 @@
     "monthlyStatistics": "Monthly statistics"
   },
   "errors": {
-    "networkError": "Could not connect to the internet",
+    "networkError": "Could not connect to the internet. Check your connection.",
+    "networkGeneric": "A network error occurred.",
+    "serverUnreachable": "Could not reach the backend server. Make sure the server is running.",
+    "timeout": "The request timed out. Check your internet connection.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "generic": "Something went wrong.",
     "serverError": "Server error",
     "unknownError": "Unknown error",
     "tryAgain": "Try again"
@@ -2122,6 +2191,15 @@
     "noteAdded": "Note added",
     "orderCancelled": "Order cancelled",
     "returnsQuality": "Return quality",
+    "returnQualitySaved": "Return quality saved",
+    "returnQualitySaveFailed": "Failed to save return quality",
+    "returnNotePlaceholder": "Note",
+    "returnStatusOk": "OK",
+    "returnStatusOpened": "Opened",
+    "returnStatusDamaged": "Damaged",
+    "actionDoneNote": "Done: note",
+    "actionDoneCancel": "Done: cancel",
+    "actionDoneReturnQuality": "Done: return quality",
     "update": "Update",
     "classify": "Classify",
     "noteLabel": "Note",

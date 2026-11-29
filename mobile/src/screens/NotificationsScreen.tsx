@@ -284,8 +284,8 @@ const NotificationsScreen = () => {
           ListEmptyComponent={
             <EmptyState
               variant={loadError ? 'error' : 'empty'}
-              title={loadError || (filter === 'unread' ? t('notifications.noUnreadNotifications') : t('notifications.noNotifications'))}
-              message={loadError ? undefined : undefined}
+              title={loadError ? t('common.error') : (filter === 'unread' ? t('notifications.noUnreadNotifications') : t('notifications.noNotifications'))}
+              message={loadError || undefined}
               actionText={loadError ? t('notifications.retry') : undefined}
               onActionPress={loadError ? loadNotifications : undefined}
             />

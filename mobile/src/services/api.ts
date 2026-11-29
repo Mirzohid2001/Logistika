@@ -51,7 +51,7 @@ class ApiService {
       },
     });
 
-    console.log('[Logistika]', getApiDebugInfo());
+    console.log('[Logivo]', getApiDebugInfo());
 
     this.setupInterceptors();
   }

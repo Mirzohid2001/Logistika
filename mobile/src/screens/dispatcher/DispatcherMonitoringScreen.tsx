@@ -1588,7 +1588,9 @@ const DispatcherMonitoringScreen = () => {
                     </View>
                   </View>
                   <TouchableOpacity
-                    onPress={() => (navigation as any).navigate('DispatcherOrderDetail', { id: item.order_id })}>
+                    onPress={() => (navigation as any).navigate('DispatcherOrderDetail', { id: item.order_id })}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('dispatcherLists.viewOrderDetail')}>
                     <MaterialIcons name="chevron-right" size={22} color={colors.textTertiary} />
                   </TouchableOpacity>
                 </View>

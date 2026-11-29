@@ -144,7 +144,7 @@ describe('orderRoute', () => {
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('nominatim.openstreetmap.org/reverse'),
         expect.objectContaining({
-          headers: expect.objectContaining({ 'User-Agent': 'LogistikaMobile/1.0' }),
+          headers: expect.objectContaining({ 'User-Agent': 'LogivoMobile/1.0' }),
         }),
       );
     });

@@ -55,7 +55,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, childre
               <View style={[styles.accentDot, { backgroundColor: colors.logisticsAccent }]} />
               <View style={[styles.accentDot, { backgroundColor: colors.secondary }]} />
             </View>
-            <Text style={styles.brandName}>Logistika</Text>
+            <Text style={styles.brandName}>Logivo</Text>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>

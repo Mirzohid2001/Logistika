@@ -23,20 +23,24 @@ const UpdaterLogsScreen = () => {
   const styles = useThemedStyles(createStyles);
   const [logs, setLogs] = useState<UpdateLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadLogs = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await updaterService.getLogs();
       setLogs(data);
     } catch (error) {
       console.error('Error loading logs:', error);
+      setLogs([]);
+      setLoadError(t('dispatcherOps.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -106,10 +110,20 @@ const UpdaterLogsScreen = () => {
         contentContainerStyle={logs.length === 0 ? listStyles.emptyContainer : listStyles.listContainer}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         ListEmptyComponent={
-          <EmptyState
-            title={t('updaterLists.noLogs')}
-            message={t('updaterLists.noLogsMessage')}
-          />
+          loadError ? (
+            <EmptyState
+              variant="error"
+              title={t('common.error')}
+              message={loadError}
+              actionText={t('dispatcherLists.retry')}
+              onActionPress={() => void loadLogs()}
+            />
+          ) : (
+            <EmptyState
+              title={t('updaterLists.noLogs')}
+              message={t('updaterLists.noLogsMessage')}
+            />
+          )
         }
       />
       )}

@@ -25,20 +25,24 @@ const DispatcherDriverOrdersScreen = () => {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await dispatcherService.getDriverOrders(driverId);
       setOrders(data);
     } catch (error) {
       console.error('Error loading driver orders:', error);
+      setOrders([]);
+      setLoadError(t('orders.loadErrorWithRetry'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [driverId]);
+  }, [driverId, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -93,10 +97,20 @@ const DispatcherDriverOrdersScreen = () => {
           contentContainerStyle={orders.length === 0 ? styles.emptyContainer : styles.listContainer}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           ListEmptyComponent={
-            <EmptyState
-              title={t('dispatcherLists.noOrders')}
-              message={t('dispatcherLists.noOrdersMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('orders.retry')}
+                onActionPress={() => void loadOrders()}
+              />
+            ) : (
+              <EmptyState
+                title={t('dispatcherLists.noOrders')}
+                message={t('dispatcherLists.noOrdersMessage')}
+              />
+            )
           }
         />
       )}

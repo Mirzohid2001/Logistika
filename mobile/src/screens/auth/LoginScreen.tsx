@@ -152,40 +152,44 @@ const LoginScreen = () => {
         </View>
       )}
 
-      <View style={styles.dividerRow}>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <Text style={[styles.legacyTitle, { color: colors.textSecondary }]}>
-          {t('auth.legacyLogin')}
-        </Text>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-      </View>
+      {__DEV__ ? (
+        <>
+          <View style={styles.dividerRow}>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <Text style={[styles.legacyTitle, { color: colors.textSecondary }]}>
+              {t('auth.legacyLoginDevOnly')}
+            </Text>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          </View>
 
-      <Input
-        label={t('auth.phone')}
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="+998901234567"
-        keyboardType="phone-pad"
-        autoCapitalize="none"
-      />
+          <Input
+            label={t('auth.phone')}
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="+998901234567"
+            keyboardType="phone-pad"
+            autoCapitalize="none"
+          />
 
-      <Input
-        label={t('auth.password')}
-        value={password}
-        onChangeText={setPassword}
-        placeholder={t('auth.password')}
-        secureTextEntry
-        autoCapitalize="none"
-      />
+          <Input
+            label={t('auth.password')}
+            value={password}
+            onChangeText={setPassword}
+            placeholder={t('auth.password')}
+            secureTextEntry
+            autoCapitalize="none"
+          />
 
-      <Button
-        title={t('auth.legacyLoginAction')}
-        onPress={handleLegacyLogin}
-        loading={loading}
-        disabled={telegramLoading}
-        variant="outline"
-        style={styles.submitButton}
-      />
+          <Button
+            title={t('auth.legacyLoginAction')}
+            onPress={handleLegacyLogin}
+            loading={loading}
+            disabled={telegramLoading}
+            variant="outline"
+            style={styles.submitButton}
+          />
+        </>
+      ) : null}
 
       <AuthFooter
         text={t('auth.noAccount')}

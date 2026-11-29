@@ -28,8 +28,13 @@ import { useAppTheme } from '../theme/useAppTheme';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { OrderCompletionFee, OrderCompletionFeeSummary } from '../types';
 import { isPaymentAwaitingCheckout } from '../utils/paymentCheckout';
+import {
+  getSelectablePaymentMethods,
+  paymentMethodPickerLabel,
+  type SelectablePaymentMethod,
+} from '../utils/paymentMethods';
 
-type PaymentMethod = 'click' | 'payme' | 'uzum' | 'mock';
+type PaymentMethod = SelectablePaymentMethod;
 
 const ServiceFeesScreen = () => {
   const navigation = useNavigation();
@@ -103,12 +108,9 @@ const ServiceFeesScreen = () => {
     return `${Number(amount).toLocaleString(locale)} ${suffix}`;
   };
 
-  const methods: Array<{ id: PaymentMethod; label: string }> = [
-    { id: 'click', label: 'Click' },
-    { id: 'payme', label: 'Payme' },
-    { id: 'uzum', label: 'Uzum' },
-    ...(__DEV__ ? [{ id: 'mock' as const, label: t('payments.mockMethod') }] : []),
-  ];
+  const methods: Array<{ id: PaymentMethod; label: string }> = getSelectablePaymentMethods().map(
+    id => ({ id, label: paymentMethodPickerLabel(id, t) }),
+  );
 
   if (loading && !summary) {
     return (
@@ -162,24 +164,33 @@ const ServiceFeesScreen = () => {
         {fees.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>{t('payments.selectMethod')}</Text>
-            <View style={styles.methods}>
-              {methods.map((method) => (
-                <TouchableOpacity
-                  key={method.id}
-                  style={[
-                    styles.methodChip,
-                    paymentMethod === method.id && styles.methodChipActive,
-                  ]}
-                  onPress={() => setPaymentMethod(method.id)}>
-                  <Text
+            <View
+              style={styles.methods}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('payments.selectMethod')}>
+              {methods.map((method) => {
+                const selected = paymentMethod === method.id;
+                return (
+                  <TouchableOpacity
+                    key={method.id}
                     style={[
-                      styles.methodText,
-                      paymentMethod === method.id && styles.methodTextActive,
-                    ]}>
-                    {method.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                      styles.methodChip,
+                      selected && styles.methodChipActive,
+                    ]}
+                    onPress={() => setPaymentMethod(method.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={method.label}>
+                    <Text
+                      style={[
+                        styles.methodText,
+                        selected && styles.methodTextActive,
+                      ]}>
+                      {method.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <Text style={styles.sectionTitle}>
