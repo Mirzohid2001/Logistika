@@ -77,6 +77,11 @@ TELEGRAM_AUTH_REDIRECT_URI = config('TELEGRAM_AUTH_REDIRECT_URI', default='')
 TELEGRAM_AUTH_MOBILE_REDIRECT_URI = config(
     'TELEGRAM_AUTH_MOBILE_REDIRECT_URI', default='logistika://auth/telegram'
 )
+# Telegram Mini App: bot token used to verify WebApp initData signatures.
+TELEGRAM_BOT_TOKEN = config('TELEGRAM_BOT_TOKEN', default='')
+TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS = config(
+    'TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS', default=86400, cast=int
+)
 TELEGRAM_AUTH_ISSUER = 'https://oauth.telegram.org'
 TELEGRAM_AUTH_AUTHORIZE_URL = 'https://oauth.telegram.org/auth'
 TELEGRAM_AUTH_TOKEN_URL = 'https://oauth.telegram.org/token'

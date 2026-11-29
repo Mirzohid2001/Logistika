@@ -6,6 +6,7 @@
 
 - `backend/` — Django 5 + Django REST Framework, PostgreSQL, Redis, Celery и Django Channels.
 - `mobile/` — React Native 0.73 + TypeScript для Android и iOS.
+- `webapp/` — Telegram Mini App (React + Vite) для клиентов и водителей, вход по Telegram `initData`; см. [webapp/README.md](webapp/README.md).
 - `docker-compose.yml` — PostgreSQL, Redis, API, Celery worker и Celery Beat.
 - `.github/workflows/ci.yml` — миграции, backend-тесты, OpenAPI, TypeScript, ESLint, Jest и production dependency audit.
 

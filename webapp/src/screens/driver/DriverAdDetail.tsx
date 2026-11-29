@@ -1,0 +1,139 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Ads, Bids } from '../../api/endpoints';
+import AdInfo from '../../components/AdInfo';
+import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import { bidState, fullName, money } from '../../format';
+import { haptic } from '../../telegram';
+import { useAuth } from '../../auth';
+
+export default function DriverAdDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const ad = useAsync(() => Ads.get(id!), [id]);
+  // /bids/my/ returns every bid of this driver; find the one for this cargo.
+  const myBids = useAsync(() => Bids.mine(), [id]);
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const myBid = (myBids.data ?? [])
+    .filter((b) => b.advertisement === Number(id))
+    .sort((a, b) => b.id - a.id)[0];
+  const state = myBid ? bidState(myBid) : null;
+
+  const act = async (fn: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      haptic('success');
+      toast(message);
+      await myBids.reload();
+    } catch (e) {
+      haptic('error');
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (ad.loading) return <Spinner />;
+  if (!ad.data)
+    return (
+      <div className="page">
+        <BackHeader title="Груз" />
+        <ErrorBox error={ad.error} />
+      </div>
+    );
+
+  const price = ad.data.proposed_cost;
+  const blocked = user?.account?.driver_verification_required;
+
+  return (
+    <div className="page">
+      <BackHeader title={`Груз №${ad.data.id}`} />
+      <AdInfo ad={ad.data} />
+
+      {ad.data.client_user && (
+        <div className="card">
+          <div className="muted small">Заказчик</div>
+          <b>{fullName(ad.data.client_user)}</b>
+          <div className="muted small">
+            {ad.data.client_user.average_rating
+              ? `★ ${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`
+              : 'Нет оценок'}
+          </div>
+        </div>
+      )}
+
+      <div className="section-title">Ваше предложение</div>
+      <ErrorBox error={error} />
+
+      {myBid && state?.active ? (
+        <div className="card">
+          <div className="row between">
+            <span className={`badge ${state.tone}`}>{state.label}</span>
+            <span className="price">{money(myBid.current_amount, myBid.currency)}</span>
+          </div>
+          <div className="btn-row">
+            {myBid.can_agree_to_counter_by_driver && (
+              <button className="btn" disabled={busy} onClick={() => act(() => Bids.agree(myBid.id), 'Вы согласились с ценой')}>
+                Согласиться
+              </button>
+            )}
+            <button
+              className="btn danger"
+              disabled={busy}
+              onClick={() => act(() => Bids.reject(myBid.id), 'Ставка отозвана')}
+            >
+              Отозвать
+            </button>
+          </div>
+        </div>
+      ) : ad.data.is_closed ? (
+        <div className="card muted">Груз уже закрыт.</div>
+      ) : blocked ? (
+        <div className="notice">
+          Ставки доступны после проверки документов. <Link to="/profile">Подробнее</Link>
+        </div>
+      ) : (
+        <div className="card">
+          {myBid && state && (
+            <p className="small" style={{ marginTop: 0 }}>
+              Прошлая ставка: <span className={`badge ${state.tone}`}>{state.label}</span>
+            </p>
+          )}
+          <label className="field">
+            <span>Ваша цена, {ad.data.currency}</span>
+            <input
+              className="input"
+              inputMode="decimal"
+              value={amount}
+              placeholder={price ? String(Math.round(Number(price))) : ''}
+              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+            />
+          </label>
+          <div className="btn-row" style={{ marginTop: 0 }}>
+            {price && (
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() => act(() => Bids.place(ad.data!.id, String(price)), 'Ставка отправлена')}
+              >
+                За {money(price, ad.data.currency)}
+              </button>
+            )}
+            <button
+              className="btn"
+              disabled={busy || !(Number(amount) > 0)}
+              onClick={() => act(() => Bids.place(ad.data!.id, amount), 'Ставка отправлена')}
+            >
+              Предложить
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
