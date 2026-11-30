@@ -6,11 +6,14 @@ import Login from './screens/Login';
 const MyAds = lazy(() => import('./screens/client/MyAds'));
 const CreateAd = lazy(() => import('./screens/client/CreateAd'));
 const ClientAdDetail = lazy(() => import('./screens/client/ClientAdDetail'));
+const BrowseAds = lazy(() => import('./screens/client/BrowseAds'));
 const FindCargo = lazy(() => import('./screens/driver/FindCargo'));
 const DriverAdDetail = lazy(() => import('./screens/driver/DriverAdDetail'));
 const MyBids = lazy(() => import('./screens/driver/MyBids'));
 const Orders = lazy(() => import('./screens/Orders'));
 const OrderDetail = lazy(() => import('./screens/OrderDetail'));
+const PublicTrack = lazy(() => import('./screens/PublicTrack'));
+const QrScan = lazy(() => import('./screens/QrScan'));
 import Profile from './screens/Profile';
 const Chats = lazy(() => import('./screens/Chats'));
 const ChatRoom = lazy(() => import('./screens/ChatRoom'));
@@ -22,6 +25,7 @@ const Documents = lazy(() => import('./screens/driver/Documents'));
 const Vehicles = lazy(() => import('./screens/driver/Vehicles'));
 import { UnreadProvider, useUnread } from './unread';
 import * as driverExtras from './modules/driverExtras';
+import * as clientExtras from './modules/clientExtras';
 import * as commonExtras from './modules/commonExtras';
 
 // Staff shells are separate chunks: clients and drivers never download them.
@@ -30,7 +34,7 @@ const OperatorApp = lazy(() => import('./modules/operator'));
 import type { ModuleRoute } from './modules/types';
 
 const moduleRoutes = (role: 'client' | 'driver') =>
-  [...driverExtras.routes, ...commonExtras.routes]
+  [...driverExtras.routes, ...clientExtras.routes, ...commonExtras.routes]
     .filter((r: ModuleRoute) => !r.roles || r.roles.includes(role))
     .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
 import { t } from './i18n';
@@ -51,10 +55,20 @@ function Tab({ to, icon, label, count = 0 }: { to: string; icon: TabIcon; label:
 }
 
 export default function App() {
-  const { status, user } = useAuth();
+  const { status, user, marketplaceRole } = useAuth();
 
-  if (status === 'loading') return <Spinner />;
-  if (status === 'anonymous' || !user) return <Login />;
+  // Public tracking works without login.
+  if (status === 'anonymous' || !user) {
+    if (status === 'loading') return <Spinner />;
+    return (
+      <Suspense fallback={<Spinner />}>
+        <Routes>
+          <Route path="/track/:token" element={<PublicTrack />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   // Staff roles get their own shells; operator = "updater" in the API.
   if (user.is_dispatcher || user.is_updater || user.is_operator) {
@@ -82,10 +96,12 @@ export default function App() {
     );
   }
 
+  const isDriver = marketplaceRole === 'driver';
+
   return (
     <UnreadProvider>
       <commonExtras.SubscriptionGate>
-        <Shell isDriver={user.is_driver} />
+        <Shell key={isDriver ? 'driver' : 'client'} isDriver={isDriver} />
       </commonExtras.SubscriptionGate>
     </UnreadProvider>
   );
@@ -108,7 +124,9 @@ function Shell({ isDriver }: { isDriver: boolean }) {
         ) : (
           <>
             <Route path="/" element={<MyAds />} />
+            <Route path="/browse" element={<BrowseAds />} />
             <Route path="/ads/new" element={<CreateAd />} />
+            <Route path="/ads/:id/edit" element={<CreateAd />} />
             <Route path="/ads/:id" element={<ClientAdDetail />} />
           </>
         )}
@@ -120,6 +138,8 @@ function Shell({ isDriver }: { isDriver: boolean }) {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/wallet" element={<Wallet />} />
         <Route path="/reviews" element={<Reviews />} />
+        <Route path="/qr" element={<QrScan />} />
+        <Route path="/track/:token" element={<PublicTrack />} />
         <Route path="/profile" element={<Profile />} />
         {moduleRoutes(isDriver ? 'driver' : 'client')}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -132,7 +152,10 @@ function Shell({ isDriver }: { isDriver: boolean }) {
             <Tab to="/bids" icon="tag" label={t('Ставки')} />
           </>
         ) : (
-          <Tab to="/" icon="box" label={t('Мои грузы')} />
+          <>
+            <Tab to="/" icon="box" label={t('Мои грузы')} />
+            <Tab to="/browse" icon="search" label={t('Биржа')} />
+          </>
         )}
         <Tab to="/orders" icon="truck" label={t('Заказы')} />
         <Tab to="/chats" icon="chat" label={t('Чаты')} count={unread.chats} />

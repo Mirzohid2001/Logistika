@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Vehicles as VehiclesApi, type VehicleInput } from '../../api/endpoints';
+import type { Vehicle } from '../../api/types';
 import { BackHeader, Empty, ErrorBox, SkeletonList, toast, useAsync } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { BODY_TYPES, weight } from '../../format';
@@ -25,27 +26,66 @@ const EMPTY: VehicleInput = {
   photo: null,
 };
 
+function fromVehicle(v: Vehicle): VehicleInput {
+  return {
+    make: v.make,
+    model: v.model,
+    number: v.number,
+    cargo_volume: String(v.cargo_volume ?? ''),
+    load_capacity: String(v.load_capacity ?? ''),
+    body_type: v.body_type || 'tent',
+    has_adr: v.has_adr,
+    is_reefer: v.is_reefer,
+    is_heavy_haul: v.is_heavy_haul,
+    photo: null,
+  };
+}
+
 export default function Vehicles() {
   const list = useAsync(() => VehiclesApi.list());
-  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<number | 'new' | null>(null);
   const [form, setForm] = useState<VehicleInput>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const photoRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (editingId === null || editingId === 'new') return;
+    const v = list.data?.find((x) => x.id === editingId);
+    if (v) setForm(fromVehicle(v));
+  }, [editingId, list.data]);
+
   const set = <K extends keyof VehicleInput>(k: K, v: VehicleInput[K]) => setForm((f) => ({ ...f, [k]: v }));
   const valid =
     form.make.trim() && form.model.trim() && form.number.trim() && Number(form.cargo_volume) > 0 && Number(form.load_capacity) > 0;
+
+  const startCreate = () => {
+    setForm(EMPTY);
+    setEditingId('new');
+    setError(null);
+  };
+
+  const startEdit = (v: Vehicle) => {
+    setForm(fromVehicle(v));
+    setEditingId(v.id);
+    setError(null);
+  };
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await VehiclesApi.create({ ...form, number: form.number.trim().toUpperCase() });
+      const payload = { ...form, number: form.number.trim().toUpperCase() };
+      if (editingId === 'new') {
+        await VehiclesApi.create(payload);
+        toast(t('Машина добавлена и отправлена на проверку'));
+      } else if (typeof editingId === 'number') {
+        await VehiclesApi.update(editingId, payload);
+        toast(t('Машина обновлена'));
+      }
       haptic('success');
-      toast(t('Машина добавлена и отправлена на проверку'));
       setForm(EMPTY);
-      setAdding(false);
+      setEditingId(null);
       list.reload();
     } catch (e) {
       setError(e);
@@ -59,6 +99,7 @@ export default function Vehicles() {
     if (!(await confirmDialog(t('Удалить машину?')))) return;
     try {
       await VehiclesApi.remove(id);
+      if (editingId === id) setEditingId(null);
       list.reload();
     } catch (e) {
       toast(e instanceof Error ? e.message : t('Не удалось удалить'));
@@ -71,7 +112,7 @@ export default function Vehicles() {
       <ErrorBox error={list.error} />
       {list.loading ? (
         <SkeletonList count={2} avatar />
-      ) : (list.data ?? []).length === 0 && !adding ? (
+      ) : (list.data ?? []).length === 0 && editingId === null ? (
         <Empty icon="truck">{t('Машин пока нет. Добавьте машину, чтобы видеть подходящие грузы.')}</Empty>
       ) : (
         list.data!.map((v) => {
@@ -99,6 +140,9 @@ export default function Vehicles() {
                 </div>
                 <span className={`badge ${st.tone}`}>{st.label}</span>
               </div>
+              <button className="btn icon ghost" aria-label={t('Изменить')} onClick={() => startEdit(v)}>
+                <Icon name="settings" size={18} />
+              </button>
               <button className="btn icon ghost" aria-label={t('Удалить')} onClick={() => remove(v.id)}>
                 <Icon name="trash" size={18} />
               </button>
@@ -107,9 +151,10 @@ export default function Vehicles() {
         })
       )}
 
-      {adding ? (
+      {editingId !== null ? (
         <div className="card" style={{ marginTop: 10 }}>
-          <div className="two">
+          <b>{editingId === 'new' ? t('Новая машина') : t('Редактировать машину')}</b>
+          <div className="two" style={{ marginTop: 10 }}>
             <label className="field">
               <span>{t('Марка')}</span>
               <input className="input" value={form.make} onChange={(e) => set('make', e.target.value)} placeholder="MAN" />
@@ -177,7 +222,7 @@ export default function Vehicles() {
           </button>
           <ErrorBox error={error} />
           <div className="btn-row">
-            <button className="btn ghost" onClick={() => setAdding(false)}>
+            <button className="btn ghost" onClick={() => setEditingId(null)}>
               {t('Отмена')}
             </button>
             <button className="btn" disabled={busy || !valid} onClick={save}>
@@ -186,7 +231,7 @@ export default function Vehicles() {
           </div>
         </div>
       ) : (
-        <button className="btn block" style={{ marginTop: 14 }} onClick={() => setAdding(true)}>
+        <button className="btn block" style={{ marginTop: 14 }} onClick={startCreate}>
           {t('Добавить машину')}
         </button>
       )}

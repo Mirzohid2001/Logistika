@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ads, type CreateAdInput } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import CitySelect from '../../components/CitySelect';
 import PointPicker, { type Point } from '../../components/PointPicker';
-import { BackHeader, ErrorBox, toast } from '../../components/ui';
+import { BackHeader, ErrorBox, Spinner, toast } from '../../components/ui';
 import { BODY_TYPES, CARGO_CATEGORIES } from '../../format';
 import { haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -27,13 +27,65 @@ const initial = {
   receiver_phone: '',
 };
 
+function toLocalInput(iso?: string | null) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export default function CreateAd() {
+  const { id } = useParams();
+  const editing = Boolean(id);
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
   const [pickup, setPickup] = useState<Point | null>(null);
   const [delivery, setDelivery] = useState<Point | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(editing);
   const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const ad = await Ads.get(id);
+        if (cancelled) return;
+        setForm({
+          title: ad.title || '',
+          description: ad.description || '',
+          weight: String(ad.weight ?? ''),
+          volume_m3: ad.volume_m3 != null ? String(ad.volume_m3) : '',
+          proposed_cost: ad.proposed_cost != null ? String(ad.proposed_cost) : '',
+          currency: ad.currency || 'UZS',
+          cargo_category: ad.cargo_category || 'general',
+          required_body_type: ad.required_body_type || '',
+          departure_city: ad.departure_city?.id ?? '',
+          destination_city: ad.destination_city?.id ?? '',
+          departure_address: ad.departure_address || '',
+          destination_address: ad.destination_address || '',
+          pickup_window_start: toLocalInput(ad.pickup_window_start),
+          receiver_name: ad.receiver_name || '',
+          receiver_phone: ad.receiver_phone || '',
+        });
+        const stops = ad.route_stops ?? [];
+        const p = stops.find((s) => s.stop_type === 'pickup');
+        const d = stops.find((s) => s.stop_type === 'delivery');
+        if (p?.lat != null && p?.lng != null) setPickup({ lat: Number(p.lat), lng: Number(p.lng) });
+        if (d?.lat != null && d?.lng != null) setDelivery({ lat: Number(d.lat), lng: Number(d.lng) });
+      } catch (e) {
+        if (!cancelled) setError(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const set = <K extends keyof typeof initial>(key: K, value: (typeof initial)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -73,15 +125,14 @@ export default function CreateAd() {
           : undefined,
         receiver_name: form.receiver_name.trim() || undefined,
         receiver_phone: form.receiver_phone.trim() || undefined,
-        // Exact points: the driver's arrival is detected by a geofence around each stop.
         route_stops: [
           { sequence: 1, stop_type: 'pickup', label: 'Pickup', address: form.departure_address.trim(), ...pickup },
           { sequence: 2, stop_type: 'delivery', label: 'Delivery', address: form.destination_address.trim(), ...delivery },
         ],
       };
-      const ad = await Ads.create(body);
+      const ad = editing ? await Ads.update(id!, body) : await Ads.create(body);
       haptic('success');
-      toast(t('Груз опубликован'));
+      toast(editing ? t('Груз обновлён') : t('Груз опубликован'));
       navigate(`/ads/${ad.id}`, { replace: true });
     } catch (err) {
       haptic('error');
@@ -94,9 +145,11 @@ export default function CreateAd() {
   const balanceIssue = error instanceof ApiError && error.code === 'insufficient_balance';
   const [balanceBefore, balanceAfter] = t('Недостаточно средств. Проверьте балансы в {link}.').split('{link}');
 
+  if (loading) return <Spinner />;
+
   return (
     <form className="page" onSubmit={submit}>
-      <BackHeader title={t('Новый груз')} />
+      <BackHeader title={editing ? t('Редактировать груз') : t('Новый груз')} />
 
       <div className="section-title">{t('Маршрут')}</div>
       <div className="card">
@@ -274,7 +327,7 @@ export default function CreateAd() {
           </div>
         )}
         <button className="btn block" disabled={!valid || busy}>
-          {busy ? t('Публикуем…') : t('Опубликовать груз')}
+          {busy ? t('Сохранение…') : editing ? t('Сохранить изменения') : t('Опубликовать груз')}
         </button>
       </div>
     </form>

@@ -18,9 +18,14 @@ export default function MyAds() {
       <PageHeader
         title={t('Мои грузы')}
         action={
-          <Link to="/ads/new" className="btn sm">
-            {t('+ Груз')}
-          </Link>
+          <span className="row" style={{ gap: 8 }}>
+            <Link to="/browse" className="btn sm secondary">
+              {t('Биржа')}
+            </Link>
+            <Link to="/ads/new" className="btn sm">
+              {t('+ Груз')}
+            </Link>
+          </span>
         }
       />
       {user?.account?.company_inn_required && (

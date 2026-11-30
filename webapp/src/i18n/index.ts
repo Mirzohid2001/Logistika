@@ -14,6 +14,7 @@ import uzDriverExtras from './uz/driverExtras';
 import uzCommonExtras from './uz/commonExtras';
 import uzDispatcher from './uz/dispatcher';
 import uzOperator from './uz/operator';
+import uzParity from './uz/parity';
 
 export type Lang = 'ru' | 'uz';
 export const LANGS: { id: Lang; label: string }[] = [
@@ -48,6 +49,7 @@ const UZ: Record<string, string> = {
   ...uzCommonExtras,
   ...uzDispatcher,
   ...uzOperator,
+  ...uzParity,
 };
 const missing = new Set<string>();
 

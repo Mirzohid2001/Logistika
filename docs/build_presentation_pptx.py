@@ -36,7 +36,7 @@ BORDER = RGBColor(0x2A, 0x3E, 0x48)
 
 SLIDE_W = Inches(13.333)
 SLIDE_H = Inches(7.5)
-TOTAL = 18
+TOTAL = 18  # liquidity-first narrative (product is proof of execution, not the next milestone)
 
 
 def set_run(run, size=18, bold=False, color=TEXT, name="Calibri"):
@@ -358,12 +358,13 @@ def make_charts():
 
     fig, ax = plt.subplots(figsize=(8.5, 4.0), facecolor="#09151B")
     ax.set_facecolor("#11242D")
-    cats = ["Live GPS", "Mobile UX", "Local pay", "Trust/docs", "Liquidity"]
+    cats = ["Corridor\nliquidity", "Verified\nhistory", "Local pay\n+ UX", "Live\nexecution", "Workflow\nintegration"]
     x = range(len(cats))
     w = 0.25
-    ax.bar([i - w for i in x], [5, 5, 5, 5, 2], width=w, label="Logivo", color="#18C5C8")
-    ax.bar(list(x), [2, 3, 2, 3, 5], width=w, label="ATI.SU", color="#35A8D4")
-    ax.bar([i + w for i in x], [1, 2, 1, 1, 4], width=w, label="Telegram groups", color="#F2A65A")
+    # Target posture after corridor density (not current national liquidity claim)
+    ax.bar([i - w for i in x], [4, 4, 5, 5, 4], width=w, label="Logivo (corridor focus)", color="#18C5C8")
+    ax.bar(list(x), [5, 3, 2, 2, 3], width=w, label="ATI.SU", color="#35A8D4")
+    ax.bar([i + w for i in x], [4, 1, 1, 1, 1], width=w, label="Telegram groups", color="#F2A65A")
     ax.set_xticks(list(x))
     ax.set_xticklabels(cats, color="#A4B6BC")
     ax.set_ylim(0, 6)
@@ -373,9 +374,37 @@ def make_charts():
     ax.spines["right"].set_visible(False)
     ax.spines["bottom"].set_color("#2A3E48")
     ax.spines["left"].set_color("#2A3E48")
-    ax.set_title("Competitive positioning (score 1–5)", color="#F6FBFB", fontsize=13, pad=10)
+    ax.set_title("Where we compete to win (score 1–5)", color="#F6FBFB", fontsize=13, pad=10)
     fig.tight_layout()
     fig.savefig(ASSETS / "chart_compete.png", dpi=160, facecolor=fig.get_facecolor())
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(9.0, 4.0), facecolor="#09151B")
+    ax.set_facecolor("#11242D")
+    metrics = ["Time to\nfirst bid", "Bids /\nload", "Match\nrate", "Completed\ndeliveries", "Repeat\nusage", "Paid\nconversion"]
+    targets = [85, 78, 70, 65, 55, 40]
+    colors = ["#18C5C8", "#20A98F", "#35A8D4", "#F2A65A", "#22A979", "#D98B3A"]
+    bars = ax.bar(metrics, targets, color=colors, width=0.62, edgecolor="#2A3E48")
+    ax.set_ylim(0, 100)
+    ax.tick_params(colors="#A4B6BC")
+    ax.spines["bottom"].set_color("#2A3E48")
+    ax.spines["left"].set_color("#2A3E48")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_ylabel("Pilot target index", color="#748A92")
+    ax.set_title("Corridor liquidity scorecard (pilot targets)", color="#F6FBFB", fontsize=13, pad=10)
+    for bar, val in zip(bars, targets):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 2,
+            f"{val}",
+            ha="center",
+            color="#F6FBFB",
+            fontsize=10,
+            fontweight="bold",
+        )
+    fig.tight_layout()
+    fig.savefig(ASSETS / "chart_liquidity.png", dpi=160, facecolor=fig.get_facecolor())
     plt.close(fig)
 
 
@@ -404,7 +433,7 @@ def build():
     prs.slide_width = SLIDE_W
     prs.slide_height = SLIDE_H
 
-    # 01 Logo / who we are
+    # 01 Logo / thesis
     s = blank_slide(prs)
     add_picture(s, ASSETS / "logo_mark.png", 0.7, 1.45, 1.6, 1.6)
     add_picture(s, ASSETS / "hero.jpg", 7.0, 1.4, 5.8, 4.0)
@@ -412,17 +441,19 @@ def build():
     frame.fill.background()
     frame.line.color.rgb = PRIMARY
     add_brand(s, 1)
-    add_eyebrow(s, "01 · Logo & one-liner")
-    add_title(s, "Logivo", top=3.3, size=44, width=6)
+    add_eyebrow(s, "01 · Logo & thesis")
+    add_title(s, "Logivo", top=3.15, size=44, width=6)
     add_lead(
         s,
-        "Logivo is a mobile freight marketplace for Uzbekistan that connects shippers and "
-        "drivers with live GPS tracking from pickup to delivery.",
-        top=4.4,
+        "A mobile freight marketplace for Uzbekistan. Product is ready — next we own one "
+        "high-frequency corridor with enough supply and demand that both sides return.",
+        top=4.25,
         width=6.0,
-        size=16,
+        size=15,
     )
-    for i, (v, l) in enumerate([("Client", "Shipper"), ("Driver", "Carrier"), ("Live", "GPS"), ("UZ", "Market")]):
+    for i, (v, l) in enumerate(
+        [("Shippers", "Demand"), ("Drivers", "Supply"), ("1 corridor", "Focus"), ("Liquidity", "Milestone")]
+    ):
         add_metric(s, 0.7 + i * 1.55, 6.0, v, l, width=1.45)
 
     # 02 Problem
@@ -430,19 +461,19 @@ def build():
     add_brand(s, 2)
     add_picture(s, ASSETS / "problem_bg.jpg", 8.4, 2.8, 4.4, 3.6)
     add_eyebrow(s, "02 · Problem")
-    add_title(s, "Cargo markets are still fragmented", size=28, width=7.5)
+    add_title(s, "Matching is broken — and density is missing", size=26, width=7.5)
     add_lead(
         s,
-        "Shippers and drivers still rely on calls, Telegram groups, and brokers. "
-        "Pricing is opaque, trust is weak, and visibility disappears once the truck leaves.",
-        top=2.5,
+        "Shippers, carriers, dispatchers, and freight operators still rely on calls, Telegram groups, "
+        "and brokers. Without shared density on the same corridors, every trip feels like starting over.",
+        top=2.45,
         width=7.2,
     )
     for i, (t, b) in enumerate(
         [
-            ("Who has the pain", "Shippers, independent drivers, and small forwarders."),
-            ("Why it hurts", "Bad matches, disputes, no shared live map, scattered docs/payments."),
-            ("Why now", "Domestic digital freight demand is surging across Uzbekistan."),
+            ("Who feels it", "Shippers, independent drivers, small forwarders, and ops desks."),
+            ("What breaks", "Slow first bid, thin competition, weak trust, no shared execution trail."),
+            ("Why now", "Domestic digital freight demand is rising — but liquidity is still corridor-local."),
         ]
     ):
         add_card(s, 0.7, 3.7 + i * 1.15, 7.4, 1.05, t, b)
@@ -450,269 +481,319 @@ def build():
     # 03 Solution
     s = blank_slide(prs)
     add_brand(s, 3)
-    add_eyebrow(s, "03 · Your solution")
-    add_title(s, "One platform from load to delivery", size=28)
+    add_eyebrow(s, "03 · Solution")
+    add_title(s, "Marketplace + live execution — on one corridor first", size=26)
     add_lead(
         s,
-        "Clients publish cargo. Drivers bid. Both sides agree, navigate, track live, deliver, and rate — "
-        "with documents, Telegram login, and local payments built in.",
+        "Clients publish cargo. Drivers bid. Both sides agree, track live, deliver, and rate. "
+        "GPS and payments make trips trustworthy — corridor liquidity makes the marketplace useful every day.",
         top=2.45,
     )
     add_picture(s, ASSETS / "flow.png", 0.55, 3.6, 12.2, 3.2)
 
-    # 04 How it works — roles
+    # 04 Roles
     s = blank_slide(prs)
     add_brand(s, 4)
     add_eyebrow(s, "04 · How it works")
-    add_title(s, "Two roles. One shared trip.", size=30)
-    add_lead(s, "Everything in Logivo is built around the client–driver relationship.", top=2.4)
+    add_title(s, "Two marketplace sides. One shared trip.", size=28)
+    add_lead(
+        s,
+        "Client (shipper) demand and driver (carrier) supply must meet on the same lanes — repeatedly.",
+        top=2.4,
+    )
     add_picture(s, ASSETS / "roles.png", 1.3, 3.2, 10.7, 3.9)
 
-    # 05 Journey
+    # 05 Journey + tracking (merged lean)
     s = blank_slide(prs)
     add_brand(s, 5)
-    add_eyebrow(s, "04 · How it works · Journey")
-    add_title(s, "End-to-end order journey", size=28, width=6)
+    add_eyebrow(s, "04 · How it works · Execution layer")
+    add_title(s, "From match to delivery — with proof", size=28, width=6.5)
     add_lead(
         s,
-        "Structured steps instead of ad-hoc messaging — multi-stop routes, in-app chat, shareable live links.",
-        top=2.45,
-        width=6,
+        "Live GPS, chat, documents, and ratings are execution trust — necessary, but not the moat by themselves.",
+        top=2.4,
+        width=6.3,
     )
     for i, (t, b) in enumerate(
         [
-            ("Multi-stop routing", "Pickup → stops → drop-off."),
-            ("In-app chat", "Tied to the order."),
-            ("Share link", "Read-only live map."),
-            ("Ratings", "Trust after delivery."),
+            ("Match", "Ads + competitive bids on a preferred corridor."),
+            ("Execute", "Navigate, multi-stop routes, shareable live link."),
+            ("Prove", "Docs, ratings, and completed-trip history."),
+            ("Return", "Both sides come back to the same lane."),
         ]
     ):
         col, row = i % 2, i // 2
-        add_card(s, 0.7 + col * 3.1, 3.6 + row * 1.5, 2.95, 1.35, t, b)
-    add_picture(s, ASSETS / "chart_funnel.png", 7.0, 2.6, 5.8, 4.2)
+        add_card(s, 0.7 + col * 3.15, 3.55 + row * 1.55, 3.0, 1.4, t, b)
+    add_picture(s, ASSETS / "map_live.png", 7.1, 2.5, 5.6, 4.2)
 
-    # 06 Tracking
+    # 06 Real challenge
     s = blank_slide(prs)
     add_brand(s, 6)
-    add_eyebrow(s, "04 · How it works · Live tracking")
-    add_title(s, "Navigation-grade map experience", size=26, width=6.2)
+    add_eyebrow(s, "05 · The real challenge")
+    add_title(s, "Not more features — corridor liquidity", size=28)
     add_lead(
         s,
-        "MapLibre maps with heading-up camera, smooth markers, background GPS, and presence signals.",
-        top=2.4,
-        width=6,
-    )
-    add_picture(s, ASSETS / "map_live.png", 7.0, 1.4, 5.8, 4.35)
-    add_picture(s, ASSETS / "chart_presence.png", 0.6, 3.5, 4.0, 3.4)
-    add_card(s, 4.7, 3.6, 2.1, 1.35, "Background GPS", "iOS Always + Android FG service")
-    add_card(s, 4.7, 5.1, 2.1, 1.35, "Performance-aware", "Lower ticks on older phones")
-
-    # 07 Marketplace
-    s = blank_slide(prs)
-    add_brand(s, 7)
-    add_eyebrow(s, "04 · How it works · Marketplace")
-    add_title(s, "Load matching that feels productized", size=28)
-    add_lead(s, "Ads, competitive bids, and lane fit — for client demand and driver supply.", top=2.4)
-    for i, (t, b) in enumerate(
-        [
-            ("Ads", "Route, cargo, vehicle needs, price insight."),
-            ("Bids", "Drivers offer prices; clients accept."),
-            ("Fit", "Preferred corridors surface faster."),
-        ]
-    ):
-        add_card(s, 0.7 + i * 4.1, 3.3, 3.9, 1.4, t, b, accent=(i == 1))
-    add_picture(s, ASSETS / "chart_trend.png", 0.7, 4.9, 11.9, 2.3)
-
-    # 08 Traction
-    s = blank_slide(prs)
-    add_brand(s, 8)
-    add_eyebrow(s, "05 · Traction")
-    add_title(s, "Strongest proof today: product readiness", size=28)
-    add_lead(
-        s,
-        "We are pre-scale on revenue. Traction today is a working MVP and pilot-ready stack for Uzbekistan.",
+        "We have built a substantial product. The next milestone is creating enough supply and demand "
+        "on the same corridor for the marketplace to work consistently.",
         top=2.45,
     )
     for i, (t, b) in enumerate(
         [
-            ("MVP live", "iOS/Android app + Django API, maps, chat, orders."),
-            ("Payments ready", "Click / Payme / Uzum + subscription billing."),
-            ("Auth ready", "Telegram OIDC registration (no chat access)."),
-            ("Pilot ready", "Client & driver demo scenarios for corridor launch."),
+            ("Stop building broadly", "National feature depth without density does not create habit."),
+            ("Start one corridor", "High-frequency lane first: Tashkent ↔ Samarkand."),
+            ("Prove both sides", "Shippers get bids fast; drivers find loads; trips complete; both return."),
+            ("Then expand", "Only after dominant liquidity on corridor one."),
         ]
     ):
         col, row = i % 2, i // 2
-        add_card(s, 0.7 + col * 6.2, 3.6 + row * 1.6, 5.95, 1.4, t, b)
-    add_lead(s, "Next traction milestone: first paying corridor cohort (30 clients + 50 drivers).", top=6.9, size=13)
+        add_card(s, 0.7 + col * 6.2, 3.55 + row * 1.6, 5.95, 1.45, t, b, accent=(i in (1, 2)))
 
-    # 09 Business model
+    # 07 Corridor strategy
+    s = blank_slide(prs)
+    add_brand(s, 7)
+    add_eyebrow(s, "06 · Go-to-market · Corridor one")
+    add_title(s, "Own Tashkent ↔ Samarkand first", size=28)
+    add_lead(
+        s,
+        "Geographic and operational focus before geographic expansion. Seed shippers, carriers, "
+        "dispatchers, and freight operators on one high-frequency corridor.",
+        top=2.4,
+    )
+    for i, (t, b) in enumerate(
+        [
+            ("Seed demand", "30 active shippers / forwarders posting weekly loads."),
+            ("Seed supply", "50 verified drivers already working this corridor."),
+            ("Ops access", "Warm intros via industrial networks (Isomer Oil context + partners)."),
+            ("Prove density", "Same-day bids, completed trips, weekly repeat usage."),
+        ]
+    ):
+        col, row = i % 2, i // 2
+        add_card(s, 0.7 + col * 6.2, 3.55 + row * 1.6, 5.95, 1.45, t, b, accent=(i == 3))
+
+    # 08 Metrics
+    s = blank_slide(prs)
+    add_brand(s, 8)
+    add_eyebrow(s, "07 · What we measure now")
+    add_title(s, "Liquidity metrics > product depth", size=28, width=6.2)
+    add_lead(
+        s,
+        "These numbers matter more than new modules: time to first bid, bids per load, match rate, "
+        "completed deliveries, repeat usage, and paid conversion.",
+        top=2.4,
+        width=6.0,
+    )
+    add_picture(s, ASSETS / "chart_liquidity.png", 6.7, 2.3, 6.1, 4.5)
+    for i, (t, b) in enumerate(
+        [
+            ("Time to first bid", "Shipper confidence that demand is answered."),
+            ("Bids / load", "Competition quality on the corridor."),
+            ("Match → complete", "Transactions that actually finish."),
+            ("Repeat + paid", "Habit and willingness to pay."),
+        ]
+    ):
+        add_card(s, 0.7, 3.45 + i * 0.9, 5.8, 0.82, t, b)
+
+    # 09 Traction
     s = blank_slide(prs)
     add_brand(s, 9)
-    add_eyebrow(s, "06 · Business model")
-    add_title(s, "Primary revenue: monthly subscription", size=28)
+    add_eyebrow(s, "08 · Traction")
+    add_title(s, "Product is ready. Liquidity is the next proof.", size=26)
     add_lead(
         s,
-        "Freight payment between client and driver can stay peer-to-peer. Logivo charges for marketplace access and execution.",
-        top=2.45,
+        "Pre-scale on revenue. Strongest asset today: a working marketplace MVP. Next proof: "
+        "corridor cohort with repeat completed trips — not another feature release.",
+        top=2.4,
     )
-    add_card(
-        s, 0.7, 3.5, 5.9, 3.2, "Client — 99,000 UZS / month",
-        "Post cargo ads, review bids, live tracking. First month −50% ≈ 49,500 UZS. 3 free trial uses per device.",
-        accent=True,
-    )
-    add_card(
-        s, 6.8, 3.5, 5.9, 3.2, "Driver — 149,000 UZS / month",
-        "Find loads, bid, navigate, complete orders. First month −50% ≈ 74,500 UZS. Checkout: Click / Payme / Uzum.",
-        accent=True,
-    )
+    for i, (t, b) in enumerate(
+        [
+            ("Built", "iOS/Android marketplace + API, maps, chat, orders, payments, Telegram auth."),
+            ("Pilot design", "30 shippers + 50 drivers on Tashkent ↔ Samarkand."),
+            ("Success bar", "Consistent bids, completed deliveries, weekly return rate."),
+            ("Not the bar", "More modules before corridor density is proven."),
+        ]
+    ):
+        col, row = i % 2, i // 2
+        add_card(s, 0.7 + col * 6.2, 3.55 + row * 1.6, 5.95, 1.45, t, b, accent=(i == 1))
 
-    # 10 Unit economics + finance
+    # 10 Business model
     s = blank_slide(prs)
     add_brand(s, 10)
-    add_eyebrow(s, "06 · Business model · Unit economics")
-    add_title(s, "Unit economics & 12-month scenario", size=26, width=6)
+    add_eyebrow(s, "09 · Business model")
+    add_title(s, "Subscription after corridor habit forms", size=26)
     add_lead(
         s,
-        "Conservative working assumptions until real churn and CAC are measured in the first corridor.",
+        "Freight payment can stay peer-to-peer. Logivo monetizes marketplace access once both sides "
+        "depend on corridor liquidity — conversion follows density.",
         top=2.4,
-        width=6,
     )
-    add_card(s, 0.7, 3.5, 5.9, 1.15, "ARPU / trial", "Client ~99k · Driver ~149k · trial→paid target 25–35%")
-    add_card(s, 0.7, 4.85, 5.9, 1.7, "LTV / CAC / churn", "LTV/CAC > 3 · churn < 8–10%/mo · high SaaS-like margin")
-    add_picture(s, ASSETS / "chart_mrr.png", 6.8, 2.5, 6.0, 4.4)
+    add_card(
+        s,
+        0.7,
+        3.5,
+        5.9,
+        3.2,
+        "Client — 99,000 UZS / month",
+        "Post cargo ads, review bids, live tracking. First month −50%. Trial uses before paid conversion.",
+        accent=True,
+    )
+    add_card(
+        s,
+        6.8,
+        3.5,
+        5.9,
+        3.2,
+        "Driver — 149,000 UZS / month",
+        "Find loads, bid, navigate, complete orders. Checkout: Click / Payme / Uzum.",
+        accent=True,
+    )
 
-    # 11 Competition
+    # 11 Unit economics
     s = blank_slide(prs)
     add_brand(s, 11)
-    add_eyebrow(s, "07 · Competition")
-    add_title(s, "Alternatives — and why Logivo wins", size=26, width=6)
+    add_eyebrow(s, "09 · Business model · Unit economics")
+    add_title(s, "Economics follow corridor repeat usage", size=26, width=6)
     add_lead(
         s,
-        "ATI.SU wins liquidity. Telegram groups are cheap but chaotic. Logivo wins on live GPS, trust, local pay, and mobile UX.",
+        "Assumptions stay conservative until CAC, churn, and paid conversion are measured on corridor one.",
         top=2.4,
         width=6,
     )
-    add_card(s, 0.7, 3.6, 5.9, 1.3, "ATI.SU", "Strong exchange; weaker on Uzbekistan mobile live-execution.")
-    add_card(s, 0.7, 5.1, 5.9, 1.5, "Telegram / brokers", "Fast matching, but no docs, shared tracking, or dispute trail.")
-    add_picture(s, ASSETS / "chart_compete.png", 6.9, 2.5, 5.9, 4.3)
+    add_card(s, 0.7, 3.5, 5.9, 1.15, "ARPU / trial→paid", "Client ~99k · Driver ~149k · conversion target 25–35%")
+    add_card(s, 0.7, 4.85, 5.9, 1.7, "LTV / CAC / churn", "LTV/CAC > 3 · monthly churn < 8–10% · driven by repeat corridor usage")
+    add_picture(s, ASSETS / "chart_mrr.png", 6.8, 2.5, 6.0, 4.4)
 
-    # 12 Market
+    # 12 Competition / moat
     s = blank_slide(prs)
     add_brand(s, 12)
-    add_eyebrow(s, "08 · Market opportunity")
-    add_title(s, "Uzbekistan logistics market", size=28)
+    add_eyebrow(s, "10 · Competition & moat")
+    add_title(s, "Win density — not GPS alone", size=28, width=6)
     add_lead(
         s,
-        "Freight forwarding market ~$520M (2025). Domestic road-freight requests on digital exchanges are growing fast.",
-        top=2.45,
+        "ATI.SU has national liquidity. Telegram is chaotic but familiar. Logivo’s moat is corridor "
+        "liquidity, verified history, reputation, pricing data, and workflow integration.",
+        top=2.35,
+        width=6,
+    )
+    add_card(s, 0.7, 3.55, 5.9, 1.25, "ATI.SU", "Strong exchange liquidity; weaker local mobile execution + trust loop.")
+    add_card(s, 0.7, 5.0, 5.9, 1.6, "Our edge", "Own one corridor deeply → transaction density both sides depend on.")
+    add_picture(s, ASSETS / "chart_compete.png", 6.9, 2.45, 5.9, 4.4)
+
+    # 13 Market
+    s = blank_slide(prs)
+    add_brand(s, 13)
+    add_eyebrow(s, "11 · Market opportunity")
+    add_title(s, "Attractive if we own corridors", size=28)
+    add_lead(
+        s,
+        "Forwarding market ~$520M (2025). The investable opportunity is transaction density on specific "
+        "freight corridors — then expansion from that base.",
+        top=2.4,
     )
     for i, (v, l) in enumerate(
-        [("$520M", "TAM — forwarding"), ("Road digital", "SAM — adopters"), ("Tashkent+", "SOM — corridors"), ("26k+", "Cargo vehicles")]
+        [("$520M", "TAM — forwarding"), ("Road digital", "SAM — adopters"), ("Tashkent↔SMD", "SOM — corridor 1"), ("26k+", "Cargo vehicles")]
     ):
         add_metric(s, 0.7 + i * 3.1, 3.7, v, l, width=2.95)
     add_card(
-        s, 0.7, 5.2, 12.0, 1.6, "12-month SOM",
-        "Tashkent + 1–2 corridors (e.g. Tashkent–Samarkand / Fergana): 300–400 paying clients and 400+ drivers.",
+        s,
+        0.7,
+        5.2,
+        12.0,
+        1.6,
+        "Near-term SOM",
+        "Dominate Tashkent ↔ Samarkand first. Expand to Fergana / second corridor only after repeat density is proven.",
     )
 
-    # 13 Progress
+    # 14 Roadmap
     s = blank_slide(prs)
-    add_brand(s, 13)
-    add_eyebrow(s, "09 · Progress to date")
-    add_title(s, "Milestones achieved — and what’s next", size=28)
+    add_brand(s, 14)
+    add_eyebrow(s, "12 · Progress & next milestones")
+    add_title(s, "Built the product. Now build the market.", size=26)
     for i, (t, b) in enumerate(
         [
-            ("Done", "Full client/driver marketplace MVP with live tracking."),
-            ("Done", "Telegram OIDC auth, docs/trust gates, local payments."),
-            ("Done", "Subscription plans, trials, completion-fee engine."),
-            ("Next", "Corridor pilot: 30 clients + 50 drivers."),
-            ("Next", "Second corridor + referral loops."),
-            ("Next", "B2B accounts and optional escrow/commission."),
+            ("Done", "Client/driver marketplace MVP with live tracking."),
+            ("Done", "Telegram auth, docs/trust gates, local payments."),
+            ("Now", "Corridor-one liquidity pilot (shippers + drivers)."),
+            ("Now", "Instrument: first bid, match, complete, repeat, paid."),
+            ("Next", "Second corridor only after corridor-one density."),
+            ("Later", "B2B accounts / escrow after liquidity habit exists."),
         ]
     ):
         col, row = i % 3, i // 3
-        add_card(s, 0.7 + col * 4.1, 3.2 + row * 1.8, 3.9, 1.55, t, b, accent=(t == "Next"))
+        add_card(s, 0.7 + col * 4.1, 3.2 + row * 1.8, 3.9, 1.55, t, b, accent=(t in ("Now", "Next")))
 
-    # 14 Trust / product depth
+    # 15 Platform already built (lean)
     s = blank_slide(prs)
-    add_brand(s, 14)
-    add_eyebrow(s, "Product depth · Trust")
-    add_title(s, "Documents, reputation, and gates", size=28)
+    add_brand(s, 15)
+    add_eyebrow(s, "13 · Platform already built")
+    add_title(s, "Execution stack is ready for pilots", size=26)
+    add_lead(
+        s,
+        "We are not blocked by engineering readiness. Trust, payments, and tracking exist so corridor "
+        "pilots can run — feature depth is no longer the critical path.",
+        top=2.4,
+    )
     for i, (t, b) in enumerate(
         [
-            ("Driver documents", "License, insurance, inspection — with expiry reminders."),
-            ("Verification", "Verified drivers and company INN for organizations."),
-            ("Trust tiers", "Bronze → platinum signals from history."),
-            ("Custody & SOS", "Chain-of-custody events and emergency alerts."),
+            ("Mobile + API", "React Native · Django 5 · realtime Channels"),
+            ("Trust layer", "Docs, verification, ratings, custody/SOS"),
+            ("Payments", "Click / Payme / Uzum + subscriptions"),
+            ("Auth", "Telegram OIDC — client & driver demos ready"),
         ]
     ):
         col, row = i % 2, i // 2
-        add_card(s, 0.7 + col * 6.2, 3.2 + row * 1.8, 5.95, 1.6, t, b)
+        add_card(s, 0.7 + col * 6.2, 3.55 + row * 1.6, 5.95, 1.45, t, b)
 
-    # 15 Architecture
-    s = blank_slide(prs)
-    add_brand(s, 15)
-    add_eyebrow(s, "Product depth · Architecture")
-    add_title(s, "Mobile + API platform", size=28)
-    for i, (t, b) in enumerate(
-        [
-            ("Mobile", "React Native + TypeScript — iOS & Android"),
-            ("API", "Django 5 + DRF, OpenAPI docs"),
-            ("Data", "PostgreSQL, Redis, Celery"),
-            ("Realtime", "Channels — live tracking feeds"),
-            ("Maps", "MapLibre + OpenFreeMap tiles"),
-            ("Ops", "Docker Compose + GitHub Actions"),
-        ]
-    ):
-        col, row = i % 3, i // 3
-        add_card(s, 0.7 + col * 4.1, 3.1 + row * 1.9, 3.9, 1.7, t, b)
-
-    # 16 Security / demo
+    # 16 Founder-market fit
     s = blank_slide(prs)
     add_brand(s, 16)
-    add_eyebrow(s, "Product depth · Security & demo")
-    add_title(s, "Telegram OIDC. Client & driver demos.", size=28)
+    add_eyebrow(s, "14 · Founder–market fit")
+    add_title(s, "Industry access + technical execution", size=26)
     add_lead(
         s,
-        "New accounts register only through official Telegram OpenID Connect — no password prompts, no chat access.",
-        top=2.45,
+        "Strong shipping of product is proven. We strengthen founder–market fit by deepening access "
+        "to shippers, carriers, dispatchers, and freight operators on corridor one.",
+        top=2.35,
     )
-    for i, step in enumerate(["1  Choose Client or Driver", "2  Telegram confirm", "3  JWT via ticket"]):
-        add_card(s, 0.7 + i * 4.1, 3.5, 3.9, 1.15, step, "")
-    add_card(s, 0.7, 5.0, 5.95, 1.7, "Client demo", "Dashboard with active tracking scenario.", accent=True)
-    add_card(s, 6.85, 5.0, 5.95, 1.7, "Driver demo", "Available cargo and full trip workflow.", accent=True)
+    for i, (t, b) in enumerate(
+        [
+            ("Industrial context", "Founding team experience inside Isomer Oil / logistics-adjacent ops."),
+            ("Operator access", "Warm paths to shippers, carriers, and dispatch desks on target lanes."),
+            ("Corridor GTM", "Hands-on seeding of both sides — not wait-for-virality."),
+            ("Technical spine", "Backend + AI capacity to instrument liquidity and iterate matching."),
+        ]
+    ):
+        col, row = i % 2, i // 2
+        add_card(s, 0.7 + col * 6.2, 3.55 + row * 1.6, 5.95, 1.45, t, b, accent=(i in (1, 2)))
 
-    # 17 Team — CORRECT roles:
-    # Bexruz = Founder & CEO (Isomer Oil)
-    # Amirbek = AI Engineer (Freelancer; Nexgen, Windex)
-    # Mirzohid = Team Leader · Backend (Isomer Oil)
+    # 17 Team
     s = blank_slide(prs)
     add_brand(s, 17)
-    add_eyebrow(s, "10 · Team")
-    add_title(s, "The right team to win logistics + tech", size=28)
+    add_eyebrow(s, "15 · Team")
+    add_title(s, "Built to ship — learning the market deeply", size=26)
     add_lead(
         s,
-        "Founder, AI, and backend leadership shipping from real industry context into a national marketplace.",
-        top=2.35,
+        "Technical execution is a strength. The near-term focus is market access and corridor density "
+        "with shippers, carriers, and freight operators.",
+        top=2.3,
     )
     members = [
         {
             "photo": TEAM / "bexruz.png",
             "name": "Imamov Bexruz",
             "role": "Founder & CEO",
-            "bio": "Founder & CEO. 3+ years in the IT department at Isomer Oil MCHJ. Leads vision, partnerships, and company execution.",
+            "bio": "3+ years IT at Isomer Oil MCHJ. Leads partnerships, corridor GTM, and company execution.",
         },
         {
             "photo": TEAM / "amirbek.png",
             "name": "Navruzov Amirbek",
             "role": "AI Engineer",
-            "bio": "AI Engineer. 4+ years experience including Nexgen and Windex. Builds matching, automation, and data features. Freelancer.",
+            "bio": "4+ years (Nexgen, Windex). Matching, automation, and corridor pricing signals. Freelancer.",
         },
         {
             "photo": TEAM / "mirzohid.png",
             "name": "Kenjayev Mirzohid",
             "role": "Team Leader · Backend",
-            "bio": "Team Leader & Backend developer. Experience at Monday Academy, TON Academy, and Isomer Oil (current). Owns API, auth, payments, tracking.",
+            "bio": "Monday/TON Academy + Isomer Oil. Owns API, auth, payments, tracking instrumentation.",
         },
     ]
     for i, m in enumerate(members):
@@ -754,15 +835,17 @@ def build():
     bar.line.fill.background()
     add_brand(s, 18)
     add_eyebrow(s, "Closing")
-    add_title(s, "Built for movement.\nDesigned for control.", size=34, width=6.3)
+    add_title(s, "Own one corridor.\nThen expand.", size=34, width=6.3)
     add_lead(
         s,
-        "Logivo is product + business: freight marketplace, live execution, and subscription revenue — "
-        "a mobile-first platform for Uzbekistan logistics.",
+        "Logivo’s next chapter is marketplace liquidity: shippers get bids, drivers find loads, "
+        "trips complete, both sides return — then we grow from that density.",
         top=3.7,
         width=6,
     )
-    for i, (v, l) in enumerate([("Market", "UZ focus"), ("Sub", "99k / 149k"), ("GPS", "Live"), ("Team", "Ready")]):
+    for i, (v, l) in enumerate(
+        [("Corridor", "Tashkent↔SMD"), ("Metric", "Liquidity"), ("Moat", "Density"), ("Team", "Ready")]
+    ):
         add_metric(s, 0.7 + i * 1.55, 5.7, v, l, width=1.45)
 
     prs.save(OUT)

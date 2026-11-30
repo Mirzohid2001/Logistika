@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Chats, Orders } from '../api/endpoints';
 import type { Order, RouteStop } from '../api/types';
 import AdInfo from '../components/AdInfo';
+import OrderQr from '../components/OrderQr';
 import RateOrder from '../components/RateOrder';
+import SOSAlertPanel from '../components/SOSAlertPanel';
+import SOSButton from '../components/SOSButton';
+import TrackingSharePanel from '../components/TrackingSharePanel';
 import TrackMap from '../components/TrackMap';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
 import Icon from '../components/Icon';
@@ -67,6 +71,7 @@ export default function OrderDetail() {
       </div>
     );
 
+  // Capabilities follow order membership, not the active marketplace shell tab.
   const isDriver = Boolean(user?.is_driver && order.driver?.id === user.id);
   const code = order.status.code;
   const st = ORDER_STATUS[code] ?? { label: order.status.name, tone: '' };
@@ -91,6 +96,15 @@ export default function OrderDetail() {
   return (
     <div className="page">
       <BackHeader title={t('Заказ №{id}', { id: order.id })} />
+
+      {order.active_sos && order.active_sos.status !== 'resolved' && (
+        <SOSAlertPanel
+          alert={order.active_sos}
+          driverPhone={order.driver?.phone}
+          readOnly
+          onUpdated={(a) => setData({ ...order, active_sos: a })}
+        />
+      )}
 
       <div className="card">
         <div className="row between">
@@ -144,6 +158,20 @@ export default function OrderDetail() {
         <DriverActions order={order} busy={busy} act={act} run={run} />
       ) : (
         <ClientActions order={order} busy={busy} act={act} />
+      )}
+
+      {moving && (
+        <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />
+      )}
+
+      {(code === 'pending' || code === 'approved_by_client' || moving) && (
+        <OrderQr orderId={order.id} mode={isDriver ? 'verify' : 'approve'} />
+      )}
+
+      {isDriver && moving && !order.active_sos && (
+        <div style={{ marginTop: 10 }}>
+          <SOSButton orderId={order.id} onSent={refresh} />
+        </div>
       )}
 
       {code === 'completed' && other && user && (
@@ -281,24 +309,56 @@ function DriverActions({
 }) {
   const code = order.status.code;
   const moving = code === 'in_progress' || code === 'in_transit';
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState(moving);
   const [lastSent, setLastSent] = useState<Date | null>(null);
+  const watchId = useRef<number | null>(null);
   const timer = useRef<number | null>(null);
 
-  const sendLocation = useCallback(async () => {
-    const pos = await getPosition();
-    await Orders.updateLocation(order.id, pos.coords.latitude, pos.coords.longitude);
-    setLastSent(new Date());
-  }, [order.id]);
+  const sendLocation = useCallback(
+    async (coords?: GeolocationCoordinates, appState: 'foreground' | 'background' = 'foreground') => {
+      const pos = coords
+        ? { latitude: coords.latitude, longitude: coords.longitude, speed: coords.speed, heading: coords.heading }
+        : await getPosition().then((p) => ({
+            latitude: p.coords.latitude,
+            longitude: p.coords.longitude,
+            speed: p.coords.speed,
+            heading: p.coords.heading,
+          }));
+      await Orders.updateLocation(order.id, pos.latitude, pos.longitude, {
+        app_state: appState,
+        ...(pos.speed != null && pos.speed >= 0 ? { speed_mps: pos.speed } : {}),
+        ...(pos.heading != null && pos.heading >= 0 ? { heading: pos.heading } : {}),
+      });
+      setLastSent(new Date());
+    },
+    [order.id],
+  );
 
-  // While the screen is open on an active trip, report position every 30 s (drives geofence arrival).
+  // Best-effort foreground tracking: watchPosition + 20s interval while Mini App is visible.
   useEffect(() => {
     if (!moving || !sharing) return;
-    const tick = () => sendLocation().catch(() => undefined);
+    const tick = (state: 'foreground' | 'background' = 'foreground') =>
+      sendLocation(undefined, state).catch(() => undefined);
     tick();
-    timer.current = window.setInterval(tick, 30000);
+    timer.current = window.setInterval(() => tick(document.visibilityState === 'visible' ? 'foreground' : 'background'), 20000);
+    if (navigator.geolocation) {
+      watchId.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (document.visibilityState !== 'visible') return;
+          sendLocation(pos.coords, 'foreground').catch(() => undefined);
+        },
+        () => undefined,
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
+      );
+    }
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick('foreground');
+    };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
+      if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current);
+      document.removeEventListener('visibilitychange', onVis);
     };
   }, [moving, sharing, sendLocation]);
 

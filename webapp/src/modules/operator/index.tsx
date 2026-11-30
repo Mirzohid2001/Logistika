@@ -13,6 +13,7 @@ import Stats from './Stats';
 import Bulk from './Bulk';
 import Export from './Export';
 import { ComplaintDetail, Complaints } from './Complaints';
+import DriverDocuments from '../dispatcher/DriverDocuments';
 import './styles.css';
 
 const icons = {
@@ -51,6 +52,7 @@ export default function OperatorApp() {
         <Route path="/export" element={<Export />} />
         <Route path="/complaints" element={<Complaints />} />
         <Route path="/complaints/:id" element={<ComplaintDetail />} />
+        <Route path="/drivers/documents" element={<DriverDocuments linkDrivers={false} />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

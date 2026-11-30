@@ -53,6 +53,7 @@ export default function Dashboard() {
       <div className="section-title">{t('Контроль')}</div>
       <div className="menu">
         <MenuLink to="/complaints" title={t('Жалобы')} hint={t('Разбор жалоб участников')} />
+        <MenuLink to="/drivers/documents" title={t('Документы водителей')} hint={t('Просроченные и истекающие')} />
         <MenuLink to="/payments" title={t('Платежи')} hint={t('Мониторинг последних платежей')} />
         <MenuLink to="/logs" title={t('Журнал')} hint={t('Мои обновления заказов')} />
         <MenuLink to="/stats" title={t('Статистика')} hint={t('Активность и аналитика')} />

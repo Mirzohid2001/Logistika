@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Me } from '../api/endpoints';
 import { ErrorBox, PageHeader, toast, useAsync } from '../components/ui';
 import Icon, { type IconName } from '../components/Icon';
@@ -9,7 +9,9 @@ import { insideTelegram } from '../telegram';
 import { useUnread } from '../unread';
 import { LANGS, lang, setLang, t } from '../i18n';
 import * as driverExtras from '../modules/driverExtras';
+import * as clientExtras from '../modules/clientExtras';
 import * as commonExtras from '../modules/commonExtras';
+import type { MarketplaceRole } from '../utils/marketplaceRole';
 
 /** Leading icon per menu destination (module items included, matched by path). */
 const MENU_ICONS: Record<string, IconName> = {
@@ -27,6 +29,9 @@ const MENU_ICONS: Record<string, IconName> = {
   '/settings/notifications': 'settings',
   '/company': 'users',
   '/subscription': 'crown',
+  '/statistics': 'chart',
+  '/client-analytics': 'chart',
+  '/browse': 'search',
 };
 
 function MenuItem({ to, title, hint, badge }: { to: string; title: string; hint?: ReactNode; badge?: ReactNode }) {
@@ -54,16 +59,25 @@ const VERIFICATION: Record<string, { label: string; tone: string }> = {
 };
 
 export default function Profile() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout, refreshUser, marketplaceRole, canSwitchRole, setMarketplaceRole } = useAuth();
+  const navigate = useNavigate();
   const unread = useUnread();
-  const role = user?.is_driver ? 'driver' : 'client';
-  // Dispatcher/operator reuse this screen for language and logout only.
+  const role: MarketplaceRole = marketplaceRole === 'driver' ? 'driver' : 'client';
+
+  const switchRole = (next: MarketplaceRole) => {
+    if (next === role) return;
+    setMarketplaceRole(next);
+    navigate('/', { replace: true });
+  };
   const marketplace = Boolean(user?.is_driver || user?.is_client);
   const balances = useAsync(() => (marketplace ? Me.balances(role) : Promise.resolve(null)), [role, marketplace]);
-  const extraMenu = [...driverExtras.menu, ...commonExtras.menu].filter((m) => !m.roles || m.roles.includes(role));
+  const extraMenu = [...driverExtras.menu, ...clientExtras.menu, ...commonExtras.menu].filter(
+    (m) => !m.roles || m.roles.includes(role),
+  );
   const [inn, setInn] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const avatarRef = useRef<HTMLInputElement>(null);
 
   if (!user) return null;
   const verification = VERIFICATION[user.verification_status];
@@ -82,15 +96,44 @@ export default function Profile() {
     }
   };
 
+  const uploadAvatar = async (file: File | null) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      await Me.uploadAvatar(file);
+      await refreshUser();
+      toast(t('Фото обновлено'));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t('Не удалось загрузить фото'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="page">
       <PageHeader title={t('Профиль')} />
       <div className="card row" style={{ gap: 14 }}>
-        {user.telegram_photo_url || user.avatar ? (
-          <img src={user.telegram_photo_url || user.avatar || ''} alt="" width={60} height={60} className="avatar lg" />
-        ) : (
-          <div className="avatar lg">{(user.first_name || '?')[0]}</div>
-        )}
+        <button
+          type="button"
+          className="avatar lg"
+          style={{ padding: 0, border: 'none', overflow: 'hidden', cursor: 'pointer' }}
+          onClick={() => avatarRef.current?.click()}
+          aria-label={t('Сменить фото')}
+        >
+          {user.telegram_photo_url || user.avatar ? (
+            <img src={user.telegram_photo_url || user.avatar || ''} alt="" width={60} height={60} className="avatar lg" />
+          ) : (
+            (user.first_name || '?')[0]
+          )}
+        </button>
+        <input
+          ref={avatarRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={(e) => uploadAvatar(e.target.files?.[0] ?? null)}
+        />
         <div className="grow">
           <b style={{ fontSize: 17 }}>{fullName(user)}</b>
           <div className="muted small">{user.phone}</div>
@@ -99,7 +142,7 @@ export default function Profile() {
               ? t('Диспетчер')
               : user.is_updater || user.is_operator
                 ? t('Оператор')
-                : user.is_driver
+                : role === 'driver'
                   ? t('Водитель')
                   : t('Клиент')}
             {user.average_rating ? (
@@ -117,7 +160,21 @@ export default function Profile() {
         </div>
       </div>
 
-      {user.is_client && (
+      {canSwitchRole && (
+        <>
+          <div className="section-title">{t('Режим')}</div>
+          <div className="chips segmented">
+            <button className={`chip ${role === 'client' ? 'active' : ''}`} onClick={() => switchRole('client')}>
+              {t('Клиент')}
+            </button>
+            <button className={`chip ${role === 'driver' ? 'active' : ''}`} onClick={() => switchRole('driver')}>
+              {t('Водитель')}
+            </button>
+          </div>
+        </>
+      )}
+
+      {role === 'client' && user.is_client && (
         <>
           <div className="section-title">{t('Компания')}</div>
           <div className="card">
@@ -171,7 +228,7 @@ export default function Profile() {
                   .join(' · ') || undefined
           }
         />
-        {user.is_driver && (
+        {role === 'driver' && user.is_driver && (
           <>
             <MenuItem
               to="/documents"

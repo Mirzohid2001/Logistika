@@ -20,6 +20,7 @@ const PURPOSE: Record<string, string> = tMap({
   balance_top_up: 'Пополнение баланса',
   order: 'Оплата заказа',
   completion_fee: 'Комиссия сервиса',
+  order_completion_fee: 'Комиссия сервиса',
 });
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -61,13 +62,16 @@ function usePendingPayment(onSettled: () => void) {
 }
 
 export default function Wallet() {
-  const { user } = useAuth();
-  const role = user?.is_driver ? 'driver' : 'client';
+  const { user, marketplaceRole } = useAuth();
+  const role = marketplaceRole === 'driver' || (!marketplaceRole && user?.is_driver) ? 'driver' : 'client';
   const balances = useAsync(() => Me.balances(role), [role]);
   const fees = useAsync(() => Payments.completionFees());
   const history = useAsync(() => Payments.mine());
 
   const [balanceType, setBalanceType] = useState<'order' | 'commission'>(role === 'driver' ? 'commission' : 'order');
+  useEffect(() => {
+    setBalanceType(role === 'driver' ? 'commission' : 'order');
+  }, [role]);
   const [currency, setCurrency] = useState<'UZS' | 'USD'>('UZS');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('click');

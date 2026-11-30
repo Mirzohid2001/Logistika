@@ -9,7 +9,7 @@ type Severity = 'all' | 'expired' | 'soon';
 const FILTERS = tMap({ all: 'Все', expired: 'Просрочены', soon: 'Скоро истекают' });
 
 /** Expiring / expired driver documents (read-only, as in the mobile app; 30-day window). */
-export default function DriverDocuments() {
+export default function DriverDocuments({ linkDrivers = true }: { linkDrivers?: boolean }) {
   const [severity, setSeverity] = useState<Severity>('all');
   const { data, error, loading } = useAsync(() => Dispatcher.documentMonitoring({ days: 30, severity }), [severity]);
 
@@ -33,29 +33,40 @@ export default function DriverDocuments() {
       {loading && !data ? (
         <Spinner />
       ) : data?.items.length ? (
-        data.items.map((d) => (
-          <Link key={d.id} to={`/drivers/${d.driver_id}`} className="card link">
-            <div className="row between">
-              <b className="ellipsis">{d.driver_name || d.driver_phone}</b>
-              <span className={`badge ${d.status === 'expired' ? 'danger' : 'warning'}`}>
-                {d.status === 'expired' ? t('просрочен') : t('скоро истекает')}
-              </span>
+        data.items.map((d) => {
+          const body = (
+            <>
+              <div className="row between">
+                <b className="ellipsis">{d.driver_name || d.driver_phone}</b>
+                <span className={`badge ${d.status === 'expired' ? 'danger' : 'warning'}`}>
+                  {d.status === 'expired' ? t('просрочен') : t('скоро истекает')}
+                </span>
+              </div>
+              <div className="small" style={{ marginTop: 4 }}>
+                {d.document_type_name}
+                {d.document_number ? ` · № ${d.document_number}` : ''}
+              </div>
+              <div className="meta">
+                {d.vehicle_number && <span>{t('ТС: {n}', { n: d.vehicle_number })}</span>}
+                <span>{t('до {date}', { date: date(d.expires_at) })}</span>
+                <span className={d.days_left < 0 ? 'warn-text' : ''}>
+                  {d.days_left < 0
+                    ? t('просрочен на {n} дн.', { n: Math.abs(d.days_left) })
+                    : t('осталось {n} дн.', { n: d.days_left })}
+                </span>
+              </div>
+            </>
+          );
+          return linkDrivers ? (
+            <Link key={d.id} to={`/drivers/${d.driver_id}`} className="card link">
+              {body}
+            </Link>
+          ) : (
+            <div key={d.id} className="card">
+              {body}
             </div>
-            <div className="small" style={{ marginTop: 4 }}>
-              {d.document_type_name}
-              {d.document_number ? ` · № ${d.document_number}` : ''}
-            </div>
-            <div className="meta">
-              {d.vehicle_number && <span>{t('ТС: {n}', { n: d.vehicle_number })}</span>}
-              <span>{t('до {date}', { date: date(d.expires_at) })}</span>
-              <span className={d.days_left < 0 ? 'warn-text' : ''}>
-                {d.days_left < 0
-                  ? t('просрочен на {n} дн.', { n: Math.abs(d.days_left) })
-                  : t('осталось {n} дн.', { n: d.days_left })}
-              </span>
-            </div>
-          </Link>
-        ))
+          );
+        })
       ) : (
         <Empty>{t('Нет документов с истекающим сроком')}</Empty>
       )}

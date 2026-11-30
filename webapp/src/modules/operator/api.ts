@@ -23,7 +23,6 @@ export interface OpOrder extends Order {
     alert_message?: string | null;
   } | null;
   distance_summary?: { planned_distance_km?: number | null; tracked_distance_km?: number | null } | null;
-  active_sos?: unknown;
   paid_amount?: Num | null;
   remaining_amount?: Num | null;
   is_fully_paid?: boolean;

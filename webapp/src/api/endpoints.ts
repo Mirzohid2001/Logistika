@@ -12,9 +12,11 @@ import type {
   DriverDocument,
   Message,
   Order,
+  OrderSOSAlert,
   Payment,
   PaymentMethod,
   Place,
+  PublicTrackingShare,
   Rating,
   TrackPoint,
   User,
@@ -75,6 +77,19 @@ export const Ads = {
         description_uz: description || '',
       },
     }),
+  update: (id: number | string, { title, description, ...rest }: CreateAdInput) =>
+    api<Advertisement>(`/advertisements/${id}/`, {
+      method: 'PUT',
+      body: {
+        ...rest,
+        title_ru: title,
+        title_en: title,
+        title_uz: title,
+        description_ru: description || '',
+        description_en: description || '',
+        description_uz: description || '',
+      },
+    }),
   remove: (id: number) => api(`/advertisements/${id}/`, { method: 'DELETE' }),
 };
 
@@ -97,10 +112,21 @@ export const Orders = {
   get: (id: number | string) => api<Order>(`/orders/${id}/`),
   action: (id: number, action: string, body: unknown = {}) =>
     api<Order>(`/orders/${id}/${action}/`, { method: 'POST', body }),
-  updateLocation: (id: number, lat: number, lng: number) =>
+  updateLocation: (
+    id: number,
+    lat: number,
+    lng: number,
+    extra: { app_state?: 'foreground' | 'background'; speed_mps?: number; heading?: number } = {},
+  ) =>
     api(`/orders/${id}/update-location/`, {
       method: 'POST',
-      body: { lat: lat.toFixed(6), lng: lng.toFixed(6), app_state: 'foreground' },
+      body: {
+        lat: lat.toFixed(6),
+        lng: lng.toFixed(6),
+        app_state: extra.app_state ?? 'foreground',
+        ...(extra.speed_mps != null ? { speed_mps: extra.speed_mps } : {}),
+        ...(extra.heading != null ? { heading: extra.heading } : {}),
+      },
     }),
   completeStop: (id: number, stopId: number) =>
     api<Order>(`/orders/${id}/route-stops/${stopId}/complete/`, { method: 'POST', body: {} }),
@@ -108,12 +134,52 @@ export const Orders = {
     api(`/orders/${id}/proof-of-delivery/`, { method: 'POST', body: form }),
   track: (id: number | string, limit = 200) =>
     api<TrackPoint[]>(`/orders/${id}/track/`, { query: { limit } }),
+  triggerSos: (id: number, body: { lat: number; lng: number; message?: string }) =>
+    api<OrderSOSAlert>(`/orders/${id}/sos/`, { method: 'POST', body }),
+  acknowledgeSos: (id: number) => api<OrderSOSAlert>(`/orders/${id}/sos/acknowledge/`, { method: 'POST', body: {} }),
+  resolveSos: (id: number) => api<OrderSOSAlert>(`/orders/${id}/sos/resolve/`, { method: 'POST', body: {} }),
+  shareLink: (id: number, expires_in_hours = 24) =>
+    api<{ token: string; expires_at: string; public_url: string }>(`/orders/${id}/share-link/`, {
+      method: 'POST',
+      body: { expires_in_hours },
+    }),
+  publicTrack: (token: string) =>
+    api<PublicTrackingShare>(`/orders/share/${token}/`, { auth: false }),
+  verifyQr: (qr_code: string) => api<Order>('/orders/verify-qr/', { method: 'POST', body: { qr_code } }),
+  verifyQrApprove: (qr_code: string) =>
+    api<Order>('/orders/verify-qr-approve/', { method: 'POST', body: { qr_code } }),
+  clientStatistics: (date_from?: string, date_to?: string) =>
+    api<ClientStatistics>('/orders/statistics/client/', { query: { date_from, date_to } }),
+  returnQuality: (id: number, form: FormData) =>
+    api<Order>(`/orders/${id}/return-quality/`, { method: 'POST', body: form }),
 };
+
+export interface ClientStatistics {
+  date_from?: string;
+  date_to?: string;
+  total_spent: number;
+  total_orders: number;
+  completed_orders: number;
+  settled_orders?: number;
+  pending_orders: number;
+  active_orders: number;
+  avg_order_cost: number;
+  spent_today: number;
+  spent_week: number;
+  spent_month: number;
+  daily_spending: { date: string; spending?: number; amount?: number }[];
+  monthly_spending: { month: string; spending?: number; amount?: number }[];
+}
 
 export const Me = {
   get: () => api<User>('/auth/me/'),
   update: (body: Partial<Pick<User, 'first_name' | 'last_name' | 'company_inn'>>) =>
     api<User>('/auth/me/', { method: 'PUT', body }),
+  uploadAvatar: (avatar: File) => {
+    const form = new FormData();
+    form.append('avatar', avatar);
+    return api<User>('/auth/me/', { method: 'PUT', body: form });
+  },
   balances: (role: 'client' | 'driver') =>
     api<BalancesResponse>('/payments/balances/', { query: { role } }),
 };
@@ -150,12 +216,20 @@ export interface VehicleInput {
 
 export const Vehicles = {
   list: () => api<Vehicle[]>('/users/vehicles/'),
+  get: (id: number | string) => api<Vehicle>(`/users/vehicles/${id}/`),
   create: ({ photo, ...fields }: VehicleInput) => {
     if (!photo) return api<Vehicle>('/users/vehicles/', { method: 'POST', body: fields });
     const form = new FormData();
     Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
     form.append('photo', photo);
     return api<Vehicle>('/users/vehicles/', { method: 'POST', body: form });
+  },
+  update: (id: number | string, { photo, ...fields }: VehicleInput) => {
+    if (!photo) return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: fields });
+    const form = new FormData();
+    Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
+    form.append('photo', photo);
+    return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: form });
   },
   remove: (id: number) => api(`/users/vehicles/${id}/`, { method: 'DELETE' }),
 };

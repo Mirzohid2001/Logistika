@@ -28,7 +28,6 @@ export type DOrder = Omit<Order, 'driver' | 'client'> & {
   is_fully_paid?: boolean;
   payment_progress?: number;
   driver_last_seen_at?: string | null;
-  active_sos?: unknown;
 };
 
 export type AssignmentStatus = 'assigned' | 'reassigned' | 'cancelled' | 'completed';
@@ -176,6 +175,8 @@ export const Dispatcher = {
     api<Analytics>('/dispatcher/analytics/', { query }),
   documentMonitoring: (query: { days?: number; severity?: 'all' | 'expired' | 'soon' }) =>
     api<DocMonitor>('/auth/driver-documents/monitoring/', { query }),
+  returnQuality: (orderId: number, form: FormData) =>
+    api<DOrder>(`/orders/${orderId}/return-quality/`, { method: 'POST', body: form }),
 
   // ---- operations: map, monitoring, bulk, export (same endpoints as mobile dispatcherService) ----
   /** Active orders that have a current driver location. */

@@ -9,7 +9,10 @@ const CompanyMembers = lazy(() => import('./CompanyMembers'));
 const ContentPage = lazy(() => import('./ContentPage'));
 // The paywall check runs on every load, so Subscription stays in the main bundle.
 import SubscriptionPage, { needsPaywall, Paywall } from './Subscription';
+import ServiceFeeGate from './ServiceFeeGate';
 import './styles.css';
+
+export { ServiceFeeGate };
 
 /** Extras for both marketplace roles: news, notification settings, company members, subscription. */
 export const routes: ModuleRoute[] = [
@@ -36,5 +39,5 @@ export const menu: ModuleMenuItem[] = [
 export function SubscriptionGate({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (needsPaywall(user)) return <Paywall gated />;
-  return <>{children}</>;
+  return <ServiceFeeGate>{children}</ServiceFeeGate>;
 }

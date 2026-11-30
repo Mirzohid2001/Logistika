@@ -31,8 +31,10 @@ COPY --from=builder /opt/venv /opt/venv
 WORKDIR /app
 COPY --chown=app:app . .
 RUN mkdir -p /app/media /app/logs /app/staticfiles \
-    && chown -R app:app /app/media /app/logs /app/staticfiles \
-    && SECRET_KEY=collectstatic-build-only-secret DEBUG=False python manage.py collectstatic --noinput
+    && SECRET_KEY=build-only-collectstatic-secret-key-with-enough-entropy-zzzz \
+       POSTGRES_PASSWORD=build-only-db-password-not-for-runtime \
+       DEBUG=False python manage.py collectstatic --noinput \
+    && chown -R app:app /app/media /app/logs /app/staticfiles
 
 USER app
 

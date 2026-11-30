@@ -1,13 +1,23 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError, hasSession, onSessionExpired, setTokens } from './api/client';
 import type { User } from './api/types';
 import { insideTelegram, tg } from './telegram';
+import {
+  canSwitchMarketplaceRole,
+  resolveMarketplaceRole,
+  setStoredMarketplaceRole,
+  type MarketplaceRole,
+} from './utils/marketplaceRole';
 
 type Status = 'loading' | 'ready' | 'anonymous';
 
 interface AuthState {
   status: Status;
   user: User | null;
+  /** Active marketplace shell when user has both client and driver roles. */
+  marketplaceRole: MarketplaceRole | null;
+  canSwitchRole: boolean;
+  setMarketplaceRole: (role: MarketplaceRole) => void;
   /** Error code from the last Telegram attempt (phone_required, account_not_found, ...). */
   telegramCode: string | null;
   telegramError: unknown;
@@ -49,17 +59,35 @@ function deviceId(): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<User | null>(null);
+  const [marketplaceRole, setMarketplaceRoleState] = useState<MarketplaceRole | null>(null);
   const [telegramCode, setTelegramCode] = useState<string | null>(null);
   const [telegramError, setTelegramError] = useState<unknown>(null);
   const [contact, setContact] = useState<string | undefined>();
 
-  const accept = useCallback((data: TokenResponse) => {
-    setTokens(data.access, data.refresh);
-    setUser(data.user);
-    setTelegramCode(null);
-    setTelegramError(null);
-    setStatus('ready');
+  const applyUser = useCallback((next: User | null) => {
+    setUser(next);
+    setMarketplaceRoleState(resolveMarketplaceRole(next));
   }, []);
+
+  const accept = useCallback(
+    (data: TokenResponse) => {
+      setTokens(data.access, data.refresh);
+      applyUser(data.user);
+      setTelegramCode(null);
+      setTelegramError(null);
+      setStatus('ready');
+    },
+    [applyUser],
+  );
+
+  const setMarketplaceRole = useCallback(
+    (role: MarketplaceRole) => {
+      if (!canSwitchMarketplaceRole(user)) return;
+      setStoredMarketplaceRole(role);
+      setMarketplaceRoleState(role);
+    },
+    [user],
+  );
 
   const loginWithTelegram = useCallback(
     async (extra: TelegramExtra = {}) => {
@@ -103,24 +131,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshUser = useCallback(async () => {
-    setUser(await api<User>('/auth/me/'));
-  }, []);
+    applyUser(await api<User>('/auth/me/'));
+  }, [applyUser]);
 
   const logout = useCallback(() => {
     setTokens(null, null);
-    setUser(null);
+    applyUser(null);
     setStatus('anonymous');
-  }, []);
+  }, [applyUser]);
 
   useEffect(() => {
     onSessionExpired(() => {
-      setUser(null);
+      applyUser(null);
       setStatus('anonymous');
     });
     (async () => {
       if (hasSession()) {
         try {
-          setUser(await api<User>('/auth/me/'));
+          applyUser(await api<User>('/auth/me/'));
           setStatus('ready');
           return;
         } catch {
@@ -136,22 +164,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        status,
-        user,
-        telegramCode,
-        telegramError,
-        loginWithTelegram,
-        loginWithPassword,
-        refreshUser,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      status,
+      user,
+      marketplaceRole,
+      canSwitchRole: canSwitchMarketplaceRole(user),
+      setMarketplaceRole,
+      telegramCode,
+      telegramError,
+      loginWithTelegram,
+      loginWithPassword,
+      refreshUser,
+      logout,
+    }),
+    [
+      status,
+      user,
+      marketplaceRole,
+      setMarketplaceRole,
+      telegramCode,
+      telegramError,
+      loginWithTelegram,
+      loginWithPassword,
+      refreshUser,
+      logout,
+    ],
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

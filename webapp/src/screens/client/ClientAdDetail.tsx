@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import type { Bid } from '../../api/types';
 import AdInfo from '../../components/AdInfo';
@@ -7,13 +7,19 @@ import { BackHeader, Empty, ErrorBox, SkeletonList, Spinner, toast, useAsync } f
 import Icon from '../../components/Icon';
 import { bidState, date, fullName, money } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
+import { useAuth } from '../../auth';
 import { t } from '../../i18n';
 
 export default function ClientAdDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const ad = useAsync(() => Ads.get(id!), [id]);
-  const bids = useAsync(() => Bids.forAd(id!), [id]);
+  const ownerId = ad.data?.client ?? ad.data?.client_user?.id;
+  const isOwner = Boolean(user && ownerId != null && Number(ownerId) === user.id);
+
+  // Bids are owner-only on the API — skip the call for marketplace browse.
+  const bids = useAsync(() => (isOwner ? Bids.forAd(id!) : Promise.resolve([] as Bid[])), [id, isOwner]);
   const [error, setError] = useState<unknown>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -74,6 +80,27 @@ export default function ClientAdDetail() {
         <ErrorBox error={ad.error} />
       </div>
     );
+
+  if (!isOwner) {
+    return (
+      <div className="page">
+        <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
+        <AdInfo ad={ad.data} />
+        {ad.data.client_user && (
+          <div className="card" style={{ marginTop: 10 }}>
+            <div className="muted small">{t('Клиент')}</div>
+            <b>{fullName(ad.data.client_user)}</b>
+            {ad.data.client_user.average_rating != null && (
+              <div className="muted small">
+                ★ {Number(ad.data.client_user.average_rating).toFixed(1)} · {ad.data.client_user.total_ratings}
+              </div>
+            )}
+          </div>
+        )}
+        {ad.data.is_closed && <div className="notice">{t('Груз закрыт.')}</div>}
+      </div>
+    );
+  }
 
   const list = bids.data ?? [];
   const active = list.filter((b) => bidState(b).active);
@@ -171,9 +198,14 @@ export default function ClientAdDetail() {
       )}
 
       {!ad.data.is_closed && (
-        <button className="btn danger block" style={{ marginTop: 20 }} onClick={remove}>
-          {t('Удалить груз')}
-        </button>
+        <div className="btn-row" style={{ marginTop: 20 }}>
+          <Link className="btn secondary block grow" to={`/ads/${ad.data.id}/edit`}>
+            {t('Редактировать')}
+          </Link>
+          <button className="btn danger block grow" onClick={remove}>
+            {t('Удалить груз')}
+          </button>
+        </div>
       )}
     </div>
   );

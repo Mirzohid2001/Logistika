@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import SOSAlertPanel from '../../components/SOSAlertPanel';
 import TrackMap from '../../components/TrackMap';
 import { BODY_TYPES, CARGO_CATEGORIES, date, fullName, money, route, weight } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t, tMap } from '../../i18n';
-import { CLOSED, DRIVER_LOCKED, Dispatcher, type StaffUser } from './api';
+import type { OrderSOSAlert } from '../../api/types';
+import { CLOSED, DRIVER_LOCKED, Dispatcher, type DOrder, type StaffUser } from './api';
 import { StatusBadge, rating } from './common';
 
 const ASSIGNMENT_STATUS = tMap({
@@ -110,6 +112,15 @@ export default function OrderDetail() {
   return (
     <div className="page">
       <BackHeader title={t('Заказ №{id}', { id: order.id })} />
+
+      {order.active_sos && (order.active_sos as OrderSOSAlert).status !== 'resolved' && (
+        <SOSAlertPanel
+          alert={order.active_sos as OrderSOSAlert}
+          driverPhone={order.driver?.phone}
+          readOnly={false}
+          onUpdated={() => void reload()}
+        />
+      )}
 
       <div className="card">
         <div className="row between">
@@ -291,6 +302,84 @@ export default function OrderDetail() {
           {t('Добавить заметку')}
         </button>
       </div>
+
+      {(code === 'completed' || code === 'cancelled' || code === 'stopped') && (
+        <ReturnQuality orderId={order.id} existing={order.return_quality} onSaved={reload} />
+      )}
     </div>
+  );
+}
+
+function ReturnQuality({
+  orderId,
+  existing,
+  onSaved,
+}: {
+  orderId: number;
+  existing?: DOrder['return_quality'];
+  onSaved: () => Promise<void> | void;
+}) {
+  const [status, setStatus] = useState<'ok' | 'opened' | 'damaged'>(
+    (existing?.quality_status as 'ok' | 'opened' | 'damaged') || 'ok',
+  );
+  const [note, setNote] = useState(existing?.note || '');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('quality_status', status);
+      if (note.trim()) form.append('note', note.trim());
+      if (photo) form.append('photo', photo);
+      await Dispatcher.returnQuality(orderId, form);
+      haptic('success');
+      toast(t('Качество возврата сохранено'));
+      await onSaved();
+    } catch (e) {
+      haptic('error');
+      toast(e instanceof Error ? e.message : t('Не удалось сохранить'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="section-title">{t('Качество возврата')}</div>
+      <div className="card">
+        {existing && (
+          <p className="muted small" style={{ marginTop: 0 }}>
+            {t('Сейчас')}: {existing.quality_status.toUpperCase()}
+            {existing.note ? ` · ${existing.note}` : ''}
+          </p>
+        )}
+        <div className="chips segmented">
+          {(
+            [
+              ['ok', t('Норма')],
+              ['opened', t('Вскрыт')],
+              ['damaged', t('Повреждён')],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} className={`chip ${status === k ? 'active' : ''}`} onClick={() => setStatus(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span>{t('Комментарий')}</span>
+          <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{t('Фото')}</span>
+          <input className="input" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+        </label>
+        <button className="btn block" disabled={busy} onClick={save}>
+          {busy ? t('Сохранение…') : existing ? t('Обновить') : t('Сохранить')}
+        </button>
+      </div>
+    </>
   );
 }

@@ -2,6 +2,13 @@
 
 export type Num = string | number;
 
+export interface OrderCompletionFeeSummary {
+  required?: boolean;
+  pending_count?: number;
+  total_amount?: Num;
+  currency?: string;
+}
+
 export interface AccountStatus {
   role: 'client' | 'driver' | null;
   can_access_platform: boolean;
@@ -10,6 +17,23 @@ export interface AccountStatus {
   marketplace_actions_allowed: boolean;
   subscription_required: boolean;
   subscription_active: boolean;
+  service_fee_required?: boolean;
+  service_fee?: OrderCompletionFeeSummary;
+}
+
+export interface OrderSOSAlert {
+  id: number;
+  order: number;
+  driver: number;
+  driver_name?: string;
+  lat: number;
+  lng: number;
+  message?: string;
+  status: 'active' | 'acknowledged' | 'resolved' | string;
+  acknowledged_by?: number | null;
+  acknowledged_at?: string | null;
+  resolved_at?: string | null;
+  created_at: string;
 }
 
 export interface User {
@@ -130,6 +154,13 @@ export interface Order {
   created_at: string;
   started_at?: string | null;
   completed_at?: string | null;
+  active_sos?: OrderSOSAlert | null;
+  return_quality?: {
+    quality_status: 'ok' | 'opened' | 'damaged' | string;
+    note?: string | null;
+    photo?: string | null;
+  } | null;
+  tracking_share?: { token?: string | null; public_url?: string | null } | null;
 }
 
 export type OrderStatus =
@@ -303,4 +334,17 @@ export interface TrackPoint {
   lat: string;
   lng: string;
   timestamp: string;
+}
+
+/** GET /orders/share/{token}/ — AllowAny public tracking payload. */
+export interface PublicTrackingShare {
+  order_id: number;
+  status_code: OrderStatus | string;
+  current_location: { lat: number | null; lng: number | null };
+  speed_mps?: number | null;
+  heading?: number | null;
+  eta_minutes: number | null;
+  updated_at: string;
+  expires_at: string;
+  driver_last_seen_at?: string | null;
 }
