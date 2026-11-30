@@ -38,6 +38,8 @@ export interface Place {
   id: number;
   name: string;
   country?: { id: number; name: string; code: string };
+  latitude?: Num | null;
+  longitude?: Num | null;
 }
 
 export interface PublicUser {

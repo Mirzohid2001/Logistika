@@ -4,10 +4,11 @@ import type { User } from '../api/types';
 import { ErrorBox, toast, useAsync } from './ui';
 import { fullName } from '../format';
 import { haptic } from '../telegram';
+import { t } from '../i18n';
 
 export function Stars({ value, onChange, size = 30 }: { value: number; onChange?: (v: number) => void; size?: number }) {
   return (
-    <div className="stars" role={onChange ? 'radiogroup' : undefined} aria-label={`Оценка ${value} из 5`}>
+    <div className="stars" role={onChange ? 'radiogroup' : undefined} aria-label={t('Оценка {value} из 5', { value })}>
       {[1, 2, 3, 4, 5].map((n) =>
         onChange ? (
           <button
@@ -48,7 +49,7 @@ export default function RateOrder({ orderId, me, other }: { orderId: number; me:
     return (
       <div className="card">
         <div className="row between">
-          <b>Ваш отзыв</b>
+          <b>{t('Ваш отзыв')}</b>
           <button
             className="btn ghost small"
             onClick={() => {
@@ -57,7 +58,7 @@ export default function RateOrder({ orderId, me, other }: { orderId: number; me:
               setEditing(true);
             }}
           >
-            Изменить
+            {t('Изменить')}
           </button>
         </div>
         <Stars value={mine.rating} size={20} />
@@ -72,7 +73,7 @@ export default function RateOrder({ orderId, me, other }: { orderId: number; me:
     try {
       await Ratings.create({ order_id: orderId, to_user_id: other.id, rating: stars, comment: comment.trim() });
       haptic('success');
-      toast('Спасибо за отзыв');
+      toast(t('Спасибо за отзыв'));
       setEditing(false);
       existing.reload();
     } catch (e) {
@@ -84,19 +85,19 @@ export default function RateOrder({ orderId, me, other }: { orderId: number; me:
 
   return (
     <div className="card">
-      <b>Оцените: {fullName(other)}</b>
+      <b>{t('Оцените: {name}', { name: fullName(other) })}</b>
       <Stars value={stars} onChange={setStars} />
       <textarea
         className="input"
         rows={3}
-        placeholder="Комментарий (необязательно)"
+        placeholder={t('Комментарий (необязательно)')}
         value={comment}
         maxLength={1000}
         onChange={(e) => setComment(e.target.value)}
       />
       <ErrorBox error={error} />
       <button className="btn block" style={{ marginTop: 10 }} disabled={busy || stars === 0} onClick={submit}>
-        Отправить отзыв
+        {t('Отправить отзыв')}
       </button>
     </div>
   );

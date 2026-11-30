@@ -2,10 +2,39 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { ErrorBox } from '../components/ui';
 import { insideTelegram, requestContact } from '../telegram';
+import { t, tMap } from '../i18n';
+import { ApiError } from '../api/client';
+
+/** Steps of the sign-up flow, not errors: the screen itself reacts to them. */
+const FLOW_CODES = new Set(['phone_required', 'account_not_found']);
+
+const TELEGRAM_ERRORS: Record<string, string> = tMap({
+  init_data_missing: 'Откройте приложение через бота в Telegram.',
+  init_data_invalid: 'Не удалось проверить данные Telegram. Закройте и снова откройте приложение.',
+  init_data_expired: 'Сессия Telegram устарела. Закройте и снова откройте приложение.',
+  contact_mismatch: 'Можно поделиться только своим номером телефона.',
+  phone_invalid: 'Нужен узбекский номер телефона (+998).',
+  phone_not_shared: 'Без номера телефона вход невозможен.',
+  phone_already_linked: 'Этот номер уже привязан к другому аккаунту Telegram.',
+  account_blocked: 'Аккаунт заблокирован. Обратитесь в поддержку.',
+  company_inn_invalid: 'ИНН должен состоять из 9 цифр.',
+  company_inn_registered: 'Аккаунт с этим ИНН уже существует. Войдите в него.',
+  telegram_webapp_unavailable: 'Вход через Telegram временно недоступен.',
+});
+
+/** Error box for the Telegram flow: hides flow codes and translates known ones. */
+function TgError({ error }: { error: unknown }) {
+  if (error instanceof ApiError && error.code) {
+    if (FLOW_CODES.has(error.code)) return null;
+    const known = TELEGRAM_ERRORS[error.code];
+    if (known) return <ErrorBox error={new Error(known)} />;
+  }
+  return <ErrorBox error={error} />;
+}
 
 const DEMO = [
-  { label: 'Клиент', phone: '+998901000101' },
-  { label: 'Водитель', phone: '+998901000102' },
+  { label: t('Клиент'), phone: '+998901000101' },
+  { label: t('Водитель'), phone: '+998901000102' },
 ];
 
 export default function Login() {
@@ -47,7 +76,7 @@ function TelegramOnboarding() {
   const sharePhone = () =>
     run(async () => {
       const contact = await requestContact();
-      if (!contact) throw new Error('Без номера телефона вход невозможен.');
+      if (!contact) throw new Error(t('Без номера телефона вход невозможен.'));
       await loginWithTelegram({ contact });
     });
 
@@ -63,20 +92,20 @@ function TelegramOnboarding() {
   if (telegramCode === 'account_not_found' || (telegramCode && telegramCode.startsWith('company_inn'))) {
     return (
       <>
-        <Hero subtitle="Новый аккаунт. Кто вы?" />
+        <Hero subtitle={t('Новый аккаунт. Кто вы?')} />
         <div className="role-pick">
           <button className={isDriver === false ? 'active' : ''} onClick={() => setIsDriver(false)}>
-            Клиент
-            <small>Отправляю грузы</small>
+            {t('Клиент')}
+            <small>{t('Отправляю грузы')}</small>
           </button>
           <button className={isDriver === true ? 'active' : ''} onClick={() => setIsDriver(true)}>
-            Водитель
-            <small>Перевожу грузы</small>
+            {t('Водитель')}
+            <small>{t('Перевожу грузы')}</small>
           </button>
         </div>
         {isDriver === false && (
           <label className="field">
-            <span>ИНН компании (9 цифр)</span>
+            <span>{t('ИНН компании (9 цифр)')}</span>
             <input
               className="input"
               inputMode="numeric"
@@ -86,13 +115,13 @@ function TelegramOnboarding() {
             />
           </label>
         )}
-        <ErrorBox error={localError ?? (telegramCode !== 'account_not_found' ? telegramError : null)} />
+        <TgError error={localError} />
         <button
           className="btn block"
           disabled={busy || isDriver === null || (isDriver === false && inn.length < 9)}
           onClick={register}
         >
-          Зарегистрироваться
+          {t('Зарегистрироваться')}
         </button>
       </>
     );
@@ -101,22 +130,22 @@ function TelegramOnboarding() {
   const needsPhone = telegramCode === 'phone_required';
   return (
     <>
-      <Hero subtitle="Грузоперевозки по Узбекистану прямо в Telegram" />
+      <Hero subtitle={t('Грузоперевозки по Узбекистану прямо в Telegram')} />
       {needsPhone ? (
         <>
           <p className="muted" style={{ textAlign: 'center' }}>
-            Поделитесь номером телефона (+998), чтобы войти или создать аккаунт.
+            {t('Поделитесь номером телефона (+998), чтобы войти или создать аккаунт.')}
           </p>
-          <ErrorBox error={localError} />
+          <TgError error={localError} />
           <button className="btn block" disabled={busy} onClick={sharePhone}>
-            Поделиться номером
+            {t('Поделиться номером')}
           </button>
         </>
       ) : (
         <>
-          <ErrorBox error={localError ?? telegramError} />
+          <TgError error={localError ?? telegramError} />
           <button className="btn block" disabled={busy} onClick={() => run(() => loginWithTelegram())}>
-            Войти через Telegram
+            {t('Войти через Telegram')}
           </button>
         </>
       )}
@@ -147,14 +176,14 @@ function PasswordLogin() {
 
   return (
     <>
-      <Hero subtitle="Откройте приложение через бота в Telegram или войдите по паролю" />
+      <Hero subtitle={t('Откройте приложение через бота в Telegram или войдите по паролю')} />
       <form onSubmit={submit} className="card">
         <label className="field">
-          <span>Телефон</span>
+          <span>{t('Телефон')}</span>
           <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         <label className="field">
-          <span>Пароль</span>
+          <span>{t('Пароль')}</span>
           <input
             className="input"
             type="password"
@@ -164,12 +193,12 @@ function PasswordLogin() {
         </label>
         <ErrorBox error={error} />
         <button className="btn block" disabled={busy || !password}>
-          Войти
+          {t('Войти')}
         </button>
       </form>
       {import.meta.env.DEV && (
         <>
-          <div className="section-title">Демо-аккаунты (только локально)</div>
+          <div className="section-title">{t('Демо-аккаунты (только локально)')}</div>
           <div className="btn-row">
             {DEMO.map((d) => (
               <button

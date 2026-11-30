@@ -45,6 +45,14 @@ export interface CreateAdInput {
   contact_phone?: string;
   receiver_name?: string;
   receiver_phone?: string;
+  route_stops?: {
+    sequence: number;
+    stop_type: 'pickup' | 'delivery';
+    label: string;
+    address: string;
+    lat: number;
+    lng: number;
+  }[];
 }
 
 export const Ads = {

@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { tg, insideTelegram } from '../telegram';
 import { extractMessage, ApiError } from '../api/client';
+import { t } from '../i18n';
 
 export function Spinner() {
-  return <div className="spinner" aria-label="Загрузка" />;
+  return <div className="spinner" aria-label={t('Загрузка')} />;
 }
 
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null;
   const text =
     error instanceof ApiError ? error.message : error instanceof Error ? error.message : extractMessage(error);
-  return <div className="error-box">{text || 'Что-то пошло не так'}</div>;
+  return <div className="error-box">{text || t('Что-то пошло не так')}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -60,7 +61,7 @@ export function BackHeader({ title }: { title: string }) {
   return (
     <div className="row" style={{ marginBottom: 6 }}>
       {!insideTelegram && (
-        <button className="btn ghost" onClick={() => navigate(-1)} aria-label="Назад">
+        <button className="btn ghost" onClick={() => navigate(-1)} aria-label={t('Назад')}>
           ←
         </button>
       )}

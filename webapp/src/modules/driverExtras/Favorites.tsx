@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import AdCard from '../../components/AdCard';
+import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import { haptic } from '../../telegram';
+import { t } from '../../i18n';
+import { FavoritesApi, type Favorite } from './api';
+
+export default function Favorites() {
+  const { data, error, loading, reload, setData } = useAsync(() => FavoritesApi.list());
+  const [pending, setPending] = useState<number | null>(null);
+  const items = data ?? [];
+
+  const remove = async (fav: Favorite) => {
+    setPending(fav.id);
+    try {
+      await FavoritesApi.remove(fav.id);
+      setData(items.filter((f) => f.id !== fav.id));
+      haptic('light');
+      toast(t('Удалено из избранного'));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t('Не удалось удалить'));
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <div className="page">
+      <BackHeader title={t('Избранное')} />
+      {loading && !data ? (
+        <Spinner />
+      ) : error ? (
+        <>
+          <ErrorBox error={error} />
+          <button className="btn secondary block" onClick={reload}>
+            {t('Повторить')}
+          </button>
+        </>
+      ) : items.length === 0 ? (
+        <Empty>
+          {t('В избранном пока пусто. Отмечайте интересные грузы, чтобы вернуться к ним позже.')}
+          <div style={{ marginTop: 12 }}>
+            <Link to="/" className="btn secondary">
+              {t('Найти груз')}
+            </Link>
+          </div>
+        </Empty>
+      ) : (
+        items.map((fav) => (
+          <div key={fav.id} className="dx-fav-wrap">
+            <AdCard
+              ad={fav.advertisement}
+              extra={fav.advertisement.is_closed ? <span className="warn-text">{t('Закрыто')}</span> : undefined}
+            />
+            <button
+              className="dx-fav-btn"
+              disabled={pending === fav.id}
+              aria-label={t('Убрать из избранного')}
+              title={t('Убрать из избранного')}
+              onClick={() => remove(fav)}
+            >
+              ★
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+/**
+ * Star toggle for a cargo detail screen (e.g. /ads/:id). Not mounted by this module:
+ * the shell can render <FavoriteButton adId={ad.id} /> where it fits.
+ */
+export function FavoriteButton({ adId }: { adId: number }) {
+  const { data, loading, setData } = useAsync(() => FavoritesApi.list(), [adId]);
+  const [busy, setBusy] = useState(false);
+  const fav = data?.find((f) => f.advertisement?.id === adId) ?? null;
+
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (fav) {
+        await FavoritesApi.remove(fav.id);
+        setData((data ?? []).filter((f) => f.id !== fav.id));
+        toast(t('Удалено из избранного'));
+      } else {
+        const created = await FavoritesApi.add(adId);
+        setData([...(data ?? []), created]);
+        toast(t('Добавлено в избранное'));
+      }
+      haptic('success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t('Не удалось сохранить'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button className="btn secondary" disabled={busy || loading} onClick={toggle} aria-pressed={Boolean(fav)}>
+      {fav ? `★ ${t('В избранном')}` : `☆ ${t('В избранное')}`}
+    </button>
+  );
+}

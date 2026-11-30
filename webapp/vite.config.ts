@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // HTTPS tunnels used to open the dev server inside Telegram.
+    allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok.app'],
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: true },
       '/media': { target: API_TARGET, changeOrigin: true },

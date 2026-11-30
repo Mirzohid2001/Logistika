@@ -5,34 +5,39 @@ import type { DocumentType } from '../../api/types';
 import { BackHeader, Empty, ErrorBox, toast, useAsync } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { confirmDialog, haptic } from '../../telegram';
+import { formatDate, t, tMap } from '../../i18n';
 
-export const DOCUMENT_TYPES: Record<DocumentType, string> = {
+export const DOCUMENT_TYPES: Record<DocumentType, string> = tMap({
   passport: 'Паспорт',
   driver_license: 'Водительское удостоверение',
   vehicle_insurance: 'Страховка автомобиля',
   tech_inspection: 'Техосмотр',
   permit: 'Разрешение',
-};
+});
 
 const VERIFICATION: Record<string, { label: string; tone: string; hint: string }> = {
   not_submitted: {
-    label: 'Документы не загружены',
+    label: t('Документы не загружены'),
     tone: 'warning',
-    hint: 'Загрузите фото паспорта и водительского удостоверения. После проверки вы сможете делать ставки.',
+    hint: t('Загрузите фото паспорта и водительского удостоверения. После проверки вы сможете делать ставки.'),
   },
-  pending: { label: 'На проверке', tone: 'warning', hint: 'Модератор проверит документы. Обычно это занимает до суток.' },
-  approved: { label: 'Проверен', tone: 'success', hint: 'Аккаунт подтверждён. Можно делать ставки на грузы.' },
+  pending: {
+    label: t('На проверке'),
+    tone: 'warning',
+    hint: t('Модератор проверит документы. Обычно это занимает до суток.'),
+  },
+  approved: { label: t('Проверен'), tone: 'success', hint: t('Аккаунт подтверждён. Можно делать ставки на грузы.') },
   rejected: {
-    label: 'Отклонено',
+    label: t('Отклонено'),
     tone: 'danger',
-    hint: 'Документы не прошли проверку. Загрузите чёткие фото заново.',
+    hint: t('Документы не прошли проверку. Загрузите чёткие фото заново.'),
   },
 };
 
 const MAX_PER_UPLOAD = 5;
 
 const expiry = (iso: string) =>
-  new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+  formatDate(new Date(iso), { year: true });
 
 function daysLeft(expires: string) {
   const ms = new Date(expires).getTime() - Date.now();
@@ -64,7 +69,7 @@ export default function Documents() {
   const pick = (list: FileList | null) => {
     if (!list) return;
     const picked = Array.from(list).slice(0, MAX_PER_UPLOAD);
-    if (list.length > MAX_PER_UPLOAD) toast(`За раз можно отправить до ${MAX_PER_UPLOAD} фото`);
+    if (list.length > MAX_PER_UPLOAD) toast(t('За раз можно отправить до {n} фото', { n: MAX_PER_UPLOAD }));
     setFiles(picked);
     setUploadError(null);
   };
@@ -78,7 +83,7 @@ export default function Documents() {
       setFiles([]);
       if (fileRef.current) fileRef.current.value = '';
       haptic('success');
-      toast('Документы отправлены на проверку');
+      toast(t('Документы отправлены на проверку'));
     } catch (e) {
       setUploadError(e);
       haptic('error');
@@ -99,7 +104,7 @@ export default function Documents() {
       });
       setForm({ ...form, document_number: '', expires_at: '', vehicle: '' });
       setAdding(false);
-      toast('Документ добавлен');
+      toast(t('Документ добавлен'));
       docs.reload();
     } catch (e) {
       setFormError(e);
@@ -109,18 +114,18 @@ export default function Documents() {
   };
 
   const remove = async (id: number) => {
-    if (!(await confirmDialog('Удалить документ?'))) return;
+    if (!(await confirmDialog(t('Удалить документ?')))) return;
     try {
       await Verification.removeDocument(id);
       docs.reload();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Не удалось удалить');
+      toast(e instanceof Error ? e.message : t('Не удалось удалить'));
     }
   };
 
   return (
     <div className="page">
-      <BackHeader title="Документы" />
+      <BackHeader title={t('Документы')} />
 
       <div className="card">
         <span className={`badge ${status.tone}`}>{status.label}</span>
@@ -129,13 +134,15 @@ export default function Documents() {
         </p>
       </div>
 
-      <div className="section-title">Фото для проверки</div>
+      <div className="section-title">{t('Фото для проверки')}</div>
       <div className="card">
         <p className="small" style={{ marginTop: 0 }}>
-          Паспорт, водительское удостоверение, техпаспорт. JPG или PNG, до {MAX_PER_UPLOAD} фото за раз.
+          {t('Паспорт, водительское удостоверение, техпаспорт. JPG или PNG, до {n} фото за раз.', { n: MAX_PER_UPLOAD })}
         </p>
         {user.verification_status === 'approved' && (
-          <div className="notice">Новые фото отправят аккаунт на повторную проверку — до её окончания ставки будут недоступны.</div>
+          <div className="notice">
+            {t('Новые фото отправят аккаунт на повторную проверку — до её окончания ставки будут недоступны.')}
+          </div>
         )}
         <input
           ref={fileRef}
@@ -155,28 +162,33 @@ export default function Documents() {
         <ErrorBox error={uploadError} />
         <div className="btn-row">
           <button className="btn secondary" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {files.length ? 'Выбрать другие' : 'Выбрать фото'}
+            {files.length ? t('Выбрать другие') : t('Выбрать фото')}
           </button>
           {files.length > 0 && (
             <button className="btn" onClick={upload} disabled={uploading}>
-              {uploading ? 'Отправка…' : `Отправить (${files.length})`}
+              {uploading ? t('Отправка…') : t('Отправить ({n})', { n: files.length })}
             </button>
           )}
         </div>
       </div>
 
       <div className="section-title row between">
-        <span>Сроки документов</span>
+        <span>{t('Сроки документов')}</span>
         {!adding && (
           <button className="btn ghost small" onClick={() => setAdding(true)}>
-            + Добавить
+            {t('+ Добавить')}
           </button>
         )}
       </div>
       {adding && (
         <div className="card">
+          {user.verification_status === 'approved' && (
+            <div className="notice">
+              {t('Новый документ отправит аккаунт на повторную проверку — до её окончания ставки будут недоступны.')}
+            </div>
+          )}
           <label className="field">
-            <span>Тип</span>
+            <span>{t('Тип')}</span>
             <select
               className="input"
               value={form.document_type}
@@ -191,7 +203,7 @@ export default function Documents() {
           </label>
           <div className="two">
             <label className="field">
-              <span>Номер</span>
+              <span>{t('Номер')}</span>
               <input
                 className="input"
                 value={form.document_number}
@@ -199,7 +211,7 @@ export default function Documents() {
               />
             </label>
             <label className="field">
-              <span>Действует до</span>
+              <span>{t('Действует до')}</span>
               <input
                 className="input"
                 type="date"
@@ -210,7 +222,7 @@ export default function Documents() {
           </div>
           {(vehicles.data?.length ?? 0) > 0 && (
             <label className="field">
-              <span>Машина (необязательно)</span>
+              <span>{t('Машина (необязательно)')}</span>
               <select
                 className="input"
                 value={form.vehicle}
@@ -228,19 +240,19 @@ export default function Documents() {
           <ErrorBox error={formError} />
           <div className="btn-row">
             <button className="btn ghost" onClick={() => setAdding(false)}>
-              Отмена
+              {t('Отмена')}
             </button>
             <button className="btn" disabled={saving || !form.expires_at} onClick={addDocument}>
-              Сохранить
+              {t('Сохранить')}
             </button>
           </div>
         </div>
       )}
       <ErrorBox error={docs.error} />
       {docs.loading ? (
-        <div className="muted small">Загрузка…</div>
+        <div className="muted small">{t('Загрузка…')}</div>
       ) : (docs.data ?? []).length === 0 ? (
-        !adding && <Empty>Добавьте документы со сроком действия, чтобы получить напоминание до окончания.</Empty>
+        !adding && <Empty>{t('Добавьте документы со сроком действия, чтобы получить напоминание до окончания.')}</Empty>
       ) : (
         docs.data!.map((d) => {
           const left = daysLeft(d.expires_at);
@@ -250,14 +262,14 @@ export default function Documents() {
               <div className="grow">
                 <b>{DOCUMENT_TYPES[d.document_type] ?? d.document_type_name}</b>
                 <div className="muted small">
-                  {d.document_number || 'без номера'}
+                  {d.document_number || t('без номера')}
                   {d.vehicle_number ? ` · ${d.vehicle_number}` : ''}
                 </div>
                 <span className={`badge ${tone}`} style={{ marginTop: 6 }}>
-                  {left < 0 ? 'Просрочен' : `до ${expiry(d.expires_at)}`}
+                  {left < 0 ? t('Просрочен') : t('до {date}', { date: expiry(d.expires_at) })}
                 </span>
               </div>
-              <button className="btn ghost" aria-label="Удалить" onClick={() => remove(d.id)}>
+              <button className="btn ghost" aria-label={t('Удалить')} onClick={() => remove(d.id)}>
                 ✕
               </button>
             </div>
@@ -267,8 +279,8 @@ export default function Documents() {
 
       <Link to="/vehicles" className="card link row between" style={{ marginTop: 20 }}>
         <span>
-          <b>Мои машины</b>
-          <div className="muted small">{vehicles.data ? `${vehicles.data.length} шт.` : ' '}</div>
+          <b>{t('Мои машины')}</b>
+          <div className="muted small">{vehicles.data ? t('{n} шт.', { n: vehicles.data.length }) : ' '}</div>
         </span>
         <span className="muted">›</span>
       </Link>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Advertisement } from '../api/types';
 import { CARGO_CATEGORIES, date, money, route, weight } from '../format';
+import { t } from '../i18n';
 
 export function RouteLine({ ad }: { ad: Pick<Advertisement, 'departure_city' | 'destination_city'> }) {
   const r = route(ad);
@@ -26,8 +27,8 @@ export default function AdCard({ ad, extra }: { ad: Advertisement; extra?: React
       <div className="meta">
         <span>{weight(ad.weight)}</span>
         <span>{CARGO_CATEGORIES[ad.cargo_category] ?? ad.cargo_category}</span>
-        {ad.pickup_window_start && <span>Погрузка {date(ad.pickup_window_start)}</span>}
-        {ad.requires_reefer && <span>❄ Реф</span>}
+        {ad.pickup_window_start && <span>{t('Погрузка {date}', { date: date(ad.pickup_window_start) })}</span>}
+        {ad.requires_reefer && <span>❄ {t('Реф')}</span>}
         {ad.requires_adr && <span>ADR</span>}
         {extra}
       </div>

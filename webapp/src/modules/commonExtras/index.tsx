@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react';
+import type { ModuleMenuItem, ModuleRoute } from '../types';
+import { useAuth } from '../../auth';
+import { t } from '../../i18n';
+import NewsList from './NewsList';
+import NewsDetail from './NewsDetail';
+import NotificationSettings from './NotificationSettings';
+import CompanyMembers from './CompanyMembers';
+import ContentPage from './ContentPage';
+import SubscriptionPage, { needsPaywall, Paywall } from './Subscription';
+import './styles.css';
+
+/** Extras for both marketplace roles: news, notification settings, company members, subscription. */
+export const routes: ModuleRoute[] = [
+  { path: '/news', element: <NewsList /> },
+  { path: '/news/:id', element: <NewsDetail /> },
+  { path: '/settings/notifications', element: <NotificationSettings /> },
+  { path: '/company', element: <CompanyMembers />, roles: ['client'] },
+  { path: '/subscription', element: <SubscriptionPage /> },
+  { path: '/content/:slug', element: <ContentPage /> },
+];
+
+export const menu: ModuleMenuItem[] = [
+  { to: '/news', title: t('Новости'), hint: t('Обновления платформы') },
+  { to: '/settings/notifications', title: t('Настройки уведомлений'), hint: t('Push и уведомления в приложении') },
+  { to: '/company', title: t('Сотрудники компании'), hint: t('Команда и реквизиты'), roles: ['client'] },
+  { to: '/subscription', title: t('Подписка'), hint: t('Статус и тарифы') },
+  { to: '/content/guide-clients', title: t('Руководство для клиентов'), roles: ['client'] },
+  { to: '/content/guide-drivers', title: t('Руководство для водителей'), roles: ['driver'] },
+  { to: '/content/public-offer', title: t('Публичная оферта') },
+  { to: '/content/disclaimer', title: t('Отказ от ответственности') },
+];
+
+/** Wraps the marketplace shell; shows the subscription paywall when the account requires it. */
+export function SubscriptionGate({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (needsPaywall(user)) return <Paywall gated />;
+  return <>{children}</>;
+}

@@ -1,20 +1,21 @@
 import type { Advertisement } from '../api/types';
 import { BODY_TYPES, CARGO_CATEGORIES, date, money, weight } from '../format';
 import { RouteLine } from './AdCard';
+import { t } from '../i18n';
 
 /** Shared cargo summary card for client and driver detail screens. */
 export default function AdInfo({ ad }: { ad: Advertisement }) {
   const rows: [string, React.ReactNode][] = [
-    ['Цена клиента', <b key="p">{money(ad.proposed_cost, ad.currency)}</b>],
-    ['Вес', weight(ad.weight)],
-    ['Объём', ad.volume_m3 ? `${ad.volume_m3} м³` : null],
-    ['Категория', CARGO_CATEGORIES[ad.cargo_category] ?? ad.cargo_category],
-    ['Кузов', ad.required_body_type ? BODY_TYPES[ad.required_body_type] ?? ad.required_body_type : 'Любой'],
-    ['Погрузка', ad.pickup_window_start ? date(ad.pickup_window_start, true) : null],
-    ['Доставить до', ad.delivery_deadline ? date(ad.delivery_deadline, true) : null],
-    ['Откуда', ad.departure_address],
-    ['Куда', ad.destination_address],
-    ['Получатель', [ad.receiver_name, ad.receiver_phone].filter(Boolean).join(', ') || null],
+    [t('Цена клиента'), <b key="p">{money(ad.proposed_cost, ad.currency)}</b>],
+    [t('Вес'), weight(ad.weight)],
+    [t('Объём'), ad.volume_m3 ? t('{n} м³', { n: ad.volume_m3 }) : null],
+    [t('Категория'), CARGO_CATEGORIES[ad.cargo_category] ?? ad.cargo_category],
+    [t('Кузов'), ad.required_body_type ? BODY_TYPES[ad.required_body_type] ?? ad.required_body_type : t('Любой')],
+    [t('Погрузка'), ad.pickup_window_start ? date(ad.pickup_window_start, true) : null],
+    [t('Доставить до'), ad.delivery_deadline ? date(ad.delivery_deadline, true) : null],
+    [t('Откуда'), ad.departure_address],
+    [t('Куда'), ad.destination_address],
+    [t('Получатель'), [ad.receiver_name, ad.receiver_phone].filter(Boolean).join(', ') || null],
   ];
   return (
     <div className="card">

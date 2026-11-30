@@ -9,18 +9,19 @@ import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { confirmDialog, haptic } from '../telegram';
 import { useAuth } from '../auth';
+import { formatTime, t, tMap } from '../i18n';
 
-const STOP_STATUS: Record<string, string> = {
+const STOP_STATUS: Record<string, string> = tMap({
   pending: 'ожидает',
   arrived: 'на месте',
   completed: 'выполнено',
   skipped: 'пропущено',
-};
+});
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Геолокация недоступна на этом устройстве'));
-    navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Нет доступа к геолокации')), {
+    if (!navigator.geolocation) return reject(new Error(t('Геолокация недоступна на этом устройстве')));
+    navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error(t('Нет доступа к геолокации'))), {
       enableHighAccuracy: true,
       timeout: 15000,
       maximumAge: 10000,
@@ -60,7 +61,7 @@ export default function OrderDetail() {
   if (!order)
     return (
       <div className="page">
-        <BackHeader title="Заказ" />
+        <BackHeader title={t('Заказ')} />
         <ErrorBox error={loadError} />
       </div>
     );
@@ -80,7 +81,7 @@ export default function OrderDetail() {
       const chat = await Chats.forOrder(order.id);
       navigate(`/chats/${chat.id}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Чат недоступен');
+      toast(e instanceof Error ? e.message : t('Чат недоступен'));
     } finally {
       setOpeningChat(false);
     }
@@ -88,7 +89,7 @@ export default function OrderDetail() {
 
   return (
     <div className="page">
-      <BackHeader title={`Заказ №${order.id}`} />
+      <BackHeader title={t('Заказ №{id}', { id: order.id })} />
 
       <div className="card">
         <div className="row between">
@@ -96,39 +97,39 @@ export default function OrderDetail() {
           <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
         </div>
         <dl className="kv" style={{ marginTop: 12 }}>
-          <dt>{isDriver ? 'Клиент' : 'Водитель'}</dt>
+          <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
           <dd>{fullName(other)}</dd>
           {other?.phone && (
             <>
-              <dt>Телефон</dt>
+              <dt>{t('Телефон')}</dt>
               <dd>
                 <a href={`tel:${other.phone}`}>{other.phone}</a>
               </dd>
             </>
           )}
-          <dt>Создан</dt>
+          <dt>{t('Создан')}</dt>
           <dd>{date(order.created_at, true)}</dd>
           {order.started_at && (
             <>
-              <dt>Начат</dt>
+              <dt>{t('Начат')}</dt>
               <dd>{date(order.started_at, true)}</dd>
             </>
           )}
           {order.estimated_eta_minutes != null && (code === 'in_progress' || code === 'in_transit') && (
             <>
-              <dt>Прибытие через</dt>
-              <dd>~{order.estimated_eta_minutes} мин</dd>
+              <dt>{t('Прибытие через')}</dt>
+              <dd>{t('~{n} мин', { n: order.estimated_eta_minutes })}</dd>
             </>
           )}
         </dl>
         {other && (
           <div className="btn-row">
             <button className="btn secondary" disabled={openingChat} onClick={openChat}>
-              Написать
+              {t('Написать')}
             </button>
             {other.phone && (
               <a className="btn secondary" href={`tel:${other.phone}`}>
-                Позвонить
+                {t('Позвонить')}
               </a>
             )}
           </div>
@@ -144,26 +145,26 @@ export default function OrderDetail() {
 
       {code === 'completed' && other && user && (
         <>
-          <div className="section-title">Отзыв</div>
+          <div className="section-title">{t('Отзыв')}</div>
           <RateOrder orderId={order.id} me={user.id} other={other} />
         </>
       )}
 
       {showMap && (
         <>
-          <div className="section-title">{moving ? 'Где груз' : 'Трек поездки'}</div>
+          <div className="section-title">{moving ? t('Где груз') : t('Трек поездки')}</div>
           <TrackMap order={order} live={moving} />
         </>
       )}
 
       {order.route_stops?.length > 0 && (
         <>
-          <div className="section-title">Маршрут</div>
+          <div className="section-title">{t('Маршрут')}</div>
           <div className="card">
             <ul className="timeline">
               {order.route_stops.map((s) => (
                 <li key={s.id ?? s.sequence}>
-                  <b>{s.stop_type === 'pickup' ? 'Погрузка' : 'Выгрузка'}</b>{' '}
+                  <b>{s.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}</b>{' '}
                   <span className="muted small">· {STOP_STATUS[s.status ?? 'pending']}</span>
                   <div className="small">{s.address}</div>
                   {isDriver && s.status === 'arrived' && s.id && (
@@ -171,9 +172,9 @@ export default function OrderDetail() {
                       className="btn secondary"
                       style={{ marginTop: 6, minHeight: 36, padding: '6px 12px' }}
                       disabled={busy}
-                      onClick={() => run(() => Orders.completeStop(order.id, s.id!), 'Точка выполнена')}
+                      onClick={() => run(() => Orders.completeStop(order.id, s.id!), t('Точка выполнена'))}
                     >
-                      {s.stop_type === 'pickup' ? 'Груз погружен' : 'Точка выполнена'}
+                      {s.stop_type === 'pickup' ? t('Груз погружен') : t('Точка выполнена')}
                     </button>
                   )}
                 </li>
@@ -183,12 +184,12 @@ export default function OrderDetail() {
         </>
       )}
 
-      <div className="section-title">Груз</div>
+      <div className="section-title">{t('Груз')}</div>
       <AdInfo ad={order.advertisement} />
 
       {other && code !== 'new' && code !== 'pending' && (
         <Link to={`/orders/${order.id}/complaint`} className="btn ghost block" style={{ marginTop: 16 }}>
-          Пожаловаться на {isDriver ? 'клиента' : 'водителя'}
+          {isDriver ? t('Пожаловаться на клиента') : t('Пожаловаться на водителя')}
         </Link>
       )}
     </div>
@@ -204,15 +205,15 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
     <>
       {code === 'pending' && (
         <div className="btn-row">
-          <button className="btn" disabled={busy} onClick={() => act('approve', 'Заказ подтверждён')}>
-            Подтвердить
+          <button className="btn" disabled={busy} onClick={() => act('approve', t('Заказ подтверждён'))}>
+            {t('Подтвердить')}
           </button>
           <button
             className="btn danger"
             disabled={busy}
-            onClick={() => act('decline', 'Заказ отклонён', 'Отклонить заказ? Груз снова станет доступен.')}
+            onClick={() => act('decline', t('Заказ отклонён'), t('Отклонить заказ? Груз снова станет доступен.'))}
           >
-            Отклонить
+            {t('Отклонить')}
           </button>
         </div>
       )}
@@ -221,29 +222,29 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           <button
             className="btn danger"
             disabled={busy}
-            onClick={() => act('decline', 'Заказ отменён', 'Отменить заказ до начала перевозки?')}
+            onClick={() => act('decline', t('Заказ отменён'), t('Отменить заказ до начала перевозки?'))}
           >
-            Отменить заказ
+            {t('Отменить заказ')}
           </button>
         </div>
       )}
       {code === 'in_transit' && podReady && !order.client_delivery_confirmed && (
         <div className="card" style={{ marginTop: 10 }}>
-          <p style={{ marginTop: 0 }}>Водитель отметил доставку. Груз получен?</p>
+          <p style={{ marginTop: 0 }}>{t('Водитель отметил доставку. Груз получен?')}</p>
           <div className="btn-row">
             <button
               className="btn"
               disabled={busy}
-              onClick={() => act('confirm-delivery', 'Доставка подтверждена', undefined, { received: true })}
+              onClick={() => act('confirm-delivery', t('Доставка подтверждена'), undefined, { received: true })}
             >
-              Да, получен
+              {t('Да, получен')}
             </button>
             <button
               className="btn danger"
               disabled={busy}
-              onClick={() => act('confirm-delivery', 'Отмечено: не получен', undefined, { received: false })}
+              onClick={() => act('confirm-delivery', t('Отмечено: не получен'), undefined, { received: false })}
             >
-              Нет
+              {t('Нет')}
             </button>
           </div>
         </div>
@@ -253,9 +254,9 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           <button
             className="btn ghost"
             disabled={busy}
-            onClick={() => act('cancel', 'Заказ отменён', 'Отменить заказ в пути? Условия возврата — в правилах платформы.')}
+            onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Условия возврата — в правилах платформы.'))}
           >
-            Отменить заказ
+            {t('Отменить заказ')}
           </button>
         </div>
       )}
@@ -311,43 +312,45 @@ function DriverActions({
               run(async () => {
                 await Orders.action(order.id, 'start');
                 setSharing(true);
-              }, 'Поездка начата')
+              }, t('Поездка начата'))
             }
           >
-            Начать поездку
+            {t('Начать поездку')}
           </button>
           <button
             className="btn danger"
             disabled={busy}
-            onClick={() => act('reject', 'Вы отказались от заказа', 'Отказаться от заказа?')}
+            onClick={() => act('reject', t('Вы отказались от заказа'), t('Отказаться от заказа?'))}
           >
-            Отказаться
+            {t('Отказаться')}
           </button>
         </div>
       )}
-      {code === 'pending' && <div className="notice">Ждём подтверждения заказа клиентом.</div>}
+      {code === 'pending' && <div className="notice">{t('Ждём подтверждения заказа клиентом.')}</div>}
 
       {moving && (
         <div className="card" style={{ marginTop: 10 }}>
           <div className="row between">
             <div>
-              <b>Геолокация</b>
+              <b>{t('Геолокация')}</b>
               <div className="muted small">
                 {sharing
                   ? lastSent
-                    ? `Отправлено в ${lastSent.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
-                    : 'Определяем…'
-                  : 'Нужна, чтобы отмечать прибытие на точки'}
+                    ? t('Отправлено в {time}', {
+                        time: formatTime(lastSent),
+                      })
+                    : t('Определяем…')
+                  : t('Нужна, чтобы отмечать прибытие на точки')}
               </div>
             </div>
             <button className={`btn ${sharing ? 'secondary' : ''}`} onClick={() => setSharing((v) => !v)}>
-              {sharing ? 'Выкл.' : 'Включить'}
+              {sharing ? t('Выкл.') : t('Включить')}
             </button>
           </div>
           {code === 'in_progress' && (
             <div className="btn-row">
-              <button className="btn secondary" disabled={busy} onClick={() => act('depart', 'Статус: в пути')}>
-                Выехал с погрузки
+              <button className="btn secondary" disabled={busy} onClick={() => act('depart', t('Статус: в пути'))}>
+                {t('Выехал с погрузки')}
               </button>
             </div>
           )}
@@ -360,14 +363,22 @@ function DriverActions({
         <div className="card" style={{ marginTop: 10 }}>
           {order.client_delivery_confirmed ? (
             <>
-              <p style={{ marginTop: 0 }}>Клиент подтвердил получение.</p>
-              <button className="btn block" disabled={busy} onClick={() => act('complete', 'Заказ выполнен')}>
-                Завершить заказ
+              <p style={{ marginTop: 0 }}>{t('Клиент подтвердил получение.')}</p>
+              <button className="btn block" disabled={busy} onClick={() =>
+                  run(async () => {
+                    // The API refuses to complete while a stop is still open; close the ones already reached.
+                    for (const s of order.route_stops ?? []) {
+                      if (s.id && s.status === 'arrived') await Orders.completeStop(order.id, s.id);
+                    }
+                    await Orders.action(order.id, 'complete');
+                  }, t('Заказ выполнен'))
+                }>
+                {t('Завершить заказ')}
               </button>
             </>
           ) : (
             <p className="muted" style={{ margin: 0 }}>
-              Акт доставки отправлен. Ждём подтверждения клиента.
+              {t('Акт доставки отправлен. Ждём подтверждения клиента.')}
             </p>
           )}
         </div>
@@ -378,9 +389,9 @@ function DriverActions({
           <button
             className="btn ghost"
             disabled={busy}
-            onClick={() => act('cancel', 'Заказ отменён', 'Отменить заказ в пути? Это повлияет на рейтинг.')}
+            onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Это повлияет на рейтинг.'))}
           >
-            Отменить заказ
+            {t('Отменить заказ')}
           </button>
         </div>
       )}
@@ -408,7 +419,7 @@ function ProofOfDelivery({ order, stop, onDone }: { order: Order; stop: RouteSto
       form.append('delivered_lng', pos.coords.longitude.toFixed(6));
       await Orders.proofOfDelivery(order.id, form);
       haptic('success');
-      toast('Акт доставки отправлен');
+      toast(t('Акт доставки отправлен'));
       onDone();
     } catch (e) {
       haptic('error');
@@ -420,16 +431,16 @@ function ProofOfDelivery({ order, stop, onDone }: { order: Order; stop: RouteSto
 
   return (
     <div className="card" style={{ marginTop: 10 }}>
-      <b>Сдать груз</b>
+      <b>{t('Сдать груз')}</b>
       <p className="muted small" style={{ margin: '4px 0 10px' }}>
-        Будьте на точке выгрузки ({stop.address}). Сфотографируйте груз и укажите получателя.
+        {t('Будьте на точке выгрузки ({address}). Сфотографируйте груз и укажите получателя.', { address: stop.address })}
       </p>
       <label className="field">
-        <span>Получатель</span>
+        <span>{t('Получатель')}</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className="field">
-        <span>Фото груза</span>
+        <span>{t('Фото груза')}</span>
         <input
           className="input"
           type="file"
@@ -440,7 +451,7 @@ function ProofOfDelivery({ order, stop, onDone }: { order: Order; stop: RouteSto
       </label>
       <ErrorBox error={error} />
       <button className="btn block" disabled={busy || !photo || !name.trim()} onClick={submit}>
-        {busy ? 'Отправляем…' : 'Отправить акт доставки'}
+        {busy ? t('Отправляем…') : t('Отправить акт доставки')}
       </button>
     </div>
   );

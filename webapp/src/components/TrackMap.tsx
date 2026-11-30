@@ -3,15 +3,16 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Orders } from '../api/endpoints';
 import type { Order, TrackPoint } from '../api/types';
+import { formatDate, t } from '../i18n';
 
 const POLL_MS = 20_000;
 
 function ago(iso: string) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 1) return 'только что';
-  if (min < 60) return `${min} мин назад`;
+  if (min < 1) return t('только что');
+  if (min < 60) return t('{n} мин назад', { n: min });
   const h = Math.floor(min / 60);
-  return h < 24 ? `${h} ч назад` : new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short' });
+  return h < 24 ? t('{n} ч назад', { n: h }) : formatDate(new Date(iso));
 }
 
 /** Driver's route on an OpenStreetMap map, refreshed while the order is moving. */
@@ -69,7 +70,11 @@ export default function TrackMap({ order, live }: { order: Order; live: boolean 
         fillColor: stop.stop_type === 'pickup' ? '#2E7D32' : '#C62828',
         fillOpacity: 1,
       })
-        .bindTooltip(`${stop.stop_type === 'pickup' ? 'Погрузка' : 'Выгрузка'}: ${stop.address}`)
+        .bindTooltip(
+          stop.stop_type === 'pickup'
+            ? t('Погрузка: {address}', { address: stop.address })
+            : t('Выгрузка: {address}', { address: stop.address }),
+        )
         .addTo(group);
     }
 
@@ -79,7 +84,7 @@ export default function TrackMap({ order, live }: { order: Order; live: boolean 
       L.polyline(path, { color: '#18C5C8', weight: 4, opacity: 0.85 }).addTo(group);
       const head = path[path.length - 1];
       L.circleMarker(head, { radius: 9, color: '#fff', weight: 3, fillColor: '#0E8F92', fillOpacity: 1 })
-        .bindTooltip('Водитель')
+        .bindTooltip(t('Водитель'))
         .addTo(group);
       bounds.push(...path);
     }
@@ -98,14 +103,14 @@ export default function TrackMap({ order, live }: { order: Order; live: boolean 
       <div className="row between small" style={{ padding: '10px 2px 0' }}>
         <span className="muted">
           {points === null
-            ? 'Загружаем трек…'
+            ? t('Загружаем трек…')
             : latest
-              ? `Последняя точка: ${ago(latest.timestamp)}`
+              ? t('Последняя точка: {time}', { time: ago(latest.timestamp) })
               : live
-                ? 'Водитель ещё не передавал геолокацию'
-                : 'Трек поездки не сохранился'}
+                ? t('Водитель ещё не передавал геолокацию')
+                : t('Трек поездки не сохранился')}
         </span>
-        {live && latest && <span className="badge success">онлайн</span>}
+        {live && latest && <span className="badge success">{t('онлайн')}</span>}
       </div>
     </div>
   );

@@ -3,11 +3,12 @@ import { Vehicles as VehiclesApi, type VehicleInput } from '../../api/endpoints'
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import { BODY_TYPES, weight } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
+import { t } from '../../i18n';
 
 const STATUS: Record<string, { label: string; tone: string }> = {
-  pending: { label: 'На проверке', tone: 'warning' },
-  approved: { label: 'Проверена', tone: 'success' },
-  rejected: { label: 'Отклонена', tone: 'danger' },
+  pending: { label: t('На проверке'), tone: 'warning' },
+  approved: { label: t('Проверена'), tone: 'success' },
+  rejected: { label: t('Отклонена'), tone: 'danger' },
 };
 
 const EMPTY: VehicleInput = {
@@ -41,7 +42,7 @@ export default function Vehicles() {
     try {
       await VehiclesApi.create({ ...form, number: form.number.trim().toUpperCase() });
       haptic('success');
-      toast('Машина добавлена и отправлена на проверку');
+      toast(t('Машина добавлена и отправлена на проверку'));
       setForm(EMPTY);
       setAdding(false);
       list.reload();
@@ -54,23 +55,23 @@ export default function Vehicles() {
   };
 
   const remove = async (id: number) => {
-    if (!(await confirmDialog('Удалить машину?'))) return;
+    if (!(await confirmDialog(t('Удалить машину?')))) return;
     try {
       await VehiclesApi.remove(id);
       list.reload();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Не удалось удалить');
+      toast(e instanceof Error ? e.message : t('Не удалось удалить'));
     }
   };
 
   return (
     <div className="page">
-      <BackHeader title="Мои машины" />
+      <BackHeader title={t('Мои машины')} />
       <ErrorBox error={list.error} />
       {list.loading ? (
         <Spinner />
       ) : (list.data ?? []).length === 0 && !adding ? (
-        <Empty>Машин пока нет. Добавьте машину, чтобы видеть подходящие грузы.</Empty>
+        <Empty>{t('Машин пока нет. Добавьте машину, чтобы видеть подходящие грузы.')}</Empty>
       ) : (
         list.data!.map((v) => {
           const st = STATUS[v.verification_status] ?? { label: v.verification_status, tone: 'muted' };
@@ -89,15 +90,15 @@ export default function Vehicles() {
                   {v.number} · {BODY_TYPES[v.body_type ?? ''] ?? v.body_type ?? '—'}
                 </div>
                 <div className="muted small">
-                  {weight(v.load_capacity)} · {Number(v.cargo_volume)} м³
+                  {weight(v.load_capacity)} · {t('{n} м³', { n: Number(v.cargo_volume) })}
                   {v.has_adr ? ' · ADR' : ''}
-                  {v.is_reefer ? ' · реф' : ''}
+                  {v.is_reefer ? ` · ${t('реф')}` : ''}
                 </div>
                 <span className={`badge ${st.tone}`} style={{ marginTop: 6 }}>
                   {st.label}
                 </span>
               </div>
-              <button className="btn ghost" aria-label="Удалить" onClick={() => remove(v.id)}>
+              <button className="btn ghost" aria-label={t('Удалить')} onClick={() => remove(v.id)}>
                 ✕
               </button>
             </div>
@@ -109,21 +110,21 @@ export default function Vehicles() {
         <div className="card" style={{ marginTop: 10 }}>
           <div className="two">
             <label className="field">
-              <span>Марка</span>
+              <span>{t('Марка')}</span>
               <input className="input" value={form.make} onChange={(e) => set('make', e.target.value)} placeholder="MAN" />
             </label>
             <label className="field">
-              <span>Модель</span>
+              <span>{t('Модель')}</span>
               <input className="input" value={form.model} onChange={(e) => set('model', e.target.value)} placeholder="TGX" />
             </label>
           </div>
           <label className="field">
-            <span>Госномер</span>
+            <span>{t('Госномер')}</span>
             <input className="input" value={form.number} onChange={(e) => set('number', e.target.value)} placeholder="01A123BC" />
           </label>
           <div className="two">
             <label className="field">
-              <span>Грузоподъёмность, кг</span>
+              <span>{t('Грузоподъёмность, кг')}</span>
               <input
                 className="input"
                 inputMode="decimal"
@@ -132,7 +133,7 @@ export default function Vehicles() {
               />
             </label>
             <label className="field">
-              <span>Объём кузова, м³</span>
+              <span>{t('Объём кузова, м³')}</span>
               <input
                 className="input"
                 inputMode="decimal"
@@ -142,7 +143,7 @@ export default function Vehicles() {
             </label>
           </div>
           <label className="field">
-            <span>Тип кузова</span>
+            <span>{t('Тип кузова')}</span>
             <select className="input" value={form.body_type} onChange={(e) => set('body_type', e.target.value)}>
               {Object.entries(BODY_TYPES).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -153,15 +154,15 @@ export default function Vehicles() {
           </label>
           <label className="check">
             <input type="checkbox" checked={form.has_adr} onChange={(e) => set('has_adr', e.target.checked)} />
-            Допуск ADR (опасные грузы)
+            {t('Допуск ADR (опасные грузы)')}
           </label>
           <label className="check">
             <input type="checkbox" checked={form.is_reefer} onChange={(e) => set('is_reefer', e.target.checked)} />
-            Рефрижератор
+            {t('Рефрижератор')}
           </label>
           <label className="check">
             <input type="checkbox" checked={form.is_heavy_haul} onChange={(e) => set('is_heavy_haul', e.target.checked)} />
-            Тяжеловоз
+            {t('Тяжеловоз')}
           </label>
           <input
             ref={photoRef}
@@ -171,21 +172,21 @@ export default function Vehicles() {
             onChange={(e) => set('photo', e.target.files?.[0] ?? null)}
           />
           <button className="btn secondary block" style={{ marginTop: 8 }} onClick={() => photoRef.current?.click()}>
-            {form.photo ? `Фото: ${form.photo.name}` : 'Добавить фото машины'}
+            {form.photo ? t('Фото: {name}', { name: form.photo.name }) : t('Добавить фото машины')}
           </button>
           <ErrorBox error={error} />
           <div className="btn-row">
             <button className="btn ghost" onClick={() => setAdding(false)}>
-              Отмена
+              {t('Отмена')}
             </button>
             <button className="btn" disabled={busy || !valid} onClick={save}>
-              {busy ? 'Сохранение…' : 'Сохранить'}
+              {busy ? t('Сохранение…') : t('Сохранить')}
             </button>
           </div>
         </div>
       ) : (
         <button className="btn block" style={{ marginTop: 14 }} onClick={() => setAdding(true)}>
-          Добавить машину
+          {t('Добавить машину')}
         </button>
       )}
     </div>

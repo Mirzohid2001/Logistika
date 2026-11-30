@@ -7,6 +7,7 @@ import CitySelect from '../../components/CitySelect';
 import { Empty, ErrorBox, Spinner } from '../../components/ui';
 import { CARGO_CATEGORIES } from '../../format';
 import { useAuth } from '../../auth';
+import { t } from '../../i18n';
 
 type Sort = 'new' | 'expensive' | 'cheap';
 
@@ -50,26 +51,28 @@ export default function FindCargo() {
   }, [from, to, category, sort]);
 
   const needsVerification = user?.account?.driver_verification_required;
+  const [verifyBefore, verifyAfter] = t('Ставки доступны после проверки документов и автомобиля. Статус — в {link}.').split('{link}');
 
   return (
     <div className="page">
-      <h1 className="page-title">Поиск грузов</h1>
+      <h1 className="page-title">{t('Поиск грузов')}</h1>
       {needsVerification && (
         <div className="notice">
-          Ставки доступны после проверки документов и автомобиля. Статус — в{' '}
-          <Link to="/profile">профиле</Link>.
+          {verifyBefore}
+          <Link to="/profile">{t('профиле')}</Link>
+          {verifyAfter}
         </div>
       )}
       <div className="two" style={{ marginBottom: 10 }}>
-        <CitySelect value={from} onChange={setFrom} placeholder="Откуда: все" allowEmpty />
-        <CitySelect value={to} onChange={setTo} placeholder="Куда: все" allowEmpty />
+        <CitySelect value={from} onChange={setFrom} placeholder={t('Откуда: все')} allowEmpty />
+        <CitySelect value={to} onChange={setTo} placeholder={t('Куда: все')} allowEmpty />
       </div>
       <div className="chips">
         {(
           [
-            ['new', 'Новые'],
-            ['expensive', 'Дороже'],
-            ['cheap', 'Дешевле'],
+            ['new', t('Новые')],
+            ['expensive', t('Дороже')],
+            ['cheap', t('Дешевле')],
           ] as [Sort, string][]
         ).map(([k, label]) => (
           <button key={k} className={`chip ${sort === k ? 'active' : ''}`} onClick={() => setSort(k)}>
@@ -80,9 +83,9 @@ export default function FindCargo() {
           className="chip"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          aria-label="Категория"
+          aria-label={t('Категория')}
         >
-          <option value="">Все категории</option>
+          <option value="">{t('Все категории')}</option>
           {Object.entries(CARGO_CATEGORIES).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -97,11 +100,11 @@ export default function FindCargo() {
       {loading ? (
         <Spinner />
       ) : items.length === 0 ? (
-        <Empty>Подходящих грузов нет. Попробуйте изменить фильтры.</Empty>
+        <Empty>{t('Подходящих грузов нет. Попробуйте изменить фильтры.')}</Empty>
       ) : (
         hasMore && (
           <button className="btn secondary block" style={{ marginTop: 12 }} onClick={() => load(page + 1)}>
-            Показать ещё
+            {t('Показать ещё')}
           </button>
         )
       )}

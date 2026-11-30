@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bids } from '../../api/endpoints';
 import { Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
 import { bidState, date, money } from '../../format';
+import { t } from '../../i18n';
 
 export default function MyBids() {
   const { data, error, loading } = useAsync(() => Bids.mine());
@@ -13,27 +14,27 @@ export default function MyBids() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Мои ставки</h1>
+      <h1 className="page-title">{t('Мои ставки')}</h1>
       <div className="chips">
         <button className={`chip ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>
-          Активные
+          {t('Активные')}
         </button>
         <button className={`chip ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
-          История
+          {t('История')}
         </button>
       </div>
       <ErrorBox error={error} />
       {loading ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <Empty>{tab === 'active' ? 'Нет активных ставок.' : 'История пуста.'}</Empty>
+        <Empty>{tab === 'active' ? t('Нет активных ставок.') : t('История пуста.')}</Empty>
       ) : (
         list.map((bid) => {
           const s = bidState(bid);
           return (
             <Link key={bid.id} to={`/ads/${bid.advertisement}`} className="card link">
               <div className="row between">
-                <b>Груз №{bid.advertisement}</b>
+                <b>{t('Груз №{id}', { id: bid.advertisement })}</b>
                 <span className="price">{money(bid.current_amount, bid.currency)}</span>
               </div>
               <div className="row between" style={{ marginTop: 8 }}>

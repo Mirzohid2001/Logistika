@@ -6,6 +6,8 @@ import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components
 import { bidState, fullName, money } from '../../format';
 import { haptic } from '../../telegram';
 import { useAuth } from '../../auth';
+import { t } from '../../i18n';
+import { FavoriteButton } from '../../modules/driverExtras';
 
 export default function DriverAdDetail() {
   const { id } = useParams();
@@ -42,7 +44,7 @@ export default function DriverAdDetail() {
   if (!ad.data)
     return (
       <div className="page">
-        <BackHeader title="Груз" />
+        <BackHeader title={t('Груз')} />
         <ErrorBox error={ad.error} />
       </div>
     );
@@ -52,22 +54,25 @@ export default function DriverAdDetail() {
 
   return (
     <div className="page">
-      <BackHeader title={`Груз №${ad.data.id}`} />
+      <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6 }}>
+        <FavoriteButton adId={ad.data.id} />
+      </div>
       <AdInfo ad={ad.data} />
 
       {ad.data.client_user && (
         <div className="card">
-          <div className="muted small">Заказчик</div>
+          <div className="muted small">{t('Заказчик')}</div>
           <b>{fullName(ad.data.client_user)}</b>
           <div className="muted small">
             {ad.data.client_user.average_rating
               ? `★ ${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`
-              : 'Нет оценок'}
+              : t('Нет оценок')}
           </div>
         </div>
       )}
 
-      <div className="section-title">Ваше предложение</div>
+      <div className="section-title">{t('Ваше предложение')}</div>
       <ErrorBox error={error} />
 
       {myBid && state?.active ? (
@@ -78,34 +83,34 @@ export default function DriverAdDetail() {
           </div>
           <div className="btn-row">
             {myBid.can_agree_to_counter_by_driver && (
-              <button className="btn" disabled={busy} onClick={() => act(() => Bids.agree(myBid.id), 'Вы согласились с ценой')}>
-                Согласиться
+              <button className="btn" disabled={busy} onClick={() => act(() => Bids.agree(myBid.id), t('Вы согласились с ценой'))}>
+                {t('Согласиться')}
               </button>
             )}
             <button
               className="btn danger"
               disabled={busy}
-              onClick={() => act(() => Bids.reject(myBid.id), 'Ставка отозвана')}
+              onClick={() => act(() => Bids.reject(myBid.id), t('Ставка отозвана'))}
             >
-              Отозвать
+              {t('Отозвать')}
             </button>
           </div>
         </div>
       ) : ad.data.is_closed ? (
-        <div className="card muted">Груз уже закрыт.</div>
+        <div className="card muted">{t('Груз уже закрыт.')}</div>
       ) : blocked ? (
         <div className="notice">
-          Ставки доступны после проверки документов. <Link to="/profile">Подробнее</Link>
+          {t('Ставки доступны после проверки документов.')} <Link to="/profile">{t('Подробнее')}</Link>
         </div>
       ) : (
         <div className="card">
           {myBid && state && (
             <p className="small" style={{ marginTop: 0 }}>
-              Прошлая ставка: <span className={`badge ${state.tone}`}>{state.label}</span>
+              {t('Прошлая ставка:')} <span className={`badge ${state.tone}`}>{state.label}</span>
             </p>
           )}
           <label className="field">
-            <span>Ваша цена, {ad.data.currency}</span>
+            <span>{t('Ваша цена, {currency}', { currency: ad.data.currency })}</span>
             <input
               className="input"
               inputMode="decimal"
@@ -119,17 +124,17 @@ export default function DriverAdDetail() {
               <button
                 className="btn secondary"
                 disabled={busy}
-                onClick={() => act(() => Bids.place(ad.data!.id, String(price)), 'Ставка отправлена')}
+                onClick={() => act(() => Bids.place(ad.data!.id, String(price)), t('Ставка отправлена'))}
               >
-                За {money(price, ad.data.currency)}
+                {t('За {amount}', { amount: money(price, ad.data.currency) })}
               </button>
             )}
             <button
               className="btn"
               disabled={busy || !(Number(amount) > 0)}
-              onClick={() => act(() => Bids.place(ad.data!.id, amount), 'Ставка отправлена')}
+              onClick={() => act(() => Bids.place(ad.data!.id, amount), t('Ставка отправлена'))}
             >
-              Предложить
+              {t('Предложить')}
             </button>
           </div>
         </div>

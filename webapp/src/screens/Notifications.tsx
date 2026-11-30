@@ -4,6 +4,7 @@ import type { AppNotification } from '../api/types';
 import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
 import { date } from '../format';
 import { useUnread } from '../unread';
+import { t } from '../i18n';
 
 function target(n: AppNotification): string | null {
   if (n.chat_id) return `/chats/${n.chat_id}`;
@@ -45,17 +46,17 @@ export default function Notifications() {
 
   return (
     <div className="page">
-      <BackHeader title="Уведомления" />
+      <BackHeader title={t('Уведомления')} />
       {unread > 0 && (
         <button className="btn ghost" style={{ marginBottom: 6 }} onClick={readAll}>
-          Прочитать все ({unread})
+          {t('Прочитать все ({n})', { n: unread })}
         </button>
       )}
       <ErrorBox error={error} />
       {loading ? (
         <Spinner />
       ) : items.length === 0 ? (
-        <Empty>Уведомлений пока нет.</Empty>
+        <Empty>{t('Уведомлений пока нет.')}</Empty>
       ) : (
         items.map((n) => (
           <button key={n.id} className={`card link notif ${n.is_read ? '' : 'unread'}`} onClick={() => open(n)}>

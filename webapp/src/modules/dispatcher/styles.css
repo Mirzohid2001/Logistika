@@ -1,0 +1,43 @@
+/* Dispatcher module — builds on src/styles.css tokens. */
+.dsp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dsp-grid.three { grid-template-columns: repeat(3, 1fr); }
+.dsp-grid .card + .card { margin-top: 0; }
+.dsp-stat { padding: 12px; min-width: 0; }
+.dsp-stat-value { font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dsp-stat-value.warning { color: var(--warning); }
+.dsp-stat-value.danger { color: var(--danger); }
+.dsp-stat-value.success { color: var(--success); }
+.dsp-stat-label { font-size: 12px; color: var(--hint); margin-top: 2px; }
+.dsp-grid.three .dsp-stat-value { font-size: 20px; }
+.dsp-big { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+/* driver picker */
+button.card.dsp-pick { width: 100%; text-align: left; border: 2px solid transparent; font: inherit; color: inherit; }
+button.card.dsp-pick:disabled { opacity: .6; cursor: default; }
+button.card.dsp-pick.selected { border-color: var(--accent); }
+.dsp-radio {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  border: 2px solid color-mix(in srgb, var(--hint) 50%, transparent);
+}
+.dsp-pick.selected .dsp-radio { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+
+/* CSS bars */
+.dsp-bars { display: grid; gap: 8px; }
+.dsp-bar-row { display: grid; grid-template-columns: minmax(0, 40%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.dsp-bar-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--hint) 14%, transparent); overflow: hidden; }
+.dsp-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); min-width: 2px; }
+.dsp-bar-fill.success { background: var(--success); }
+.dsp-bar-fill.warning { background: var(--warning); }
+.dsp-bar-fill.danger { background: var(--danger); }
+.dsp-bar-fill.muted { background: var(--hint); }
+.dsp-bar-value { min-width: 24px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.dsp-cols { display: flex; align-items: flex-end; gap: 2px; height: 90px; }
+.dsp-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+.dsp-col-fill { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--accent); }
+
+.dsp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dsp-table th { text-align: right; font-weight: 600; font-size: 12px; color: var(--hint); padding: 0 0 6px; }
+.dsp-table td { text-align: right; padding: 6px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.dsp-table th:first-child, .dsp-table td:first-child { text-align: left; }
+.dsp-table td + td, .dsp-table th + th { padding-left: 10px; }

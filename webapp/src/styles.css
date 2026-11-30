@@ -252,3 +252,6 @@ button.card.notif {
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .card.link.row { display: flex; }
 .messages, .composer { width: 100%; max-width: 640px; margin: 0 auto; }
+.point-picker { margin: -4px 0 14px; }
+.small-map { height: 200px; }
+.warn-text { color: var(--warning); }

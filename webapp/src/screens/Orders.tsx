@@ -5,6 +5,7 @@ import { RouteLine } from '../components/AdCard';
 import { Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 
 export default function Orders() {
   const { user } = useAuth();
@@ -14,20 +15,20 @@ export default function Orders() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Заказы</h1>
+      <h1 className="page-title">{t('Заказы')}</h1>
       <div className="chips">
         <button className={`chip ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>
-          Текущие
+          {t('Текущие')}
         </button>
         <button className={`chip ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
-          История
+          {t('История')}
         </button>
       </div>
       <ErrorBox error={error} />
       {loading ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <Empty>{tab === 'active' ? 'Текущих заказов нет.' : 'История пуста.'}</Empty>
+        <Empty>{tab === 'active' ? t('Текущих заказов нет.') : t('История пуста.')}</Empty>
       ) : (
         list.map((order) => {
           const st = ORDER_STATUS[order.status.code] ?? { label: order.status.name, tone: '' };
@@ -38,7 +39,9 @@ export default function Orders() {
                 <div className="grow">
                   <RouteLine ad={order.advertisement} />
                   <div className="muted small ellipsis">
-                    №{order.id} · {user?.is_driver ? 'Клиент' : 'Водитель'}: {fullName(other)}
+                    {user?.is_driver
+                      ? t('№{id} · Клиент: {name}', { id: order.id, name: fullName(other) })
+                      : t('№{id} · Водитель: {name}', { id: order.id, name: fullName(other) })}
                   </div>
                 </div>
                 <div className="price">{money(order.total_amount, order.advertisement.currency)}</div>

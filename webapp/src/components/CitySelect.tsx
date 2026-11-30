@@ -1,14 +1,15 @@
 import { Locations } from '../api/endpoints';
 import { useAsync } from './ui';
+import { t } from '../i18n';
 
 /** City dropdown backed by /locations/cities/ (the list is small, so load it once). */
 let cache: Promise<Awaited<ReturnType<typeof Locations.cities>>> | null = null;
-const loadCities = () => (cache ??= Locations.cities().catch((e) => ((cache = null), Promise.reject(e))));
+export const loadCities = () => (cache ??= Locations.cities().catch((e) => ((cache = null), Promise.reject(e))));
 
 export default function CitySelect({
   value,
   onChange,
-  placeholder = 'Выберите город',
+  placeholder = t('Выберите город'),
   allowEmpty = false,
 }: {
   value: number | '';

@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Ads, type CreateAdInput } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import CitySelect from '../../components/CitySelect';
+import PointPicker, { type Point } from '../../components/PointPicker';
 import { BackHeader, ErrorBox, toast } from '../../components/ui';
 import { BODY_TYPES, CARGO_CATEGORIES } from '../../format';
 import { haptic } from '../../telegram';
+import { t } from '../../i18n';
 
 const initial = {
   title: '',
@@ -28,6 +30,8 @@ const initial = {
 export default function CreateAd() {
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
+  const [pickup, setPickup] = useState<Point | null>(null);
+  const [delivery, setDelivery] = useState<Point | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -41,11 +45,13 @@ export default function CreateAd() {
     form.departure_city &&
     form.destination_city &&
     form.departure_address.trim() &&
-    form.destination_address.trim();
+    form.destination_address.trim() &&
+    pickup &&
+    delivery;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return;
+    if (!valid || !pickup || !delivery) return;
     setBusy(true);
     setError(null);
     try {
@@ -67,10 +73,15 @@ export default function CreateAd() {
           : undefined,
         receiver_name: form.receiver_name.trim() || undefined,
         receiver_phone: form.receiver_phone.trim() || undefined,
+        // Exact points: the driver's arrival is detected by a geofence around each stop.
+        route_stops: [
+          { sequence: 1, stop_type: 'pickup', label: 'Pickup', address: form.departure_address.trim(), ...pickup },
+          { sequence: 2, stop_type: 'delivery', label: 'Delivery', address: form.destination_address.trim(), ...delivery },
+        ],
       };
       const ad = await Ads.create(body);
       haptic('success');
-      toast('Груз опубликован');
+      toast(t('Груз опубликован'));
       navigate(`/ads/${ad.id}`, { replace: true });
     } catch (err) {
       haptic('error');
@@ -81,56 +92,59 @@ export default function CreateAd() {
   };
 
   const balanceIssue = error instanceof ApiError && error.code === 'insufficient_balance';
+  const [balanceBefore, balanceAfter] = t('Недостаточно средств. Проверьте балансы в {link}.').split('{link}');
 
   return (
     <form className="page" onSubmit={submit}>
-      <BackHeader title="Новый груз" />
+      <BackHeader title={t('Новый груз')} />
 
-      <div className="section-title">Маршрут</div>
+      <div className="section-title">{t('Маршрут')}</div>
       <div className="card">
         <label className="field">
-          <span>Откуда</span>
+          <span>{t('Откуда')}</span>
           <CitySelect value={form.departure_city} onChange={(v) => set('departure_city', v)} />
         </label>
         <label className="field">
-          <span>Адрес погрузки</span>
+          <span>{t('Адрес погрузки')}</span>
           <input
             className="input"
             value={form.departure_address}
             onChange={(e) => set('departure_address', e.target.value)}
-            placeholder="Улица, дом, ориентир"
+            placeholder={t('Улица, дом, ориентир')}
           />
         </label>
+        <PointPicker cityId={form.departure_city} value={pickup} onChange={setPickup} color="#2E7D32" />
         <label className="field">
-          <span>Куда</span>
+          <span>{t('Куда')}</span>
           <CitySelect value={form.destination_city} onChange={(v) => set('destination_city', v)} />
         </label>
-        <label className="field" style={{ marginBottom: 0 }}>
-          <span>Адрес выгрузки</span>
+        <label className="field">
+          <span>{t('Адрес выгрузки')}</span>
           <input
             className="input"
             value={form.destination_address}
             onChange={(e) => set('destination_address', e.target.value)}
-            placeholder="Улица, дом, ориентир"
+            placeholder={t('Улица, дом, ориентир')}
           />
         </label>
+        <PointPicker cityId={form.destination_city} value={delivery} onChange={setDelivery} color="#C62828" />
       </div>
 
-      <div className="section-title">Груз</div>
+      <div className="section-title">{t('Груз')}</div>
       <div className="card">
         <label className="field">
-          <span>Что везём</span>
+          <span>{t('Что везём')}</span>
           <input
             className="input"
             value={form.title}
             maxLength={200}
             onChange={(e) => set('title', e.target.value)}
-            placeholder="Например: 20 паллет кирпича"
+            placeholder={t('Например: 20 паллет кирпича')}
           />
         </label>
         <div className="two">
           <label className="field">
-            <span>Вес, кг</span>
+            <span>{t('Вес, кг')}</span>
             <input
               className="input"
               inputMode="decimal"
@@ -139,7 +153,7 @@ export default function CreateAd() {
             />
           </label>
           <label className="field">
-            <span>Объём, м³</span>
+            <span>{t('Объём, м³')}</span>
             <input
               className="input"
               inputMode="decimal"
@@ -150,7 +164,7 @@ export default function CreateAd() {
         </div>
         <div className="two">
           <label className="field">
-            <span>Категория</span>
+            <span>{t('Категория')}</span>
             <select
               className="input"
               value={form.cargo_category}
@@ -164,13 +178,13 @@ export default function CreateAd() {
             </select>
           </label>
           <label className="field">
-            <span>Кузов</span>
+            <span>{t('Кузов')}</span>
             <select
               className="input"
               value={form.required_body_type}
               onChange={(e) => set('required_body_type', e.target.value)}
             >
-              <option value="">Любой</option>
+              <option value="">{t('Любой')}</option>
               {Object.entries(BODY_TYPES).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -180,7 +194,7 @@ export default function CreateAd() {
           </label>
         </div>
         <label className="field">
-          <span>Дата погрузки</span>
+          <span>{t('Дата погрузки')}</span>
           <input
             className="input"
             type="datetime-local"
@@ -189,7 +203,7 @@ export default function CreateAd() {
           />
         </label>
         <label className="field" style={{ marginBottom: 0 }}>
-          <span>Комментарий</span>
+          <span>{t('Комментарий')}</span>
           <textarea
             className="input"
             value={form.description}
@@ -198,11 +212,11 @@ export default function CreateAd() {
         </label>
       </div>
 
-      <div className="section-title">Цена</div>
+      <div className="section-title">{t('Цена')}</div>
       <div className="card">
         <div className="two">
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Ваша цена</span>
+            <span>{t('Ваша цена')}</span>
             <input
               className="input"
               inputMode="decimal"
@@ -211,7 +225,7 @@ export default function CreateAd() {
             />
           </label>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Валюта</span>
+            <span>{t('Валюта')}</span>
             <select
               className="input"
               value={form.currency}
@@ -223,15 +237,15 @@ export default function CreateAd() {
           </label>
         </div>
         <p className="muted small" style={{ margin: '8px 4px 0' }}>
-          Сумма резервируется на вашем балансе заказов до выбора водителя.
+          {t('Сумма резервируется на вашем балансе заказов до выбора водителя.')}
         </p>
       </div>
 
-      <div className="section-title">Получатель (необязательно)</div>
+      <div className="section-title">{t('Получатель (необязательно)')}</div>
       <div className="card">
         <div className="two">
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Имя</span>
+            <span>{t('Имя')}</span>
             <input
               className="input"
               value={form.receiver_name}
@@ -239,7 +253,7 @@ export default function CreateAd() {
             />
           </label>
           <label className="field" style={{ marginBottom: 0 }}>
-            <span>Телефон</span>
+            <span>{t('Телефон')}</span>
             <input
               className="input"
               type="tel"
@@ -254,11 +268,13 @@ export default function CreateAd() {
         <ErrorBox error={error} />
         {balanceIssue && (
           <div className="notice">
-            Недостаточно средств. Проверьте балансы в <Link to="/profile">профиле</Link>.
+            {balanceBefore}
+            <Link to="/profile">{t('профиле')}</Link>
+            {balanceAfter}
           </div>
         )}
         <button className="btn block" disabled={!valid || busy}>
-          {busy ? 'Публикуем…' : 'Опубликовать груз'}
+          {busy ? t('Публикуем…') : t('Опубликовать груз')}
         </button>
       </div>
     </form>

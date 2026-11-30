@@ -1,0 +1,296 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import TrackMap from '../../components/TrackMap';
+import { BODY_TYPES, CARGO_CATEGORIES, date, fullName, money, route, weight } from '../../format';
+import { confirmDialog, haptic } from '../../telegram';
+import { t, tMap } from '../../i18n';
+import { CLOSED, DRIVER_LOCKED, Dispatcher, type StaffUser } from './api';
+import { StatusBadge, rating } from './common';
+
+const ASSIGNMENT_STATUS = tMap({
+  assigned: 'Назначен',
+  reassigned: 'Переназначен',
+  cancelled: 'Отменено',
+  completed: 'Выполнено',
+});
+const STOP_STATUS = tMap({ pending: 'Ожидает', arrived: 'На месте', completed: 'Пройдена', skipped: 'Пропущена' });
+const MAP_STATUSES = new Set(['approved_by_client', 'in_progress', 'in_transit', 'completed']);
+const LIVE_STATUSES = new Set(['approved_by_client', 'in_progress', 'in_transit']);
+
+function Party({ title, user, to }: { title: string; user: StaffUser | null; to: string }) {
+  if (!user) {
+    return (
+      <div className="card">
+        <div className="muted small">{title}</div>
+        <b className="warn-text">{t('не назначен')}</b>
+      </div>
+    );
+  }
+  return (
+    <div className="card">
+      <div className="muted small">{title}</div>
+      <div className="row between" style={{ marginTop: 2 }}>
+        <Link to={to} className="grow" style={{ color: 'inherit' }}>
+          <b>{fullName(user)}</b>
+          <div className="muted small">
+            {rating(user)}
+            {user.is_verified ? ` · ${t('проверен')}` : ''}
+          </div>
+        </Link>
+        {user.phone && (
+          <a className="btn secondary" href={`tel:${user.phone}`} style={{ minHeight: 38, padding: '8px 12px' }}>
+            {t('Позвонить')}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function OrderDetail() {
+  const { id = '' } = useParams();
+  const { data: order, error, loading, reload } = useAsync(() => Dispatcher.order(id), [id]);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<unknown>(null);
+
+  if (loading && !order) return <Spinner />;
+  if (!order)
+    return (
+      <div className="page">
+        <BackHeader title={t('Заказ')} />
+        <ErrorBox error={error} />
+      </div>
+    );
+
+  const code = order.status.code;
+  const ad = order.advertisement;
+  const r = route(ad);
+  const locked = DRIVER_LOCKED.has(code);
+  const closed = CLOSED.has(code);
+
+  const addNote = async () => {
+    if (!note.trim()) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await Dispatcher.addNote(order.id, note.trim());
+      setNote('');
+      haptic('success');
+      toast(t('Заметка добавлена'));
+      await reload();
+    } catch (e) {
+      haptic('error');
+      setActionError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancel = async () => {
+    if (!(await confirmDialog(t('Отменить заказ №{id}? Это действие нельзя отменить.', { id: order.id })))) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await Dispatcher.cancel(order.id);
+      haptic('success');
+      toast(t('Заказ отменён'));
+      await reload();
+    } catch (e) {
+      haptic('error');
+      setActionError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stops = [...(order.route_stops ?? [])].sort((a, b) => a.sequence - b.sequence);
+
+  return (
+    <div className="page">
+      <BackHeader title={t('Заказ №{id}', { id: order.id })} />
+
+      <div className="card">
+        <div className="row between">
+          <StatusBadge code={code} name={order.status.name} />
+          <span className="muted small">{date(order.created_at, true)}</span>
+        </div>
+        <div className="route" style={{ marginTop: 10 }}>
+          {r.from}
+          <span className="arrow">→</span>
+          {r.to}
+        </div>
+        <div style={{ marginTop: 4 }}>{ad.title}</div>
+        <div className="meta">
+          <span>{weight(ad.weight)}</span>
+          {ad.volume_m3 && <span>{t('{v} м³', { v: Number(ad.volume_m3) })}</span>}
+          <span>{CARGO_CATEGORIES[ad.cargo_category] ?? ad.cargo_category}</span>
+          {ad.required_body_type && <span>{BODY_TYPES[ad.required_body_type] ?? ad.required_body_type}</span>}
+        </div>
+        <div className="row between" style={{ marginTop: 10 }}>
+          <span className="muted small">{t('Сумма')}</span>
+          <span className="price">{money(order.total_amount ?? ad.proposed_cost, ad.currency)}</span>
+        </div>
+      </div>
+
+      <div className="section-title">{t('Действия диспетчера')}</div>
+      <ErrorBox error={actionError} />
+      <div className="card">
+        {locked ? (
+          <div className="muted small">
+            {closed || code === 'rejected' || code === 'stopped'
+              ? t('Заказ закрыт — смена водителя недоступна.')
+              : t('Рейс уже начался — сменить водителя нельзя.')}
+          </div>
+        ) : (
+          <Link to={`/orders/${order.id}/assign`} className="btn block">
+            {order.driver ? t('Сменить водителя') : t('Назначить водителя')}
+          </Link>
+        )}
+        {!closed && (
+          <button className="btn danger block" style={{ marginTop: 8 }} disabled={busy} onClick={cancel}>
+            {t('Отменить заказ')}
+          </button>
+        )}
+      </div>
+
+      <div className="section-title">{t('Участники')}</div>
+      <Party title={t('Клиент')} user={order.client} to={`/clients/${order.client?.id}`} />
+      <Party title={t('Водитель')} user={order.driver} to={`/drivers/${order.driver?.id}`} />
+
+      {MAP_STATUSES.has(code) && order.driver && (
+        <>
+          <div className="section-title">{t('Трек')}</div>
+          <TrackMap order={order as never} live={LIVE_STATUSES.has(code)} />
+        </>
+      )}
+
+      <div className="section-title">{t('Маршрут')}</div>
+      <div className="card">
+        {stops.length ? (
+          <ul className="timeline">
+            {stops.map((s) => (
+              <li key={s.id ?? s.sequence}>
+                <b>{s.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}</b>
+                {s.status && <span className="muted small"> · {STOP_STATUS[s.status] ?? s.status}</span>}
+                <div className="muted small">{s.address}</div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <dl className="kv">
+            <dt>{t('Откуда')}</dt>
+            <dd>{[r.from, ad.departure_address].filter(Boolean).join(', ')}</dd>
+            <dt>{t('Куда')}</dt>
+            <dd>{[r.to, ad.destination_address].filter(Boolean).join(', ')}</dd>
+          </dl>
+        )}
+        <dl className="kv" style={{ marginTop: stops.length ? 4 : 10 }}>
+          {ad.pickup_window_start && (
+            <>
+              <dt>{t('Погрузка')}</dt>
+              <dd>{date(ad.pickup_window_start, true)}</dd>
+            </>
+          )}
+          {ad.delivery_deadline && (
+            <>
+              <dt>{t('Доставить до')}</dt>
+              <dd>{date(ad.delivery_deadline, true)}</dd>
+            </>
+          )}
+          {order.estimated_eta_minutes != null && LIVE_STATUSES.has(code) && (
+            <>
+              <dt>{t('ETA')}</dt>
+              <dd>{t('{n} мин', { n: order.estimated_eta_minutes })}</dd>
+            </>
+          )}
+          {order.started_at && (
+            <>
+              <dt>{t('Начат')}</dt>
+              <dd>{date(order.started_at, true)}</dd>
+            </>
+          )}
+          {order.completed_at && (
+            <>
+              <dt>{t('Завершён')}</dt>
+              <dd>{date(order.completed_at, true)}</dd>
+            </>
+          )}
+        </dl>
+      </div>
+
+      {(ad.contact_phone || ad.receiver_phone) && (
+        <>
+          <div className="section-title">{t('Контакты')}</div>
+          <div className="card">
+            <dl className="kv">
+              {ad.contact_phone && (
+                <>
+                  <dt>{t('Отправитель')}</dt>
+                  <dd>
+                    {ad.contact_name} <a href={`tel:${ad.contact_phone}`}>{ad.contact_phone}</a>
+                  </dd>
+                </>
+              )}
+              {ad.receiver_phone && (
+                <>
+                  <dt>{t('Получатель')}</dt>
+                  <dd>
+                    {ad.receiver_name} <a href={`tel:${ad.receiver_phone}`}>{ad.receiver_phone}</a>
+                  </dd>
+                </>
+              )}
+            </dl>
+          </div>
+        </>
+      )}
+
+      <div className="section-title">{t('История назначений')}</div>
+      <div className="card">
+        {order.assignments.length ? (
+          <ul className="timeline">
+            {order.assignments.map((a) => (
+              <li key={a.id}>
+                <b>{a.assigned_driver ? fullName(a.assigned_driver) : '—'}</b>{' '}
+                <span className="badge muted">{ASSIGNMENT_STATUS[a.status] ?? a.status}</span>
+                <div className="muted small">
+                  {t('Диспетчер')}: {fullName(a.dispatcher)} · {date(a.reassigned_at || a.assigned_at, true)}
+                </div>
+                {a.notes && <div className="small">{a.notes}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="muted small">{t('Диспетчеры ещё не назначали водителя')}</div>
+        )}
+      </div>
+
+      <div className="section-title">{t('Заметки')}</div>
+      <div className="card">
+        {order.notes.length > 0 && (
+          <ul className="timeline">
+            {order.notes.map((n) => (
+              <li key={n.id}>
+                <div>{n.note}</div>
+                <div className="muted small">
+                  {fullName(n.dispatcher)} · {date(n.created_at, true)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <textarea
+          className="input"
+          placeholder={t('Заметка для диспетчеров')}
+          value={note}
+          maxLength={2000}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <button className="btn secondary block" style={{ marginTop: 8 }} disabled={busy || !note.trim()} onClick={addNote}>
+          {t('Добавить заметку')}
+        </button>
+      </div>
+    </div>
+  );
+}

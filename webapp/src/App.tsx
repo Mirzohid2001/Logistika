@@ -20,6 +20,17 @@ import Complaint from './screens/Complaint';
 import Documents from './screens/driver/Documents';
 import Vehicles from './screens/driver/Vehicles';
 import { UnreadProvider, useUnread } from './unread';
+import * as driverExtras from './modules/driverExtras';
+import * as commonExtras from './modules/commonExtras';
+import DispatcherApp from './modules/dispatcher';
+import OperatorApp from './modules/operator';
+import type { ModuleRoute } from './modules/types';
+
+const moduleRoutes = (role: 'client' | 'driver') =>
+  [...driverExtras.routes, ...commonExtras.routes]
+    .filter((r: ModuleRoute) => !r.roles || r.roles.includes(role))
+    .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
+import { t } from './i18n';
 
 const icons = {
   box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
@@ -48,14 +59,19 @@ export default function App() {
   if (status === 'loading') return <Spinner />;
   if (status === 'anonymous' || !user) return <Login />;
 
+  // Staff roles get their own shells; operator = "updater" in the API.
+  if (user.is_dispatcher) return <DispatcherApp />;
+  if (user.is_updater || user.is_operator) return <OperatorApp />;
+
   if (!user.is_client && !user.is_driver) {
     return (
       <div className="page">
         <div className="hero">
           <h1 className="page-title">Logistika</h1>
           <p className="muted">
-            Mini App доступен клиентам и водителям. Для роли диспетчера и оператора используйте мобильное
-            приложение или панель управления.
+            {t(
+              'Mini App доступен клиентам и водителям. Для роли диспетчера и оператора используйте мобильное приложение или панель управления.',
+            )}
           </p>
         </div>
         <Profile />
@@ -65,7 +81,9 @@ export default function App() {
 
   return (
     <UnreadProvider>
-      <Shell isDriver={user.is_driver} />
+      <commonExtras.SubscriptionGate>
+        <Shell isDriver={user.is_driver} />
+      </commonExtras.SubscriptionGate>
     </UnreadProvider>
   );
 }
@@ -99,20 +117,21 @@ function Shell({ isDriver }: { isDriver: boolean }) {
         <Route path="/wallet" element={<Wallet />} />
         <Route path="/reviews" element={<Reviews />} />
         <Route path="/profile" element={<Profile />} />
+        {moduleRoutes(isDriver ? 'driver' : 'client')}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <nav className="tabbar">
         {isDriver ? (
           <>
-            <Tab to="/" icon="search" label="Грузы" />
-            <Tab to="/bids" icon="tag" label="Ставки" />
+            <Tab to="/" icon="search" label={t('Грузы')} />
+            <Tab to="/bids" icon="tag" label={t('Ставки')} />
           </>
         ) : (
-          <Tab to="/" icon="box" label="Мои грузы" />
+          <Tab to="/" icon="box" label={t('Мои грузы')} />
         )}
-        <Tab to="/orders" icon="truck" label="Заказы" />
-        <Tab to="/chats" icon="chat" label="Чаты" count={unread.chats} />
-        <Tab to="/profile" icon="user" label="Профиль" count={unread.notifications} />
+        <Tab to="/orders" icon="truck" label={t('Заказы')} />
+        <Tab to="/chats" icon="chat" label={t('Чаты')} count={unread.chats} />
+        <Tab to="/profile" icon="user" label={t('Профиль')} count={unread.notifications} />
       </nav>
       <ToastHost />
     </div>

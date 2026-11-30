@@ -1,0 +1,37 @@
+/* common extras: news, notification settings, company, subscription, voice */
+
+.ce-news { display: block; }
+.ce-news b { display: block; margin-bottom: 4px; }
+.ce-news-photo {
+  display: block; width: 100%; max-height: 220px; object-fit: cover;
+  border-radius: 10px; margin-bottom: 10px; background: var(--border);
+}
+.ce-news-title { font-size: 20px; line-height: 1.3; margin: 0 0 4px; }
+.ce-prose { white-space: pre-wrap; line-height: 1.5; margin: 12px 0; overflow-wrap: anywhere; }
+.ce-hint { margin: 0 4px 10px; }
+
+.ce-toggle { min-height: 44px; }
+.ce-toggle + .ce-toggle { border-top: 1px solid var(--border); }
+.ce-toggle input, .ce-type-row input { width: 22px; height: 22px; accent-color: var(--accent); }
+.ce-type-head { padding: 0 4px 6px; }
+.ce-type-row { padding: 8px 4px; min-height: 44px; border-top: 1px solid var(--border); }
+.ce-col { flex: none; width: 76px; text-align: center; overflow-wrap: anywhere; }
+
+.ce-price { margin: 10px 0 4px; align-items: baseline; }
+.ce-price .price { font-size: 22px; font-weight: 700; }
+.ce-buy { margin-top: 12px; }
+.ce-kv { margin: 10px 0 0; }
+.notice.ce-ok { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* chat voice recorder */
+.icon-btn.ce-rec { color: var(--danger, #e5484d); }
+.ce-recording {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  padding: 0 4px; font-variant-numeric: tabular-nums;
+}
+.ce-rec-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--danger, #e5484d); flex: none;
+  animation: ce-blink 1s ease-in-out infinite;
+}
+@keyframes ce-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .ce-rec-dot { animation: none; } }

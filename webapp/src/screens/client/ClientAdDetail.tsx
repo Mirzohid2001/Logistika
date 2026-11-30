@@ -6,6 +6,7 @@ import AdInfo from '../../components/AdInfo';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import { bidState, date, fullName, money } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
+import { t } from '../../i18n';
 
 export default function ClientAdDetail() {
   const { id } = useParams();
@@ -32,9 +33,9 @@ export default function ClientAdDetail() {
   };
 
   const accept = async (bid: Bid) => {
-    if (!(await confirmDialog(`Выбрать водителя за ${money(bid.current_amount, bid.currency)}?`))) return;
+    if (!(await confirmDialog(t('Выбрать водителя за {amount}?', { amount: money(bid.current_amount, bid.currency) })))) return;
     run(bid.id, () => Bids.accept(bid.id), (r) => {
-      toast('Заказ создан');
+      toast(t('Заказ создан'));
       navigate(`/orders/${(r as { order_id: number }).order_id}`, { replace: true });
     });
   };
@@ -49,15 +50,15 @@ export default function ClientAdDetail() {
     if (!(Number(counterValue) > 0)) return;
     run(bid.id, () => Bids.counter(bid.id, counterValue), () => {
       setCounterFor(null);
-      toast('Встречная цена отправлена');
+      toast(t('Встречная цена отправлена'));
     });
   };
 
   const remove = async () => {
-    if (!(await confirmDialog('Удалить груз? Резерв на балансе будет снят.'))) return;
+    if (!(await confirmDialog(t('Удалить груз? Резерв на балансе будет снят.')))) return;
     try {
       await Ads.remove(Number(id));
-      toast('Груз удалён');
+      toast(t('Груз удалён'));
       navigate('/', { replace: true });
     } catch (e) {
       setError(e);
@@ -68,7 +69,7 @@ export default function ClientAdDetail() {
   if (!ad.data)
     return (
       <div className="page">
-        <BackHeader title="Груз" />
+        <BackHeader title={t('Груз')} />
         <ErrorBox error={ad.error} />
       </div>
     );
@@ -79,15 +80,15 @@ export default function ClientAdDetail() {
 
   return (
     <div className="page">
-      <BackHeader title={`Груз №${ad.data.id}`} />
+      <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
       <AdInfo ad={ad.data} />
 
-      <div className="section-title">Предложения водителей {active.length > 0 && `· ${active.length}`}</div>
+      <div className="section-title">{t('Предложения водителей')} {active.length > 0 && `· ${active.length}`}</div>
       <ErrorBox error={error ?? bids.error} />
       {bids.loading ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <Empty>{ad.data.is_closed ? 'Груз закрыт.' : 'Водители ещё не предложили цену.'}</Empty>
+        <Empty>{ad.data.is_closed ? t('Груз закрыт.') : t('Водители ещё не предложили цену.')}</Empty>
       ) : (
         [...active, ...other].map((bid) => {
           const state = bidState(bid);
@@ -100,8 +101,8 @@ export default function ClientAdDetail() {
                   <div className="muted small">
                     {bid.driver_user?.average_rating
                       ? `★ ${Number(bid.driver_user.average_rating).toFixed(1)} (${bid.driver_user.total_ratings})`
-                      : 'Нет оценок'}
-                    {bid.driver_user?.is_verified && ' · проверен'}
+                      : t('Нет оценок')}
+                    {bid.driver_user?.is_verified && ` · ${t('проверен')}`}
                   </div>
                 </div>
                 <div className="price">{money(bid.current_amount, bid.currency)}</div>
@@ -117,11 +118,11 @@ export default function ClientAdDetail() {
                     disabled={busyId === bid.id || waitingDriver}
                     onClick={() => accept(bid)}
                   >
-                    Выбрать
+                    {t('Выбрать')}
                   </button>
                   {bid.can_counter_by_client && (
                     <button className="btn secondary" disabled={busyId === bid.id} onClick={() => openCounter(bid)}>
-                      Торг
+                      {t('Торг')}
                     </button>
                   )}
                   <button
@@ -147,13 +148,13 @@ export default function ClientAdDetail() {
                     disabled={busyId === bid.id || !(Number(counterValue) > 0)}
                     onClick={() => sendCounter(bid)}
                   >
-                    Отправить
+                    {t('Отправить')}
                   </button>
                 </div>
               )}
               {waitingDriver && state.active && (
                 <p className="muted small" style={{ margin: '8px 0 0' }}>
-                  Ждём, согласится ли водитель на вашу цену.
+                  {t('Ждём, согласится ли водитель на вашу цену.')}
                 </p>
               )}
             </div>
@@ -163,7 +164,7 @@ export default function ClientAdDetail() {
 
       {!ad.data.is_closed && (
         <button className="btn danger block" style={{ marginTop: 20 }} onClick={remove}>
-          Удалить груз
+          {t('Удалить груз')}
         </button>
       )}
     </div>
