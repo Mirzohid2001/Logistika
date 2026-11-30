@@ -68,7 +68,7 @@ export function Empty({ children, icon = 'inbox' }: { children: ReactNode; icon?
   return (
     <div className="empty">
       <span className="empty-icon">
-        <Icon name={icon} size={26} />
+        <Icon name={icon} size={28} />
       </span>
       <div className="empty-text">{children}</div>
     </div>
