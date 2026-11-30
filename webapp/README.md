@@ -92,6 +92,9 @@ npm test            # Vitest: перевод, форматирование, API-
 
 ## Продакшен
 
+Боевая выкладка на `app.logivo.uz` (Docker + nginx на том же сервере, что API) описана в [DEPLOY.md](DEPLOY.md).
+
+
 ```bash
 npm run build        # результат в webapp/dist
 ```

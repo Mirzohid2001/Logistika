@@ -101,6 +101,21 @@ services:
       redis:
         condition: service_healthy
 
+  # Telegram Mini App (https://app.logivo.uz): static build + nginx that proxies
+  # /api/ and /ws/ to "web" on the same origin. See webapp/DEPLOY.md.
+  webapp:
+    build:
+      context: ./webapp
+      args:
+        VITE_TELEGRAM_BOT: ${TELEGRAM_BOT_USERNAME:-logivo_bot}
+    volumes:
+      - ./backend/media:/srv/media:ro
+    ports:
+      - "${WEBAPP_PORT:-8080}:80"
+    depends_on:
+      - web
+    restart: unless-stopped
+
   celery:
     build:
       context: ./backend
