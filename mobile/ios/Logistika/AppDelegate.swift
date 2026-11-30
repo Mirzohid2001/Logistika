@@ -17,7 +17,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, RCTBridgeDelegate {
     }
 
     let bridge = RCTBridge(delegate: self, launchOptions: launchOptions)
-    let rootView = RCTRootView(bridge: bridge!, moduleName: "Logistika", initialProperties: nil)
+    let rootView = RCTRootView(bridge: bridge!, moduleName: "Logivo", initialProperties: nil)
 
     self.window = UIWindow(frame: UIScreen.main.bounds)
     let rootViewController = UIViewController()

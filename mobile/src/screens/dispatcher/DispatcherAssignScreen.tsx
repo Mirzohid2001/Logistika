@@ -31,10 +31,15 @@ const DispatcherAssignScreen = () => {
   const route = useRoute();
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { orderId, isReassign } = route.params as { orderId: number; isReassign?: boolean };
+  const { orderId, assignmentId, isReassign } = route.params as {
+    orderId: number;
+    assignmentId?: number;
+    isReassign?: boolean;
+  };
 
   const [drivers, setDrivers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
@@ -44,15 +49,18 @@ const DispatcherAssignScreen = () => {
   const loadDrivers = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await dispatcherService.getDrivers();
       setDrivers(data);
     } catch (error) {
       console.error('Error loading drivers:', error);
+      setDrivers([]);
+      setLoadError(t('dispatcherOps.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,7 +82,11 @@ const DispatcherAssignScreen = () => {
     setAssigning(true);
     try {
       if (isReassign) {
-        await dispatcherService.reassignDriver(orderId, selectedDriver, notes);
+        if (!assignmentId) {
+          Alert.alert(t('common.error'), t('dispatcherOps.assignmentNotFound'));
+          return;
+        }
+        await dispatcherService.reassignDriver(assignmentId, selectedDriver, notes);
         Vibration.vibrate(20);
         toastService.success(t('dispatcherLists.reassignSuccess'));
         setActionDone(true);
@@ -162,10 +174,20 @@ const DispatcherAssignScreen = () => {
           contentContainerStyle={drivers.length === 0 ? styles.emptyContainer : styles.listContainer}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           ListEmptyComponent={
-            <EmptyState
-              title={t('dispatcherLists.noDrivers')}
-              message={t('dispatcherLists.noDriversMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('dispatcherLists.retry')}
+                onActionPress={() => void loadDrivers()}
+              />
+            ) : (
+              <EmptyState
+                title={t('dispatcherLists.noDrivers')}
+                message={t('dispatcherLists.noDriversMessage')}
+              />
+            )
           }
         />
       )}

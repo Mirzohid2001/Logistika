@@ -78,26 +78,23 @@
               <span>Вы всё контролируете.</span>
             </h1>
             <p class="hero-lead hero-enter" style="--delay: 180ms">
-              Единая платформа для клиентов, водителей и диспетчеров — от публикации груза
-              до безопасной доставки с live-трекингом.
+              Мобильное приложение для клиентов и водителей — от публикации груза
+              до безопасной доставки с live-трекингом. Диспетчерам — отдельный веб-кабинет.
             </p>
             <div class="hero-actions hero-enter" style="--delay: 270ms">
-              <a class="button button-primary button-large" href="#product">
-                Посмотреть приложение
+              <a class="button button-primary button-large" href="#cta">
+                Начать работу
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
-              <a class="button button-ghost button-large" href="#workflow">
-                <span class="play-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5z" /></svg>
-                </span>
-                Как это работает
+              <a class="button button-ghost button-large" href="#product">
+                Посмотреть приложение
               </a>
             </div>
             <div class="hero-proof hero-enter" style="--delay: 360ms">
               <div class="avatar-stack" aria-hidden="true">
                 <span>AK</span><span>BR</span><span>DS</span><span>+</span>
               </div>
-              <p><strong>Одна система</strong><br />для всей команды перевозки</p>
+              <p><strong>Клиент и водитель</strong><br />в одном мобильном приложении</p>
             </div>
           </div>
 
@@ -292,13 +289,13 @@
       <section class="section roles-section" id="roles">
         <div class="container">
           <div class="section-heading split reveal">
-            <div><span class="section-kicker">Единая экосистема</span><h2>Каждому — свой <span>рабочий сценарий</span></h2></div>
-            <p>Роли связаны одной актуальной информацией, но каждый видит только то, что нужно ему сейчас.</p>
+            <div><span class="section-kicker">Кто работает в приложении</span><h2>Два сценария в <span>мобильном Logivo</span></h2></div>
+            <p>Клиент и водитель входят через Telegram. Диспетчер в приложении не открывается — для него только веб-кабинет.</p>
           </div>
 
           <div class="role-grid">
             <article class="role-card role-client reveal" style="--delay: 0ms">
-              <div class="role-top"><span>Для клиента</span><i>01</i></div>
+              <div class="role-top"><span>Для клиента</span><i class="role-channel">В приложении</i></div>
               <div class="role-icon">
                 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h20v18H6zM10 4v8M22 4v8M10 17h12" /></svg>
               </div>
@@ -307,7 +304,7 @@
               <a href="#workflow">Как работает <span>→</span></a>
             </article>
             <article class="role-card role-driver reveal" style="--delay: 100ms">
-              <div class="role-top"><span>Для водителя</span><i>02</i></div>
+              <div class="role-top"><span>Для водителя</span><i class="role-channel">В приложении</i></div>
               <div class="role-icon">
                 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h16v13H4zM20 14h5l4 5v4h-9zM9 26a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM24 26a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /></svg>
               </div>
@@ -315,16 +312,27 @@
               <p>Находите грузы под свой транспорт, договаривайтесь о цене и ведите маршрут из приложения.</p>
               <a href="#product">Смотреть экран <span>→</span></a>
             </article>
-            <article class="role-card role-dispatcher reveal" style="--delay: 200ms">
-              <div class="role-top"><span>Для диспетчера</span><i>03</i></div>
-              <div class="role-icon">
-                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h22v20H5zM9 11h8M9 16h14M9 21h11" /></svg>
-              </div>
-              <h3>Контроль всей картины</h3>
-              <p>Мониторьте водителей, заказы и исключения. Реагируйте на задержки до того, как они станут проблемой.</p>
-              <a href="#features">Все возможности <span>→</span></a>
-            </article>
           </div>
+
+          <aside class="role-web-note reveal" style="--delay: 160ms" id="dispatcher-web">
+            <div class="role-web-badge">Не в мобильном приложении</div>
+            <div class="role-web-copy">
+              <h3>Диспетчерам — только веб-кабинет</h3>
+              <p>
+                Мониторинг заказов, водителей и исключений — в служебном веб-кабинете.
+                Аккаунт диспетчера в Logivo Mobile при входе сразу завершает сессию:
+                мобильный кабинет для этой роли не открывается.
+              </p>
+              <p>
+                Кабинет оператора (updater) — внутренний staff-инструмент для команды Logivo,
+                не публичная роль в App Store / Google Play.
+              </p>
+            </div>
+            <a class="role-web-cta" href="mailto:hello@logivo.uz?subject=Logivo%20%E2%80%94%20%D0%B2%D0%B5%D0%B1%20%D0%B4%D0%BB%D1%8F%20%D0%B4%D0%B8%D1%81%D0%BF%D0%B5%D1%82%D1%87%D0%B5%D1%80%D0%B0">
+              Запросить веб-доступ
+              <span aria-hidden="true">→</span>
+            </a>
+          </aside>
         </div>
       </section>
 
@@ -409,7 +417,7 @@
 
       <section class="section metrics-section" aria-label="Преимущества платформы">
         <div class="container metrics-grid reveal">
-          <div><b data-count="4">0</b><span>роли в одной системе</span></div>
+          <div><b data-count="2">0</b><span>роли в мобильном приложении</span></div>
           <div><b data-count="3">0</b><span>языка интерфейса</span></div>
           <div><b data-count="24">0</b><span>часа доступ к статусу</span></div>
           <div><b data-count="1">0</b><span>актуальная версия маршрута</span></div>
@@ -421,12 +429,84 @@
           <div class="cta-grid" aria-hidden="true"></div>
           <div class="cta-orb" aria-hidden="true"></div>
           <span class="section-kicker">Начните сегодня</span>
-          <h2>Перевозки могут быть <span>понятными</span></h2>
-          <p>Объедините заказы, водителей, трекинг и коммуникацию в одной платформе.</p>
+          <h2>Logivo — в <span>мобильном приложении</span></h2>
+          <p>
+            Клиенты и водители входят через Telegram. Оставьте заявку — пришлём
+            ссылку на установку и доступ. Демо для команды тоже по запросу.
+          </p>
+
           <div class="cta-actions">
-            <a class="button button-dark button-large" href="#product">Посмотреть продукт <span>→</span></a>
-            <a class="button button-outline-dark button-large" href="#top">Вернуться наверх</a>
+            <a
+              class="button button-dark button-large"
+              href="mailto:hello@logivo.uz?subject=Logivo%20%E2%80%94%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF"
+            >
+              Запросить доступ
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              class="button button-outline-dark button-large"
+              href="mailto:hello@logivo.uz?subject=Logivo%20demo"
+            >
+              Запросить демо
+            </a>
+            <a class="button button-outline-dark button-large" href="#workflow">
+              Как работает вход
+            </a>
           </div>
+
+          <div class="cta-download">
+            <p class="cta-download-label">Куда дальше</p>
+            <div class="cta-store-row" role="list">
+              <span
+                class="store-badge is-soon"
+                role="listitem"
+                aria-label="App Store — скоро"
+              >
+                <span class="store-badge-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M16.4 12.3c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.3.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7s1.6.7 2.7.7c1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.2s-2.2-.8-2.2-3.4zM14.3 6.6c.6-.7 1-1.7.9-2.6-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.5 1 .1 1.9-.5 2.5-1.2z" /></svg>
+                </span>
+                <span class="store-badge-copy">
+                  <small>Скоро в</small>
+                  <b>App Store</b>
+                </span>
+              </span>
+              <span
+                class="store-badge is-soon"
+                role="listitem"
+                aria-label="Google Play — скоро"
+              >
+                <span class="store-badge-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3.6 2.5v19l10.4-9.5L3.6 2.5zm11.7 4.3-2.3 2.3 5.2 3-2.9-5.3zm-2.3 8.1 2.3 2.3 2.9-5.3-5.2 3zM15.9 21l3.7-2.1-2.5-4.5L15.9 21zM4.9 3.1l10.3 5.9L12.6 12 4.9 3.1z" /></svg>
+                </span>
+                <span class="store-badge-copy">
+                  <small>Скоро в</small>
+                  <b>Google Play</b>
+                </span>
+              </span>
+              <a
+                class="store-badge store-badge-telegram"
+                role="listitem"
+                href="#workflow"
+                aria-label="Вход через Telegram — как это работает"
+              >
+                <span class="store-badge-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M21.5 3.6 2.9 10.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8 1 .8.6 0 .8-.3 1.1-.6l2.7-2.6 5.6 4.1c1 .6 1.8.3 2.1-.9L22.9 5c.3-1.3-.5-1.9-1.4-1.4z" /></svg>
+                </span>
+                <span class="store-badge-copy">
+                  <small>Вход через</small>
+                  <b>Telegram</b>
+                </span>
+              </a>
+            </div>
+            <p class="cta-footnote">
+              Магазины ещё не опубликованы — ссылку на установку и демо пришлём на
+              <a href="mailto:hello@logivo.uz">hello@logivo.uz</a>.
+              В приложении — клиенты и водители через Telegram.
+              Диспетчерам только <a href="#dispatcher-web">веб-кабинет</a>: мобильный вход закрыт.
+              Кабинет оператора — внутренний staff-доступ, не публичная роль магазина.
+            </p>
+          </div>
+
           <div class="cta-route" aria-hidden="true"><i></i><span></span><i></i></div>
         </div>
       </section>
@@ -441,6 +521,7 @@
         <div class="footer-links"><b>Продукт</b><a href="#product">Приложение</a><a href="#features">Возможности</a><a href="#roles">Для кого</a></div>
         <div class="footer-links"><b>Платформа</b><a href="#workflow">Как работает</a><a href="#roles">Клиентам</a><a href="#roles">Водителям</a></div>
         <div class="footer-links"><b>Безопасность</b><a href="#features">Telegram-вход</a><a href="#features">Трекинг</a><a href="#features">Документы</a></div>
+        <div class="footer-links"><b>Старт</b><a href="#cta">Получить доступ</a><a href="mailto:hello@logivo.uz">hello@logivo.uz</a><a href="#cta">Демо</a></div>
       </div>
       <div class="container footer-bottom"><span>© <span data-year></span> Logivo</span><span>Создано для движения вперёд</span></div>
     </footer>

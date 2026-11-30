@@ -10,7 +10,7 @@ export const subscriptionsService = {
     return apiService.get('/subscriptions/me/');
   },
 
-  async subscribe(planId: number, paymentMethod: 'mock' | 'click' | 'payme' | 'uzum' = 'mock'): Promise<SubscriptionPurchaseResponse> {
+  async subscribe(planId: number, paymentMethod: 'mock' | 'click' | 'payme' | 'uzum' = 'click'): Promise<SubscriptionPurchaseResponse> {
     return apiService.post('/subscriptions/subscribe/', {
       plan_id: planId,
       payment_method: paymentMethod,

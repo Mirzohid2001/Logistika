@@ -36,19 +36,23 @@ const SavedSearchesScreen = () => {
   const { activeMarketplaceRole } = useAuth();
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadSavedSearches = useCallback(async () => {
     try {
+      setLoadError(null);
       const data = await advertisementsService.getSavedSearches();
       setSavedSearches(data);
     } catch (error) {
       console.error('Error loading saved searches:', error);
+      setSavedSearches([]);
+      setLoadError(t('savedSearches.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -243,10 +247,23 @@ const SavedSearchesScreen = () => {
           }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           ListEmptyComponent={
-            <EmptyState
-              title={t('savedSearches.emptyTitle')}
-              message={t('savedSearches.emptyMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('common.retry')}
+                onActionPress={() => {
+                  setLoading(true);
+                  void loadSavedSearches();
+                }}
+              />
+            ) : (
+              <EmptyState
+                title={t('savedSearches.emptyTitle')}
+                message={t('savedSearches.emptyMessage')}
+              />
+            )
           }
         />
       )}

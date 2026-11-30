@@ -114,7 +114,8 @@ const QRCodeScannerScreen = () => {
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
-        >
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}>
           <MaterialIcons name="arrow-back" size={24} color={colors.textLight} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>

@@ -75,7 +75,11 @@ const UpdaterDashboardScreen = () => {
         style={ds.screen}
         contentContainerStyle={ds.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-        <AppHeader variant="hero" title={t('profile.updater')} subtitle={t('updaterDashboard.pendingUpdates')} />
+        <AppHeader
+          variant="hero"
+          title={t('profile.updater')}
+          subtitle={t('updaterDashboard.staffSubtitle')}
+        />
         <View style={styles.statsGrid}>
           <DashboardStatCard
             icon="schedule"

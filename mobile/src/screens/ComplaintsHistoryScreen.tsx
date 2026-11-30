@@ -29,19 +29,23 @@ const ComplaintsHistoryScreen = () => {
   const [direction, setDirection] = useState<'filed' | 'received'>('filed');
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadComplaints = useCallback(async () => {
     try {
+      setLoadError(null);
       const data = await complaintsService.getComplaints({ direction });
       setComplaints(data);
     } catch (error) {
       console.error('Error loading complaints:', error);
+      setComplaints([]);
+      setLoadError(t('complaints.historyLoadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [direction]);
+  }, [direction, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -153,10 +157,23 @@ const ComplaintsHistoryScreen = () => {
             />
           }
           ListEmptyComponent={
-            <EmptyState
-              title={t('complaints.historyEmpty')}
-              message={t('complaints.historyEmptyMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('common.retry')}
+                onActionPress={() => {
+                  setLoading(true);
+                  void loadComplaints();
+                }}
+              />
+            ) : (
+              <EmptyState
+                title={t('complaints.historyEmpty')}
+                message={t('complaints.historyEmptyMessage')}
+              />
+            )
           }
         />
       )}

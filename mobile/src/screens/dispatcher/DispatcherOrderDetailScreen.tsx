@@ -122,7 +122,18 @@ const DispatcherOrderDetailScreen = () => {
   };
 
   const handleReassign = () => {
-    (navigation as any).navigate('DispatcherAssign', { orderId: id, isReassign: true });
+    const activeAssignment = order?.assignments?.find(a =>
+      a.status === 'assigned' || a.status === 'reassigned',
+    ) || order?.assignments?.[0];
+    if (!activeAssignment?.id) {
+      Alert.alert(t('common.error'), t('dispatcherOps.assignmentNotFound'));
+      return;
+    }
+    (navigation as any).navigate('DispatcherAssign', {
+      orderId: id,
+      assignmentId: activeAssignment.id,
+      isReassign: true,
+    });
   };
 
   const handleAddNote = () => {
@@ -140,13 +151,13 @@ const DispatcherOrderDetailScreen = () => {
       await dispatcherService.addNote(id, noteText);
       Vibration.vibrate(20);
       toastService.success(t('dispatcherOrderDetail.noteAdded'));
-      flashActionDone('Completed: Note');
+      flashActionDone(t('dispatcherOrderDetail.actionDoneNote'));
       setNoteModalVisible(false);
       setNoteText('');
       loadOrder();
     } catch (error: any) {
       Vibration.vibrate(120);
-      toastService.error(error.response?.data?.error || 'Xatolik yuz berdi');
+      toastService.error(error.response?.data?.error || t('common.error'));
       Alert.alert(t('common.error'), error.response?.data?.error || t('dispatcherLists.bulkError'));
     } finally {
       setAddingNote(false);
@@ -167,11 +178,11 @@ const DispatcherOrderDetailScreen = () => {
               await dispatcherService.cancelOrder(id);
               Vibration.vibrate(20);
               toastService.success(t('dispatcherOrderDetail.orderCancelled'));
-              flashActionDone('Completed: Cancel');
+              flashActionDone(t('dispatcherOrderDetail.actionDoneCancel'));
               loadOrder();
             } catch (error: any) {
               Vibration.vibrate(120);
-              toastService.error(error.response?.data?.error || 'Xatolik yuz berdi');
+              toastService.error(error.response?.data?.error || t('common.error'));
               Alert.alert(t('common.error'), error.response?.data?.error || t('dispatcherLists.bulkError'));
             }
           },
@@ -206,25 +217,33 @@ const DispatcherOrderDetailScreen = () => {
         note: returnNote.trim() || undefined,
         photo: returnPhoto || undefined,
       });
-      toastService.success('Return quality saqlandi');
+      toastService.success(t('dispatcherOrderDetail.returnQualitySaved'));
       Vibration.vibrate(20);
-      flashActionDone('Completed: Return quality');
+      flashActionDone(t('dispatcherOrderDetail.actionDoneReturnQuality'));
       setReturnModalVisible(false);
       setReturnNote('');
       setReturnPhoto(null);
       await loadOrder();
     } catch (error: any) {
       Vibration.vibrate(120);
-      toastService.error(error?.response?.data?.error || 'Return quality saqlanmadi');
-      Alert.alert(t('common.error'), error?.response?.data?.error || t('dispatcherLists.orderReturnQualityError'));
+      toastService.error(
+        error?.response?.data?.error || t('dispatcherOrderDetail.returnQualitySaveFailed'),
+      );
+      Alert.alert(
+        t('common.error'),
+        error?.response?.data?.error || t('dispatcherLists.orderReturnQualityError'),
+      );
     } finally {
       setReturnSubmitting(false);
     }
   };
 
+  const localeTag =
+    currentLanguage === 'ru' ? 'ru-RU' : currentLanguage === 'en' ? 'en-US' : 'uz-UZ';
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('uz-UZ', {
+    return date.toLocaleDateString(localeTag, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -438,7 +457,7 @@ const DispatcherOrderDetailScreen = () => {
             <View style={styles.infoRow}>
               <Text style={styles.label}>{t('dispatcherOps.price')}:</Text>
               <Text style={styles.value}>
-                {advertisement.proposed_cost.toLocaleString('uz-UZ')} {orderCurrencySuffix}
+                {advertisement.proposed_cost.toLocaleString(localeTag)} {orderCurrencySuffix}
               </Text>
             </View>
           )}
@@ -664,7 +683,7 @@ const DispatcherOrderDetailScreen = () => {
               style={styles.actionButton}
             />
             <Button
-              title="Bekor qilish"
+              title={t('common.cancel')}
               onPress={handleCancel}
               variant="danger"
               style={styles.actionButton}
@@ -691,7 +710,7 @@ const DispatcherOrderDetailScreen = () => {
             />
             <View style={styles.modalActions}>
               <Button
-                title="Bekor qilish"
+                title={t('common.cancel')}
                 onPress={() => {
                   setNoteModalVisible(false);
                   setNoteText('');
@@ -700,7 +719,7 @@ const DispatcherOrderDetailScreen = () => {
                 style={styles.modalButton}
               />
               <Button
-                title="Qo'shish"
+                title={t('common.add')}
                 onPress={handleSaveNote}
                 loading={addingNote}
                 variant="primary"
@@ -720,20 +739,24 @@ const DispatcherOrderDetailScreen = () => {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{t('dispatcherOrderDetail.returnsClassifyTitle')}</Text>
             <View style={styles.returnChips}>
-              {(['ok', 'opened', 'damaged'] as const).map((status) => (
+              {([
+                { code: 'ok', labelKey: 'dispatcherOrderDetail.returnStatusOk' },
+                { code: 'opened', labelKey: 'dispatcherOrderDetail.returnStatusOpened' },
+                { code: 'damaged', labelKey: 'dispatcherOrderDetail.returnStatusDamaged' },
+              ] as const).map((status) => (
                 <TouchableOpacity
-                  key={status}
-                  style={[styles.returnChip, returnStatus === status && styles.returnChipActive]}
-                  onPress={() => setReturnStatus(status)}>
-                  <Text style={[styles.returnChipText, returnStatus === status && styles.returnChipTextActive]}>
-                    {status.toUpperCase()}
+                  key={status.code}
+                  style={[styles.returnChip, returnStatus === status.code && styles.returnChipActive]}
+                  onPress={() => setReturnStatus(status.code)}>
+                  <Text style={[styles.returnChipText, returnStatus === status.code && styles.returnChipTextActive]}>
+                    {t(status.labelKey)}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
             <TextInput
               style={styles.returnNoteInput}
-              placeholder="Izoh"
+              placeholder={t('dispatcherOrderDetail.returnNotePlaceholder')}
               value={returnNote}
               onChangeText={setReturnNote}
               multiline
@@ -745,13 +768,13 @@ const DispatcherOrderDetailScreen = () => {
             {!!returnPhoto?.uri && <Image source={{ uri: returnPhoto.uri }} style={styles.podPhoto} />}
             <View style={styles.modalActions}>
               <Button
-                title="Bekor qilish"
+                title={t('common.cancel')}
                 onPress={() => setReturnModalVisible(false)}
                 variant="outline"
                 style={styles.modalButton}
               />
               <Button
-                title="Saqlash"
+                title={t('common.save')}
                 onPress={handleSaveReturnQuality}
                 loading={returnSubmitting}
                 variant="primary"

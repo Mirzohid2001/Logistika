@@ -23,6 +23,7 @@ import { toastService } from '../../services/toastService';
 import { AnimatedListItem } from '../../components/AnimatedListItem';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { useTranslation } from '../../hooks/useTranslation';
+import { paymentMethodDisplayName } from '../../utils/paymentMethods';
 
 const PaymentsScreen = () => {
   const navigation = useNavigation();
@@ -191,18 +192,7 @@ const PaymentsScreen = () => {
     }
   };
 
-  const getPaymentMethodName = (method: string) => {
-    switch (method) {
-      case 'click':
-        return 'Click';
-      case 'payme':
-        return 'Payme';
-      case 'uzum':
-        return 'Uzum';
-      default:
-        return method;
-    }
-  };
+  const getPaymentMethodName = (method: string) => paymentMethodDisplayName(method, t);
 
   const statusFilters = [
     { code: null, label: t('orders.all') },

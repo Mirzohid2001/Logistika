@@ -2,6 +2,7 @@
  * Error handling service for consistent error management across the app.
  */
 
+import i18n from '../i18n';
 import { captureAppError } from '../config/sentry';
 
 export enum ErrorCode {
@@ -51,7 +52,7 @@ class ErrorService {
       if (error.code === 'ECONNREFUSED') {
         return {
           code: ErrorCode.NETWORK_ERROR,
-          message: 'Backend serverga ulanib bo\'lmadi. Server ishlayotganini tekshiring.',
+          message: i18n.t('errors.serverUnreachable'),
           originalError: error,
         };
       }
@@ -59,7 +60,7 @@ class ErrorService {
       if (error.code === 'ETIMEDOUT' || error.message?.includes('timeout')) {
         return {
           code: ErrorCode.TIMEOUT_ERROR,
-          message: 'So\'rov vaqti tugadi. Internet aloqasini tekshiring.',
+          message: i18n.t('errors.timeout'),
           originalError: error,
         };
       }
@@ -67,14 +68,14 @@ class ErrorService {
       if (error.message?.includes('Network Error') || error.isNetworkError) {
         return {
           code: ErrorCode.NETWORK_ERROR,
-          message: 'Internetga ulanib bo\'lmadi. Internet aloqasini tekshiring.',
+          message: i18n.t('errors.networkError'),
           originalError: error,
         };
       }
 
       return {
         code: ErrorCode.NETWORK_ERROR,
-        message: error.message || 'Network xatolik yuz berdi.',
+        message: error.message || i18n.t('errors.networkGeneric'),
         originalError: error,
       };
     }
@@ -84,7 +85,7 @@ class ErrorService {
     const errorData = error.response?.data || {};
 
     // Extract error message
-    let message = 'Xatolik yuz berdi.';
+    let message = i18n.t('errors.generic');
 
     if (errorData.error) {
       message = typeof errorData.error === 'string'
@@ -186,7 +187,7 @@ class ErrorService {
     }}
 
     if (code === ErrorCode.RATE_LIMITED) {
-      message = 'Juda ko\'p so\'rov yuborildi. Biroz kutib qayta urinib ko\'ring.';
+      message = i18n.t('errors.rateLimited');
     }
 
     return {
@@ -282,10 +283,11 @@ class ErrorService {
 export const errorService = new ErrorService();
 
 /** AppError (api interceptor) yoki Axios javobidan foydalanuvchiga xabar. */
-export function getApiErrorMessage(error: unknown, fallback = 'Xatolik yuz berdi.'): string {
-  if (!error) {return fallback;}
+export function getApiErrorMessage(error: unknown, fallback?: string): string {
+  const resolvedFallback = fallback ?? i18n.t('errors.generic');
+  if (!error) {return resolvedFallback;}
   if (typeof error === 'string') {return error;}
-  if (typeof error !== 'object') {return fallback;}
+  if (typeof error !== 'object') {return resolvedFallback;}
 
   const e = error as AppError & {
     response?: { data?: { error?: string; message?: string; detail?: string; code?: string } };
@@ -297,5 +299,5 @@ export function getApiErrorMessage(error: unknown, fallback = 'Xatolik yuz berdi
   if (typeof e.response?.data?.message === 'string') {return e.response.data.message;}
   if (typeof e.response?.data?.detail === 'string') {return e.response.data.detail;}
 
-  return fallback;
+  return resolvedFallback;
 }

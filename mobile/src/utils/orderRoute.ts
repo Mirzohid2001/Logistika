@@ -119,7 +119,7 @@ export async function geocodeAddress(cityName: string, address: string): Promise
     const response = await fetch(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'LogistikaMobile/1.0',
+        'User-Agent': 'LogivoMobile/1.0',
       },
     });
     if (!response.ok) {return cityFallbackCoordinate(cityName);}
@@ -161,7 +161,7 @@ export async function reverseGeocodeAddress(
     const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'LogistikaMobile/1.0',
+        'User-Agent': 'LogivoMobile/1.0',
       },
     });
     if (!response.ok) {return null;}

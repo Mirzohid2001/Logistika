@@ -221,11 +221,9 @@ const NotificationsScreen = () => {
             </View>
             <View style={styles.notificationContent}>
               <Text style={[styles.title, !item.is_read && styles.titleBold]}>
-                {item.notification_type === 'stop_alert'
-                  ? t('notifications.stopAlert')
-                  : item.notification_type === 'route_deviation'
-                    ? t('notifications.routeDeviation')
-                    : item.title}
+                {t(`notificationSettings.types.${item.notification_type}`, {
+                  defaultValue: item.title,
+                })}
               </Text>
               <Text style={styles.message} numberOfLines={2}>
                 {item.message}
@@ -284,8 +282,8 @@ const NotificationsScreen = () => {
           ListEmptyComponent={
             <EmptyState
               variant={loadError ? 'error' : 'empty'}
-              title={loadError || (filter === 'unread' ? t('notifications.noUnreadNotifications') : t('notifications.noNotifications'))}
-              message={loadError ? undefined : undefined}
+              title={loadError ? t('common.error') : (filter === 'unread' ? t('notifications.noUnreadNotifications') : t('notifications.noNotifications'))}
+              message={loadError || undefined}
               actionText={loadError ? t('notifications.retry') : undefined}
               onActionPress={loadError ? loadNotifications : undefined}
             />

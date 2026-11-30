@@ -6,6 +6,7 @@ import { authService } from '../services/authService';
 import { pushNotificationService } from '../services/pushNotificationService';
 import { ErrorCode } from '../services/errorService';
 import { authSessionService } from '../services/authSessionService';
+import { toastService } from '../services/toastService';
 import { SUBSCRIPTIONS_ENFORCED } from '../config/appConfig';
 import { isDispatcherAccount, userCanAccessPlatform, userRequiresSubscription } from '../utils/account';
 import {
@@ -41,15 +42,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const lastUserRefreshAtRef = React.useRef(0);
   const userRefreshInFlightRef = React.useRef<Promise<void> | null>(null);
 
-  const rejectDispatcherAccount = React.useCallback(async (candidate: User | null) => {
-    if (!isDispatcherAccount(candidate)) {
-      return false;
-    }
-    await authService.logout();
-    setUser(null);
-    setActiveMarketplaceRoleState(null);
-    return true;
-  }, []);
+  const rejectDispatcherAccount = React.useCallback(
+    async (candidate: User | null, options?: { notify?: boolean }) => {
+      if (!isDispatcherAccount(candidate)) {
+        return false;
+      }
+      await authService.logout();
+      setUser(null);
+      setActiveMarketplaceRoleState(null);
+      if (options?.notify) {
+        toastService.error(i18n.t('auth.dispatcherLoginUnavailable'));
+      }
+      return true;
+    },
+    [],
+  );
 
   const syncActiveMarketplaceRole = React.useCallback(async (nextUser: User | null) => {
     if (resolveStaffRole(nextUser)) {
@@ -78,14 +85,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       try {
         const currentUser = await authService.getCurrentUser();
-        if (await rejectDispatcherAccount(currentUser)) {
+        if (await rejectDispatcherAccount(currentUser, { notify: true })) {
           return;
         }
         setUser(currentUser);
         await authService.saveUser(currentUser);
       } catch {
         const storedUser = await authService.getStoredUser();
-        if (storedUser && !(await rejectDispatcherAccount(storedUser))) {
+        if (storedUser && !(await rejectDispatcherAccount(storedUser, { notify: true }))) {
           const patched = {
             ...storedUser,
             subscription: storedUser.subscription
@@ -130,7 +137,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (token) {
         try {
           const currentUser = await authService.getCurrentUser();
-          if (await rejectDispatcherAccount(currentUser)) {
+          if (await rejectDispatcherAccount(currentUser, { notify: true })) {
             return;
           }
           setUser(currentUser);
@@ -155,14 +162,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             console.warn('Error fetching current user:', error);
           }
           const storedUser = await authService.getStoredUser();
-          if (storedUser && !(await rejectDispatcherAccount(storedUser))) {
+          if (storedUser && !(await rejectDispatcherAccount(storedUser, { notify: true }))) {
             setUser(storedUser);
             await syncActiveMarketplaceRole(storedUser);
           }
         }
       } else {
         const storedUser = await authService.getStoredUser();
-        if (storedUser && !(await rejectDispatcherAccount(storedUser))) {
+        if (storedUser && !(await rejectDispatcherAccount(storedUser, { notify: true }))) {
           setUser(storedUser);
           await syncActiveMarketplaceRole(storedUser);
         }
@@ -235,7 +242,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const refreshPromise = (async () => {
       try {
         const currentUser = await authService.getCurrentUser();
-        if (await rejectDispatcherAccount(currentUser)) {
+        if (await rejectDispatcherAccount(currentUser, { notify: true })) {
           return;
         }
         lastUserRefreshAtRef.current = Date.now();

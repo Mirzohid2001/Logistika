@@ -29,10 +29,15 @@ import { useAppTheme } from '../theme/useAppTheme';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import type { AccountBalancesResponse } from '../types';
 import { isPaymentAwaitingCheckout } from '../utils/paymentCheckout';
+import {
+  getSelectablePaymentMethods,
+  paymentMethodPickerLabel,
+  type SelectablePaymentMethod,
+} from '../utils/paymentMethods';
 
 type BalanceType = 'order' | 'commission';
 type Currency = 'UZS' | 'USD';
-type PaymentMethod = 'click' | 'payme' | 'uzum' | 'mock';
+type PaymentMethod = SelectablePaymentMethod;
 
 const BalancesScreen = () => {
   const navigation = useNavigation();
@@ -111,12 +116,7 @@ const BalancesScreen = () => {
     }
   };
 
-  const methods: PaymentMethod[] = [
-    'click',
-    'payme',
-    'uzum',
-    ...(__DEV__ ? ['mock' as const] : []),
-  ];
+  const methods = getSelectablePaymentMethods();
 
   if (loading && !data) {
     return (
@@ -162,24 +162,36 @@ const BalancesScreen = () => {
         />
 
         <View style={styles.currencySwitchSection}>
-          <Text style={styles.currencySwitchLabel}>{t('balances.displayCurrency')}</Text>
-          <View style={styles.currencySwitch}>
-            {(data?.supported_currencies || ['UZS', 'USD']).map(item => (
-              <TouchableOpacity
-                key={item}
-                style={[
-                  styles.currencySwitchOption,
-                  currency === item && styles.currencySwitchOptionActive,
-                ]}
-                onPress={() => setCurrency(item)}>
-                <Text style={[
-                  styles.currencySwitchText,
-                  currency === item && styles.currencySwitchTextActive,
-                ]}>
-                  {item === 'UZS' ? "UZS · so'm" : 'USD · $'}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <Text style={styles.currencySwitchLabel} accessibilityRole="header">
+            {t('balances.displayCurrency')}
+          </Text>
+          <View
+            style={styles.currencySwitch}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('balances.displayCurrency')}>
+            {(data?.supported_currencies || ['UZS', 'USD']).map(item => {
+              const selected = currency === item;
+              const label = item === 'UZS' ? "UZS · so'm" : 'USD · $';
+              return (
+                <TouchableOpacity
+                  key={item}
+                  style={[
+                    styles.currencySwitchOption,
+                    selected && styles.currencySwitchOptionActive,
+                  ]}
+                  onPress={() => setCurrency(item)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={label}>
+                  <Text style={[
+                    styles.currencySwitchText,
+                    selected && styles.currencySwitchTextActive,
+                  ]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -224,31 +236,48 @@ const BalancesScreen = () => {
         <Card variant="elevated" style={styles.topUpCard}>
           <Text style={styles.sectionTitle}>{t('balances.topUp')}</Text>
           {isClient && (
-            <View style={styles.chips}>
-              {(['order', 'commission'] as BalanceType[]).map(type => (
-                <TouchableOpacity
-                  key={type}
-                  style={[styles.chip, balanceType === type && styles.chipActive]}
-                  onPress={() => {
-                    setBalanceType(type);
-                  }}>
-                  <Text style={[styles.chipText, balanceType === type && styles.chipTextActive]}>
-                    {type === 'order' ? t('balances.forOrders') : t('balances.forCommission')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View
+              style={styles.chips}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('balances.topUp')}>
+              {(['order', 'commission'] as BalanceType[]).map(type => {
+                const selected = balanceType === type;
+                const label = type === 'order' ? t('balances.forOrders') : t('balances.forCommission');
+                return (
+                  <TouchableOpacity
+                    key={type}
+                    style={[styles.chip, selected && styles.chipActive]}
+                    onPress={() => setBalanceType(type)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={label}>
+                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           )}
 
-          <View style={styles.chips}>
-            {(data?.supported_currencies || ['UZS', 'USD']).map(item => (
-              <TouchableOpacity
-                key={item}
-                style={[styles.chip, currency === item && styles.chipActive]}
-                onPress={() => setCurrency(item)}>
-                <Text style={[styles.chipText, currency === item && styles.chipTextActive]}>{item}</Text>
-              </TouchableOpacity>
-            ))}
+          <View
+            style={styles.chips}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('balances.displayCurrency')}>
+            {(data?.supported_currencies || ['UZS', 'USD']).map(item => {
+              const selected = currency === item;
+              return (
+                <TouchableOpacity
+                  key={item}
+                  style={[styles.chip, selected && styles.chipActive]}
+                  onPress={() => setCurrency(item)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={item}>
+                  <Text style={[styles.chipText, selected && styles.chipTextActive]}>{item}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           {currency === 'USD' && data?.top_up_exchange && (
@@ -268,17 +297,27 @@ const BalancesScreen = () => {
           />
 
           <Text style={styles.methodLabel}>{t('payments.paymentMethodLabel')}</Text>
-          <View style={styles.chips}>
-            {methods.map(method => (
-              <TouchableOpacity
-                key={method}
-                style={[styles.chip, paymentMethod === method && styles.chipActive]}
-                onPress={() => setPaymentMethod(method)}>
-                <Text style={[styles.chipText, paymentMethod === method && styles.chipTextActive]}>
-                  {method === 'mock' ? t('payments.mockMethod') : method.toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View
+            style={styles.chips}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('payments.paymentMethodLabel')}>
+            {methods.map(method => {
+              const selected = paymentMethod === method;
+              const label = paymentMethodPickerLabel(method, t);
+              return (
+                <TouchableOpacity
+                  key={method}
+                  style={[styles.chip, selected && styles.chipActive]}
+                  onPress={() => setPaymentMethod(method)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={label}>
+                  <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           <Button

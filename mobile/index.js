@@ -9,6 +9,6 @@ if (!appName) {
   console.error('App name is not defined in app.json');
 }
 
-AppRegistry.registerComponent(appName || 'Logistika', () => App);
+AppRegistry.registerComponent(appName || 'Logivo', () => App);
 
 

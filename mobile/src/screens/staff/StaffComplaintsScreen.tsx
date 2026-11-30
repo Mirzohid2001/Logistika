@@ -171,9 +171,10 @@ const StaffComplaintsScreen = () => {
         </View>
       ) : loadError ? (
         <EmptyState
+          variant="error"
           title={t('common.error')}
           message={loadError}
-          actionText={t('dashboard.retry')}
+          actionText={t('common.retry')}
           onActionPress={() => {
             setLoading(true);
             loadComplaints();

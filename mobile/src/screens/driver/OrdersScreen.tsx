@@ -1,5 +1,11 @@
-import React, { useState, useCallback } from 'react';
-import { StyleSheet, FlatList, RefreshControl } from 'react-native';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  FlatList,
+  RefreshControl,
+  View,
+} from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { ordersService } from '../../services/ordersService';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -13,6 +19,7 @@ import { useThemedStyles, type AppColors } from '../../theme/useThemedStyles';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { AnimatedListItem } from '../../components/AnimatedListItem';
 import { OrderListCard } from '../../components/OrderListCard';
+import { OrderPeriodFilter } from '../../components/OrderPeriodFilter';
 import { getOrderStatusColor } from '../../utils/statusColors';
 import { getDriverListHintKey, sortOrdersByWorkflowPriority } from '../../utils/orderWorkflow';
 
@@ -23,11 +30,34 @@ const OrdersScreen = () => {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const filter = (route.params as any)?.filter || 'all';
-  const dateFrom = (route.params as any)?.date_from;
-  const dateTo = (route.params as any)?.date_to;
+  const routeDateFrom = (route.params as any)?.date_from as string | undefined;
+  const routeDateTo = (route.params as any)?.date_to as string | undefined;
+  const [dateFrom, setDateFrom] = useState<string | undefined>(routeDateFrom);
+  const [dateTo, setDateTo] = useState<string | undefined>(routeDateTo);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const hasMoreRef = useRef(true);
+  const loadingMoreRef = useRef(false);
+
+  useEffect(() => {
+    hasMoreRef.current = hasMore;
+  }, [hasMore]);
+
+  useEffect(() => {
+    loadingMoreRef.current = loadingMore;
+  }, [loadingMore]);
+
+  useEffect(() => {
+    if (routeDateFrom !== undefined || routeDateTo !== undefined) {
+      setDateFrom(routeDateFrom);
+      setDateTo(routeDateTo);
+    }
+  }, [routeDateFrom, routeDateTo]);
 
   const getTitle = () => {
     switch (filter) {
@@ -51,55 +81,123 @@ const OrdersScreen = () => {
     }
   };
 
-  const loadOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params: any = {};
+  const applyLocalFilter = useCallback(
+    (results: Order[]) => {
       if (filter === 'active') {
-        params.status = 'active';
-      } else if (filter === 'completed') {
-        params.status = 'history';
-      }
-      if (dateFrom) {
-        params.date_from = dateFrom;
-      }
-      if (dateTo) {
-        params.date_to = dateTo;
-      }
-      const response = await ordersService.getOrders(params);
-      const results = Array.isArray(response) ? response : response.results || [];
-
-      let filteredResults = results;
-      if (filter === 'active') {
-        filteredResults = results.filter(
-          (order: Order) =>
+        return results.filter(
+          (order) =>
             !['completed', 'cancelled', 'rejected', 'stopped'].includes(order.status.code)
         );
-      } else if (filter === 'completed') {
-        filteredResults = results.filter(
-          (order: Order) =>
-            ['completed', 'cancelled', 'rejected', 'stopped'].includes(order.status.code)
+      }
+      if (filter === 'completed') {
+        return results.filter((order) =>
+          ['completed', 'cancelled', 'rejected', 'stopped'].includes(order.status.code)
         );
       }
+      return results;
+    },
+    [filter]
+  );
 
-      setOrders(sortOrdersByWorkflowPriority(filteredResults));
-    } catch (error) {
-      console.error('Error loading orders:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [dateFrom, dateTo, filter]);
+  const loadOrders = useCallback(
+    async (targetPage: number = 1, reset: boolean = true) => {
+      if (!reset && (loadingMoreRef.current || !hasMoreRef.current)) {
+        return;
+      }
+
+      try {
+        setLoadError(null);
+        if (reset) {
+          setLoading(true);
+        } else {
+          loadingMoreRef.current = true;
+          setLoadingMore(true);
+        }
+
+        const params: {
+          status?: string;
+          page?: number;
+          page_size?: number;
+          date_from?: string;
+          date_to?: string;
+        } = {
+          page: targetPage,
+          page_size: 20,
+        };
+        if (filter === 'active') {
+          params.status = 'active';
+        } else if (filter === 'completed') {
+          params.status = 'history';
+        }
+        if (dateFrom) {
+          params.date_from = dateFrom;
+        }
+        if (dateTo) {
+          params.date_to = dateTo;
+        }
+
+        const response = await ordersService.getOrders(params);
+        const results = Array.isArray(response)
+          ? response
+          : response.results || [];
+        const filteredResults = applyLocalFilter(results);
+        const nextPageItems =
+          reset && filter === 'active'
+            ? sortOrdersByWorkflowPriority(filteredResults)
+            : filteredResults;
+
+        setOrders((prev) => {
+          if (reset) {
+            return nextPageItems;
+          }
+          const seen = new Set(prev.map((order) => order.id));
+          return [...prev, ...nextPageItems.filter((order) => !seen.has(order.id))];
+        });
+        setLoadError(null);
+        setPage(targetPage);
+        const nextHasMore = Array.isArray(response)
+          ? results.length >= 20
+          : Boolean(response?.next);
+        hasMoreRef.current = nextHasMore;
+        setHasMore(nextHasMore);
+      } catch (error) {
+        console.error('Error loading orders:', error);
+        const message = t('orders.loadErrorWithRetry');
+        setLoadError(message);
+        if (reset) {
+          setOrders([]);
+        }
+      } finally {
+        setLoading(false);
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+        setRefreshing(false);
+      }
+    },
+    [applyLocalFilter, dateFrom, dateTo, filter, t]
+  );
 
   useFocusEffect(
     useCallback(() => {
-      loadOrders();
+      hasMoreRef.current = true;
+      setHasMore(true);
+      setPage(1);
+      loadOrders(1, true);
     }, [loadOrders])
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    loadOrders();
+    hasMoreRef.current = true;
+    setHasMore(true);
+    setPage(1);
+    loadOrders(1, true);
+  };
+
+  const handleLoadMore = () => {
+    if (!loading && !loadingMore && hasMore) {
+      loadOrders(page + 1, false);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -151,10 +249,22 @@ const OrdersScreen = () => {
     );
   };
 
-  if (loading) {
+  const periodFilter = (
+    <OrderPeriodFilter
+      dateFrom={dateFrom}
+      dateTo={dateTo}
+      onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
+        setDateFrom(nextFrom);
+        setDateTo(nextTo);
+      }}
+    />
+  );
+
+  if (loading && orders.length === 0) {
     return (
       <ScreenBackground>
         <AppHeader variant="hero" title={getTitle()} subtitle={t('orders.screenSubtitle')} />
+        {periodFilter}
         <SkeletonCard />
         <SkeletonCard />
       </ScreenBackground>
@@ -164,6 +274,16 @@ const OrdersScreen = () => {
   return (
     <ScreenBackground>
       <AppHeader variant="hero" title={getTitle()} subtitle={t('orders.screenSubtitle')} />
+      {periodFilter}
+      {loadError && orders.length === 0 ? (
+        <EmptyState
+          variant="error"
+          title={t('common.error')}
+          message={loadError}
+          actionText={t('orders.retry')}
+          onActionPress={() => loadOrders(1, true)}
+        />
+      ) : (
       <FlatList
         data={orders}
         renderItem={renderItem}
@@ -174,13 +294,23 @@ const OrdersScreen = () => {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.3}
         ListEmptyComponent={
           <EmptyState
             title={getTitle()}
             message={getEmptyMessage()}
           />
         }
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={styles.loadMoreFooter}>
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : null
+        }
       />
+      )}
     </ScreenBackground>
   );
 };
@@ -194,6 +324,10 @@ const createStyles = (colors: AppColors) =>
   },
   emptyContainer: {
     flex: 1,
+  },
+  loadMoreFooter: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
   },
   orderCard: {
     marginBottom: 0,

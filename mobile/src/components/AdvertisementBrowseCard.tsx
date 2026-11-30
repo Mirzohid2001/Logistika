@@ -62,7 +62,13 @@ export const AdvertisementBrowseCard: React.FC<Props> = ({
                 <TouchableOpacity
                   onPress={onToggleFavorite}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={styles.favoriteButton}>
+                  style={styles.favoriteButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    item.is_favorite
+                      ? t('advertisements.removeFromFavorites')
+                      : t('advertisements.addToFavorites')
+                  }>
                   <MaterialIcons
                     name={item.is_favorite ? 'favorite' : 'favorite-border'}
                     size={20}

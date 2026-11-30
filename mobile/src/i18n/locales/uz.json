@@ -32,7 +32,8 @@
     "offlineBanner": "Internet aloqasi yo'q. Ba'zi funksiyalar ishlamasligi mumkin.",
     "loadFailed": "Ma'lumotlarni yuklab bo'lmadi. Qayta urinib ko'ring.",
     "retry": "Qayta urinish",
-    "sectionNoData": "Ushbu bo'lim uchun ma'lumot yo'q"
+    "sectionNoData": "Ushbu bo'lim uchun ma'lumot yo'q",
+    "all": "Barchasi"
   },
   "auth": {
     "login": "Kirish",
@@ -82,7 +83,7 @@
     "companyInnRequiredHint": "Eski mijozlar uchun bir martalik to'ldirish. STIR 9 raqamdan iborat bo'lishi kerak.",
     "alreadyHaveAccount": "Allaqachon hisobingiz bormi?",
     "noAccount": "Hisobingiz yo'qmi?",
-    "loginSubtitle": "Logistika platformasiga xush kelibsiz",
+    "loginSubtitle": "Logivo platformasiga xush kelibsiz",
     "telegramLogin": "Telegram orqali kirish",
     "telegramRegister": "Telegram orqali davom etish",
     "telegramLoginSubtitle": "Telegram akkauntingiz orqali xavfsiz kiring",
@@ -92,7 +93,7 @@
     "demoLoginHint": "Faqat lokal tekshiruv uchun — telefon va parolni qo'lda kiritish shart emas",
     "demoClient": "Mijoz",
     "demoDriver": "Haydovchi",
-    "demoUpdater": "Operator",
+    "demoUpdater": "Staff / Operator",
     "demoFeeClient": "Mijoz · qarzdor",
     "demoFeeDriver": "Haydovchi · qarzdor",
     "telegramRegisterHint": "Ism va tasdiqlangan telefon Telegram'dan olinadi. Parol va SMS kod kerak emas.",
@@ -103,9 +104,12 @@
     "telegramPhoneRequired": "Ro'yxatdan o'tish uchun Telegram'da tasdiqlangan telefonni ulashishga ruxsat bering.",
     "telegramVerificationFailed": "Telegram kirishini tekshirib bo'lmadi. Qayta urinib ko'ring.",
     "telegramSessionExpired": "Kirish havolasi eskirdi. Kirishni qaytadan boshlang.",
-    "dispatcherLoginUnavailable": "Dispetcher akkauntlari uchun mobil ilovaga kirish endi mavjud emas.",
+    "dispatcherLoginUnavailable": "Dispetcher akkauntlari mobil ilovada ochilmaydi. Iltimos, veb-kabinetdan foydalaning.",
     "legacyLogin": "Mavjud akkauntlar uchun kirish",
+    "legacyLoginDevOnly": "Dev: telefon va parol",
     "legacyLoginAction": "Telefon va parol bilan kirish",
+    "passwordResetDisabledSubtitle": "Parolni tiklash o'chirilgan",
+    "passwordResetDisabledBody": "Logivo endi faqat Telegram orqali kirishni qo'llab-quvvatlaydi. Parolni qayta o'rnatish mumkin emas — Login ekranidan Telegram orqali kiring.",
     "smsVerification": "SMS tasdiqlash",
     "verifySuccess": "Kod tasdiqlandi",
     "smsSendError": "SMS kod yuborishda xatolik",
@@ -391,6 +395,7 @@
     "complaintsQueue": "Jalobalar navbati"
   },
   "updaterDashboard": {
+    "staffSubtitle": "Ichki staff kabineti — operatsion yangilanishlar",
     "pendingUpdates": "Kutilayotgan yangilanishlar",
     "activeTracking": "Faol kuzatishlar",
     "todayUpdates": "Bugungi yangilanishlar",
@@ -528,7 +533,9 @@
     "proposedPriceTitle": "Taklif qilingan narx",
     "enterYourBid": "Taklifingizni kiriting",
     "pricePlaceholder": "Narx ({{currency}})",
-    "closedAdvertisement": "Bu e'lon yopilgan"
+    "closedAdvertisement": "Bu e'lon yopilgan",
+    "sortByTrust": "Ishonch",
+    "loadError": "E'lonlarni yuklab bo'lmadi. Qayta urinib ko'ring."
   },
   "advertisementsCreate": {
     "sections": {
@@ -537,7 +544,8 @@
       "timeWindows": "Vaqt oynalari",
       "contact": "Aloqa ma'lumotlari",
       "departureAddress": "Jo'natish manzili",
-      "destinationAddress": "Yetkazib berish manzili"
+      "destinationAddress": "Yetkazib berish manzili",
+      "intermediateStops": "O'rtacha to'xtashlar"
     },
     "fields": {
       "title": "Sarlavha *",
@@ -560,7 +568,8 @@
       "routePreference": "Marshrut prioriteti",
       "country": "Mamlakat",
       "city": "Shahar *",
-      "fullAddress": "To'liq manzil *"
+      "fullAddress": "To'liq manzil *",
+      "stopLabel": "Nuqta nomi"
     },
     "placeholders": {
       "title": "Masalan: Mebel tashish",
@@ -570,7 +579,8 @@
       "unitsCount": "Masalan: 20",
       "select": "Tanlang",
       "personName": "Ism familiya",
-      "fullAddress": "Ko'cha, uy raqami"
+      "fullAddress": "Ko'cha, uy raqami",
+      "stopLabel": "Masalan: Ombor"
     },
     "cargoCategory": {
       "general": "Umumiy yuk",
@@ -658,6 +668,17 @@
       "stopGpsFailed": "GPS olish muvaffaqiyatsiz",
       "createFailed": "E'lon yaratishda xatolik",
       "loadFailed": "E'lonni yuklab bo'lmadi"
+    },
+    "actions": {
+      "addStop": "To'xtash qo'shish"
+    },
+    "wizard": {
+      "stepCargo": "Yuk",
+      "stepRoute": "Marshrut",
+      "stepDetails": "Tafsilot",
+      "next": "Davom etish",
+      "back": "Orqaga",
+      "progress": "{{current}} / {{total}}"
     }
   },
   "orders": {
@@ -670,6 +691,11 @@
     "noOrders": "Buyurtmalar yo'q",
     "noActiveOrders": "Hozircha faol buyurtmalar yo'q",
     "noCompletedOrders": "Tugallangan buyurtmalar yo'q",
+    "screenSubtitle": "Filtrlang, kuzating va tez oching",
+    "retry": "Qayta urinish",
+    "loadError": "Buyurtmani yuklashda xatolik",
+    "loadErrorWithRetry": "Buyurtmalarni yuklashda xatolik. Internetni tekshirib qayta urinib ko'ring.",
+    "routeStopsTitle": "Marshrut to'xtashlari",
     "status": "Holat",
     "all": "Barchasi",
     "pending": "Kutilmoqda",
@@ -832,7 +858,14 @@
     "clientDeliveryConfirmHint": "Haydovchi POD yuborgan. Yuk yetib kelganini tasdiqlang.",
     "clientDeliveryConfirmed": "Yuk qabul qilingani tasdiqlandi",
     "clientDeliveryConfirmedToast": "Mijoz yukni qabul qildi",
-    "waitingForClientDeliveryHint": "Yakunlash uchun mijoz «Yukni oldim» ni bosishi kerak."
+    "waitingForClientDeliveryHint": "Yakunlash uchun mijoz «Yukni oldim» ni bosishi kerak.",
+    "periodAll": "Barchasi",
+    "period7d": "7 kun",
+    "period30d": "30 kun",
+    "period90d": "90 kun",
+    "periodCustom": "Sana",
+    "dateFrom": "Dan",
+    "dateTo": "Gacha"
   },
   "bids": {
     "title": "Zayavkalarim",
@@ -872,7 +905,7 @@
   "subscriptions": {
     "title": "Obuna",
     "headerHint": "Platformaga kirish uchun obuna",
-    "subtitle": "Logistika'dan foydalanish uchun rolingizga mos obunani rasmiylashtiring.",
+    "subtitle": "Logivo'dan foydalanish uchun rolingizga mos obunani rasmiylashtiring.",
     "subscribe": "Obunani rasmiylashtirish",
     "durationDays": "{{count}} kun",
     "purchaseSuccess": "Obuna faollashtirildi. Xush kelibsiz!",
@@ -930,19 +963,16 @@
     "screenSubtitle": "Tarix, status va buyurtma bog'lanishi",
     "retry": "Qayta urinish",
     "loadErrorWithRetry": "To'lovlarni yuklashda xatolik. Qayta urinib ko'ring.",
+    "noPayments": "To'lovlar yo'q",
     "noPaymentsYet": "Siz hali hech qanday to'lov qilmagansiz",
     "processingStatus": "Jarayonda",
     "fullyPaid": "To'liq to'langan",
     "notPaid": "To'lanmagan",
     "makePayment": "To'lov qilish",
     "payRemaining": "Qoldiq to'lov qilish",
-    "loadError": "To'lov yuklashda xatolik",
     "paymentId": "To'lov ID",
     "transactionId": "Tranzaksiya ID",
     "orderId": "Buyurtma ID",
-    "screenSubtitle": "Filtrlang, kuzating va tez oching",
-    "retry": "Qayta urinish",
-    "loadErrorWithRetry": "Buyurtmalarni yuklashda xatolik. Internetni tekshirib qayta urinib ko'ring.",
     "createdAt": "Yaratilgan",
     "paidAt": "To'langan",
     "updatedAt": "Yangilangan",
@@ -965,6 +995,7 @@
     "refundedAmount": "Qaytarilgan summa",
     "history": "To'lov tarixi",
     "mockMethod": "Test (mock, faqat dev)",
+    "otherMethod": "Boshqa",
     "orderInfoTitle": "Buyurtma ma'lumotlari",
     "paymentInfoTitle": "To'lov ma'lumotlari",
     "orderIdLabel": "Buyurtma ID",
@@ -1132,7 +1163,6 @@
     "statusStopped": "To'xtab turibdi",
     "statusMoving": "Harakatda",
     "statusUnknown": "Noma'lum",
-    "speed": "Tezlik",
     "kmh": "km/soat",
     "lastStop": "Oxirgi stop",
     "longestStop": "Eng uzun stop",
@@ -1323,7 +1353,8 @@
     "editedLabel": "(tahrirlangan)",
     "voicePlay": "Ovozni tinglash",
     "voicePause": "Ovozni to'xtatish",
-    "voiceMaxDuration": "Maksimal {{seconds}} soniyaga yetdi, xabar yuborildi"
+    "voiceMaxDuration": "Maksimal {{seconds}} soniyaga yetdi, xabar yuborildi",
+    "retrySend": "Qayta yuborish"
   },
   "profile": {
     "title": "Profil",
@@ -1396,7 +1427,7 @@
     "avatarMaxSize": "Rasm hajmi 5MB dan katta bo'lmasligi kerak",
     "avatarUpdated": "Profil rasmi yangilandi",
     "dispatcher": "Dispetcher",
-    "updater": "Yangilovchi",
+    "updater": "Operatsiya (staff)",
     "dashboard": "Dashboard",
     "pendingUpdates": "Kutilayotgan yangilanishlar",
     "activeTracking": "Faol kuzatishlar",
@@ -1462,35 +1493,36 @@
     "saveError": "Sozlamalarni saqlab bo'lmadi",
     "types": {
       "order_created": "Yangi buyurtma",
-      "bid_received": "Yangi taklif",
-      "stop_alert": "To'xtash ogohlantirishi",
-      "route_deviation": "Marshrutdan og'ish",
-      "route_stop_arrived": "Marshrut nuqtasi",
-      "message_received": "Chat xabari",
-      "driver_verification_approved": "Haydovchi tasdiqlandi",
-      "driver_verification_rejected": "Hujjatlar rad etildi",
-      "system": "Tizim xabarlari",
       "order_accepted": "Buyurtma qabul qilindi",
       "order_approved": "Buyurtma tasdiqlandi",
       "order_started": "Buyurtma boshlandi",
       "order_in_transit": "Yuk yo'lda",
       "order_completed": "Buyurtma yakunlandi",
+      "stop_alert": "To'xtash ogohlantirishi",
+      "route_deviation": "Marshrutdan og'ish",
       "order_cancelled": "Buyurtma bekor qilindi",
       "payment_received": "To'lov qabul qilindi",
       "driver_assigned": "Haydovchi tayinlandi",
+      "message_received": "Chat xabari",
       "rating_received": "Reyting qoldirildi",
       "geofence_event": "Geofence hodisasi",
       "document_expiry": "Hujjat muddati",
+      "bid_received": "Yangi taklif",
+      "route_stop_arrived": "Marshrut nuqtasi",
       "route_stop_completed": "Marshrut nuqtasi yakunlandi",
       "driver_verification_pending": "Haydovchi verifikatsiyasi kutilmoqda",
       "vehicle_verification_pending": "Transport verifikatsiyasi kutilmoqda",
+      "driver_verification_approved": "Haydovchi tasdiqlandi",
+      "driver_verification_rejected": "Hujjatlar rad etildi",
       "vehicle_verification_approved": "Transport tasdiqlandi",
       "vehicle_verification_rejected": "Transport rad etildi",
       "driver_sos": "Haydovchi SOS",
       "driver_arriving": "Haydovchi yaqinlashmoqda",
       "saved_search_match": "Saqlangan qidiruv mosligi",
       "driver_load_offer": "Sizga mos yuk",
-      "complaint_filed": "Yangi shikoyat"
+      "complaint_filed": "Yangi shikoyat",
+      "proof_of_delivery": "POD yuborildi",
+      "system": "Tizim xabarlari"
     }
   },
   "statistics": {
@@ -1510,7 +1542,8 @@
     "daily": "Kunlik",
     "monthly": "Oylik",
     "earnings": "Daromadlar",
-    "spending": "Xarajatlar"
+    "spending": "Xarajatlar",
+    "currencySuffix": "so'm"
   },
   "vehicles": {
     "title": "Transport vositalari",
@@ -1595,7 +1628,8 @@
     "applyError": "Qidiruvni qo'llashda xatolik",
     "alertsOn": "Bildirishnomalar yoqilgan",
     "alertsToggle": "Yangi e'lonlar haqida xabar",
-    "alertsUpdateError": "Bildirishnomalarni yangilashda xatolik"
+    "alertsUpdateError": "Bildirishnomalarni yangilashda xatolik",
+    "loadError": "Saqlangan qidiruvlarni yuklab bo'lmadi."
   },
   "accountRestriction": {
     "blockedTitle": "Hisob bloklangan",
@@ -1655,8 +1689,17 @@
       "confirmResolve": "Jaloba hal qilingan deb belgilansinmi?",
       "confirmDismiss": "Jaloba rad etilsinmi?",
       "resolvedSuccess": "Jaloba yangilandi",
-      "resolveError": "Jalobani yangilab bo'lmadi"
-    }
+      "resolveError": "Jalobani yangilab bo'lmadi",
+      "resolutionAction": "Jazo",
+      "actions": {
+        "none": "Jazosiz",
+        "warn": "Ogohlantirish",
+        "suspend_7": "7 kun to'xtatish",
+        "suspend_30": "30 kun to'xtatish",
+        "block": "Bloklash"
+      }
+    },
+    "historyLoadError": "Jalobalar tarixini yuklab bo'lmadi."
   },
   "driverVerification": {
     "requiredTitle": "Hisob tasdiqlanmagan",
@@ -1683,7 +1726,7 @@
     "analyticsSubtitle": "Buyurtmalar va haydovchilar tahlili",
     "statisticsTitle": "Dispetcher statistikasi",
     "statisticsSubtitle": "Tayinlashlar va samaradorlik",
-    "updaterAnalyticsTitle": "Updater analitikasi",
+    "updaterAnalyticsTitle": "Staff analitika",
     "updaterAnalyticsSubtitle": "Yangilanishlar tahlili",
     "period7d": "7 kun",
     "period30d": "30 kun",
@@ -1763,6 +1806,7 @@
     "ordersUpdatedLabel": "Yangilangan buyurtmalar:",
     "assignDriver": "Haydovchi tayinlash",
     "reassignDriver": "Haydovchini qayta tayinlash",
+    "assignmentNotFound": "Faol tayinlash topilmadi. Sahifani yangilab qayta urinib ko'ring.",
     "createdAtLabel": "Yaratilgan:",
     "driverColon": "Haydovchi:"
   },
@@ -1823,7 +1867,12 @@
     "monthlyStatistics": "Oylik statistika"
   },
   "errors": {
-    "networkError": "Internetga ulanib bo'lmadi",
+    "networkError": "Internetga ulanib bo'lmadi. Internet aloqasini tekshiring.",
+    "networkGeneric": "Network xatolik yuz berdi.",
+    "serverUnreachable": "Backend serverga ulanib bo'lmadi. Server ishlayotganini tekshiring.",
+    "timeout": "So'rov vaqti tugadi. Internet aloqasini tekshiring.",
+    "rateLimited": "Juda ko'p so'rov yuborildi. Biroz kutib qayta urinib ko'ring.",
+    "generic": "Xatolik yuz berdi.",
     "serverError": "Server xatosi",
     "unknownError": "Noma'lum xatolik",
     "tryAgain": "Qayta urinib ko'ring"
@@ -2143,6 +2192,15 @@
     "noteAdded": "Eslatma qo'shildi",
     "orderCancelled": "Buyurtma bekor qilindi",
     "returnsQuality": "Qaytarish sifati",
+    "returnQualitySaved": "Qaytarish sifati saqlandi",
+    "returnQualitySaveFailed": "Qaytarish sifati saqlanmadi",
+    "returnNotePlaceholder": "Izoh",
+    "returnStatusOk": "OK",
+    "returnStatusOpened": "Ochilgan",
+    "returnStatusDamaged": "Shikastlangan",
+    "actionDoneNote": "Bajarildi: eslatma",
+    "actionDoneCancel": "Bajarildi: bekor qilish",
+    "actionDoneReturnQuality": "Bajarildi: qaytarish sifati",
     "update": "Yangilash",
     "classify": "Tasniflash",
     "noteLabel": "Eslatma",

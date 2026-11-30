@@ -11,6 +11,7 @@ import { ScreenBackground } from '../components/ScreenBackground';
 import { AppHeader } from '../components/AppHeader';
 import { useTranslation } from '../hooks/useTranslation';
 import { extractPaymentCheckoutUrl } from '../utils/paymentCheckout';
+import { paymentMethodDisplayName } from '../utils/paymentMethods';
 import { getApiErrorMessage } from '../services/errorService';
 import { toastService } from '../services/toastService';
 import { useAuth } from '../context/AuthContext';
@@ -150,7 +151,7 @@ const PaymentCheckoutScreen = () => {
         <Card variant="soft" style={styles.card}>
           <Text style={styles.amount}>{formatAmount(payment.amount, payment.currency)}</Text>
           <Text style={styles.method}>
-            {t('payments.methodLabel')}: {payment.payment_method.toUpperCase()}
+            {t('payments.methodLabel')}: {paymentMethodDisplayName(payment.payment_method, t)}
           </Text>
           <View style={[styles.statusBadge, { backgroundColor: `${colors.warning}22` }]}>
             <Text style={[styles.statusText, { color: colors.warning }]}>

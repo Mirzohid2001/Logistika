@@ -7,7 +7,7 @@ import { PRODUCTION_API_BASE_URL, PRODUCTION_SUBSCRIPTIONS_ENFORCED } from './pr
  */
 export const PROD_API_BASE_URL = '';
 
-/** Separate local API port so Logistika can run alongside another project. */
+/** Separate local API port so Logivo can run alongside another project. */
 export const DEV_API_PORT = 18083;
 
 /** Dev buildda o'chirilgan; release buildda `production.ts` dan olinadi. */

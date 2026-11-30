@@ -33,12 +33,14 @@ const UpdaterOrderHistoryScreen = () => {
   const styles = useThemedStyles(createStyles);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [orderIdFilter, setOrderIdFilter] = useState('');
 
   const loadOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const params: { order_id?: number } = {};
       if (orderIdFilter) {
         params.order_id = parseInt(orderIdFilter, 10);
@@ -47,11 +49,13 @@ const UpdaterOrderHistoryScreen = () => {
       setOrders(data);
     } catch (error) {
       console.error('Error loading order history:', error);
+      setOrders([]);
+      setLoadError(t('dispatcherOps.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [orderIdFilter]);
+  }, [orderIdFilter, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -129,10 +133,20 @@ const UpdaterOrderHistoryScreen = () => {
           }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
           ListEmptyComponent={
-            <EmptyState
-              title={t('updaterLists.noHistory')}
-              message={t('updaterLists.noHistoryMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('dispatcherLists.retry')}
+                onActionPress={() => void loadOrders()}
+              />
+            ) : (
+              <EmptyState
+                title={t('updaterLists.noHistory')}
+                message={t('updaterLists.noHistoryMessage')}
+              />
+            )
           }
         />
       )}

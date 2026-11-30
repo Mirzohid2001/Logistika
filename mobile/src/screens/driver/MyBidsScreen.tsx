@@ -263,9 +263,10 @@ const MyBidsScreen = () => {
       <ScreenBackground>
         <AppHeader variant="hero" title={t('bids.myBids')} />
         <EmptyState
+          variant="error"
           title={t('common.error')}
           message={loadError}
-          actionText={t('dashboard.retry')}
+          actionText={t('common.retry')}
           onActionPress={loadBids}
         />
       </ScreenBackground>

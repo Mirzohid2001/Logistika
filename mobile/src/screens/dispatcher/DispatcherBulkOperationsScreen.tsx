@@ -15,6 +15,7 @@ import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { EmptyState } from '../../components/EmptyState';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { AppHeader } from '../../components/AppHeader';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -30,6 +31,7 @@ const DispatcherBulkOperationsScreen = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrders, setSelectedOrders] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [action, setAction] = useState<'assign' | 'cancel' | 'reassign'>('assign');
   const [driverId, setDriverId] = useState('');
   const [notes, setNotes] = useState('');
@@ -38,14 +40,17 @@ const DispatcherBulkOperationsScreen = () => {
   const loadOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await dispatcherService.getOrders({ status: 'active' });
       setOrders(data);
     } catch (error) {
       console.error('Error loading orders:', error);
+      setOrders([]);
+      setLoadError(t('orders.loadErrorWithRetry'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -243,9 +248,19 @@ const DispatcherBulkOperationsScreen = () => {
           keyExtractor={(item) => item.id.toString()}
           scrollEnabled={false}
           ListEmptyComponent={
-            <Card>
-              <Text style={styles.emptyText}>{t('dispatcherLists.bulkNoOrders')}</Text>
-            </Card>
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('orders.retry')}
+                onActionPress={() => void loadOrders()}
+              />
+            ) : (
+              <Card>
+                <Text style={styles.emptyText}>{t('dispatcherLists.bulkNoOrders')}</Text>
+              </Card>
+            )
           }
         />
       </ScrollView>

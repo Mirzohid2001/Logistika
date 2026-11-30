@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Image,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { advertisementsService } from '../../services/advertisementsService';
@@ -31,18 +30,21 @@ const MyAdvertisementsScreen = () => {
   const styles = useThemedStyles(createStyles);
   const [advertisements, setAdvertisements] = useState<Advertisement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAdvertisements = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const data = await advertisementsService.getMyAdvertisements();
       const results = Array.isArray(data) ? data : [];
       setAdvertisements(results);
     } catch (error: any) {
       console.error('Error loading my advertisements:', error);
+      setAdvertisements([]);
       if (error.response?.status !== 404) {
-        Alert.alert(t('common.error'), t('advertisements.myAdsLoadError'));
+        setLoadError(t('advertisements.myAdsLoadError'));
       }
     } finally {
       setLoading(false);
@@ -159,10 +161,22 @@ const MyAdvertisementsScreen = () => {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
         ListEmptyComponent={
-          <EmptyState
-            title={t('advertisements.noMyAdvertisements')}
-            message={t('advertisements.noMyAdvertisementsMessage')}
-          />
+          loadError ? (
+            <EmptyState
+              variant="error"
+              title={t('common.error')}
+              message={loadError}
+              actionText={t('common.retry')}
+              onActionPress={() => {
+                void loadAdvertisements();
+              }}
+            />
+          ) : (
+            <EmptyState
+              title={t('advertisements.noMyAdvertisements')}
+              message={t('advertisements.noMyAdvertisementsMessage')}
+            />
+          )
         }
       />
       <View style={styles.fabContainer}>

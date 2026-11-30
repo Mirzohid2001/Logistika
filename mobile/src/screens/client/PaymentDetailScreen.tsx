@@ -21,6 +21,7 @@ import { AppHeader } from '../../components/AppHeader';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getApiErrorMessage } from '../../services/errorService';
 import { extractPaymentCheckoutUrl, isPaymentAwaitingCheckout } from '../../utils/paymentCheckout';
+import { paymentMethodDisplayName } from '../../utils/paymentMethods';
 import { spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { useThemedStyles } from '../../theme/useThemedStyles';
 import type { AppColors } from '../../theme/colors';
@@ -193,20 +194,8 @@ const PaymentDetailScreen = () => {
     }
   };
 
-  const getPaymentMethodName = (method: string) => {
-    switch (method) {
-      case 'click':
-        return 'Click';
-      case 'payme':
-        return 'Payme';
-      case 'uzum':
-        return 'Uzum';
-      case 'mock':
-        return t('payments.mockMethod');
-      default:
-        return method;
-    }
-  };
+  const getPaymentMethodName = (method: string) =>
+    paymentMethodDisplayName(method, t);
 
   if (loading && !payment) {
     return (

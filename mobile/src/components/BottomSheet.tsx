@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, borderRadius, fontSize, fontWeight } from '../theme';
 import type { AppColors } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface BottomSheetProps {
   visible: boolean;
@@ -39,6 +40,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   contentStyle,
 }) => {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   const body = scrollable ? (
@@ -67,7 +69,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               <TouchableOpacity
                 onPress={onClose}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
+                accessibilityLabel={t('common.close')}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Text style={styles.close}>✕</Text>
               </TouchableOpacity>

@@ -406,7 +406,13 @@ const AdvertisementDetailScreen = () => {
           <TouchableOpacity
             onPress={handleToggleFavorite}
             style={styles.favoriteButton}
-            disabled={favoriteLoading}>
+            disabled={favoriteLoading}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isFavorite
+                ? t('advertisements.removeFromFavorites')
+                : t('advertisements.addToFavorites')
+            }>
             <MaterialIcons
               name={isFavorite ? 'favorite' : 'favorite-border'}
               size={22}

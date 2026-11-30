@@ -32,6 +32,7 @@ const DispatcherOrdersScreen = () => {
   const { t, currentLanguage } = useTranslation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,13 +72,16 @@ const DispatcherOrdersScreen = () => {
       }
 
       setOrders(sortedData);
+      setLoadError(null);
     } catch (error) {
       console.error('Error loading orders:', error);
+      setOrders([]);
+      setLoadError(t('orders.loadErrorWithRetry'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [statusFilter, searchQuery, dateFrom, dateTo, sortBy]);
+  }, [statusFilter, searchQuery, dateFrom, dateTo, sortBy, t]);
 
   useEffect(() => {
     if (searchTimeoutRef.current) {
@@ -254,7 +258,10 @@ const DispatcherOrdersScreen = () => {
           />
           <TouchableOpacity
             style={styles.filterButton}
-            onPress={() => setShowFilters(!showFilters)}>
+            onPress={() => setShowFilters(!showFilters)}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.filter')}
+            accessibilityState={{ expanded: showFilters }}>
             <MaterialIcons
               name={showFilters ? 'filter-list' : 'filter-list-off'}
               size={24}
@@ -267,7 +274,9 @@ const DispatcherOrdersScreen = () => {
               const currentIndex = sortOptions.findIndex(opt => opt.value === sortBy);
               const nextIndex = (currentIndex + 1) % sortOptions.length;
               setSortBy(sortOptions[nextIndex].value as any);
-            }}>
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.sort')}>
             <MaterialIcons name="sort" size={24} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -358,10 +367,20 @@ const DispatcherOrdersScreen = () => {
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
           }
           ListEmptyComponent={
-            <EmptyState
-              title={t('dispatcherLists.noOrders')}
-              message={t('dispatcherLists.noOrdersMessage')}
-            />
+            loadError ? (
+              <EmptyState
+                variant="error"
+                title={t('common.error')}
+                message={loadError}
+                actionText={t('orders.retry')}
+                onActionPress={() => void loadOrders()}
+              />
+            ) : (
+              <EmptyState
+                title={t('dispatcherLists.noOrders')}
+                message={t('dispatcherLists.noOrdersMessage')}
+              />
+            )
           }
         />
       )}
