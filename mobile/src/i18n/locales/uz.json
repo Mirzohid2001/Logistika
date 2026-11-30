@@ -1806,6 +1806,7 @@
     "ordersUpdatedLabel": "Yangilangan buyurtmalar:",
     "assignDriver": "Haydovchi tayinlash",
     "reassignDriver": "Haydovchini qayta tayinlash",
+    "assignmentNotFound": "Faol tayinlash topilmadi. Sahifani yangilab qayta urinib ko'ring.",
     "createdAtLabel": "Yaratilgan:",
     "driverColon": "Haydovchi:"
   },

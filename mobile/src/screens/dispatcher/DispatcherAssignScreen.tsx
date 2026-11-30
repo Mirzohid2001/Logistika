@@ -31,7 +31,11 @@ const DispatcherAssignScreen = () => {
   const route = useRoute();
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { orderId, isReassign } = route.params as { orderId: number; isReassign?: boolean };
+  const { orderId, assignmentId, isReassign } = route.params as {
+    orderId: number;
+    assignmentId?: number;
+    isReassign?: boolean;
+  };
 
   const [drivers, setDrivers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +82,11 @@ const DispatcherAssignScreen = () => {
     setAssigning(true);
     try {
       if (isReassign) {
-        await dispatcherService.reassignDriver(orderId, selectedDriver, notes);
+        if (!assignmentId) {
+          Alert.alert(t('common.error'), t('dispatcherOps.assignmentNotFound'));
+          return;
+        }
+        await dispatcherService.reassignDriver(assignmentId, selectedDriver, notes);
         Vibration.vibrate(20);
         toastService.success(t('dispatcherLists.reassignSuccess'));
         setActionDone(true);

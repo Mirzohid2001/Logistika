@@ -35,8 +35,13 @@ export const dispatcherService = {
     });
   },
 
-  async reassignDriver(orderId: number, driverId: number, notes?: string): Promise<DispatcherAssignment> {
-    return apiService.post(`/dispatcher/orders/${orderId}/reassign/`, {
+  /** Backend expects DispatcherAssignment pk in the URL (not order id). */
+  async reassignDriver(
+    assignmentId: number,
+    driverId: number,
+    notes?: string,
+  ): Promise<DispatcherAssignment> {
+    return apiService.post(`/dispatcher/orders/${assignmentId}/reassign/`, {
       driver_id: driverId,
       notes: notes || '',
     });

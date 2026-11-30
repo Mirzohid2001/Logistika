@@ -122,7 +122,18 @@ const DispatcherOrderDetailScreen = () => {
   };
 
   const handleReassign = () => {
-    (navigation as any).navigate('DispatcherAssign', { orderId: id, isReassign: true });
+    const activeAssignment = order?.assignments?.find(a =>
+      a.status === 'assigned' || a.status === 'reassigned',
+    ) || order?.assignments?.[0];
+    if (!activeAssignment?.id) {
+      Alert.alert(t('common.error'), t('dispatcherOps.assignmentNotFound'));
+      return;
+    }
+    (navigation as any).navigate('DispatcherAssign', {
+      orderId: id,
+      assignmentId: activeAssignment.id,
+      isReassign: true,
+    });
   };
 
   const handleAddNote = () => {

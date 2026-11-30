@@ -221,11 +221,9 @@ const NotificationsScreen = () => {
             </View>
             <View style={styles.notificationContent}>
               <Text style={[styles.title, !item.is_read && styles.titleBold]}>
-                {item.notification_type === 'stop_alert'
-                  ? t('notifications.stopAlert')
-                  : item.notification_type === 'route_deviation'
-                    ? t('notifications.routeDeviation')
-                    : item.title}
+                {t(`notificationSettings.types.${item.notification_type}`, {
+                  defaultValue: item.title,
+                })}
               </Text>
               <Text style={styles.message} numberOfLines={2}>
                 {item.message}

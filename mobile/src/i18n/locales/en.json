@@ -1806,6 +1806,7 @@
     "ordersUpdatedLabel": "Updated orders:",
     "assignDriver": "Assign driver",
     "reassignDriver": "Reassign driver",
+    "assignmentNotFound": "No active assignment found. Refresh and try again.",
     "createdAtLabel": "Created:",
     "driverColon": "Driver:"
   },
