@@ -315,14 +315,9 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         user.save()
         initialize_marketplace_trial(user, device_id=device_id)
         if company_inn and user.is_client:
-            from .models import Company, CompanyMember
+            from .company import ensure_company_membership
 
-            company, _ = Company.objects.get_or_create(inn=company_inn)
-            CompanyMember.objects.get_or_create(
-                company=company,
-                user=user,
-                defaults={'role': CompanyMember.ROLE_ADMIN},
-            )
+            ensure_company_membership(user, company_inn)
         return user
 
 

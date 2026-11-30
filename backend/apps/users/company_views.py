@@ -8,6 +8,7 @@ from apps.users.models import Company, CompanyMember, User
 from apps.users.permissions import IsClient
 from apps.users.serializers import UserSerializer
 from apps.users.inn import validate_company_inn
+from apps.users.company import ensure_company_membership, is_company_admin
 from apps.common.openapi import EmptySerializer, PhoneRequestSerializer
 
 
@@ -42,6 +43,12 @@ class CompanyProfileView(APIView):
         company = self._company(request.user)
         if not company:
             return Response({'error': 'Kompaniya topilmadi'}, status=status.HTTP_404_NOT_FOUND)
+        # Legal and bank details are editable by company admins only.
+        if not is_company_admin(request.user):
+            return Response(
+                {'error': "Faqat kompaniya admini rekvizitlarni o'zgartira oladi"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         updatable = {
             'name': 255,
             'address': 500,
@@ -142,13 +149,7 @@ class CompanyBootstrapView(APIView):
         except ValueError as exc:
             return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        company, _ = Company.objects.get_or_create(inn=inn)
-        membership, _ = CompanyMember.objects.get_or_create(
-            company=company,
-            user=request.user,
-            defaults={'role': CompanyMember.ROLE_ADMIN},
-        )
-        if membership.role != CompanyMember.ROLE_ADMIN:
-            membership.role = CompanyMember.ROLE_ADMIN
-            membership.save(update_fields=['role'])
-        return Response({'company_inn': company.inn, 'role': membership.role})
+        # Never promotes: an existing member keeps their role, and a newcomer is admin
+        # only if the company has no admin yet.
+        membership = ensure_company_membership(request.user, inn)
+        return Response({'company_inn': membership.company_id, 'role': membership.role})

@@ -27,7 +27,7 @@ from apps.subscriptions.trial import (
     normalize_device_id,
 )
 from apps.users.inn import inn_already_registered, validate_company_inn
-from apps.users.models import Company, CompanyMember, User
+from apps.users.models import User
 from apps.users.phone import is_valid_uz_phone, normalize_phone, phone_lookup_variants
 from apps.users.roles import normalize_registration_roles
 from apps.users.serializers import UserSerializer
@@ -280,12 +280,9 @@ def _find_or_create_user(identity: dict, flow: dict) -> User:
     user.save()
 
     if company_inn and not is_driver:
-        company, _ = Company.objects.get_or_create(inn=company_inn)
-        CompanyMember.objects.get_or_create(
-            company=company,
-            user=user,
-            defaults={'role': CompanyMember.ROLE_ADMIN},
-        )
+        from .company import ensure_company_membership
+
+        ensure_company_membership(user, company_inn)
     initialize_marketplace_trial(user, device_id=flow.get('device_id'))
     return user
 

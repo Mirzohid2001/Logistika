@@ -93,3 +93,28 @@ class LocationAPITest(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data[0]['name'], 'Toshkent')
+
+
+class NestedCityLanguageTest(TestCase):
+    """A city nested in another serializer must follow the request language too."""
+
+    def test_nested_city_uses_request_language(self):
+        from rest_framework import serializers
+        from rest_framework.test import APIRequestFactory
+        from rest_framework.request import Request
+        from .serializers import CitySerializer
+
+        country = Country.objects.create(name_ru='Узбекистан', name_en='Uzbekistan', name_uz="O'zbekiston", code='L9')
+        city = City.objects.create(
+            country=country, name_ru='Самарканд', name_en='Samarkand', name_uz='Samarqand',
+            latitude='39.654200', longitude='66.959700',
+        )
+
+        class Holder(serializers.Serializer):
+            city = CitySerializer(read_only=True)
+
+        request = Request(APIRequestFactory().get('/', HTTP_ACCEPT_LANGUAGE='uz'))
+        data = Holder({'city': city}, context={'request': request}).data['city']
+        self.assertEqual(data['name'], 'Samarqand')
+        self.assertEqual(data['country']['name'], "O'zbekiston")
+        self.assertEqual(data['latitude'], '39.654200')
