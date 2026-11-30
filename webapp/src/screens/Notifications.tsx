@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { Notifications as NotificationsApi } from '../api/endpoints';
 import type { AppNotification } from '../api/types';
-import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, useAsync } from '../components/ui';
+import Icon from '../components/Icon';
 import { date } from '../format';
 import { useUnread } from '../unread';
 import { t } from '../i18n';
@@ -48,23 +49,24 @@ export default function Notifications() {
     <div className="page">
       <BackHeader title={t('Уведомления')} />
       {unread > 0 && (
-        <button className="btn ghost" style={{ marginBottom: 6 }} onClick={readAll}>
+        <button className="btn ghost sm" style={{ margin: '-8px 0 8px -12px' }} onClick={readAll}>
+          <Icon name="check" size={16} />
           {t('Прочитать все ({n})', { n: unread })}
         </button>
       )}
       <ErrorBox error={error} />
       {loading ? (
-        <Spinner />
+        <SkeletonList count={4} />
       ) : items.length === 0 ? (
-        <Empty>{t('Уведомлений пока нет.')}</Empty>
+        <Empty icon="bell">{t('Уведомлений пока нет.')}</Empty>
       ) : (
         items.map((n) => (
           <button key={n.id} className={`card link notif ${n.is_read ? '' : 'unread'}`} onClick={() => open(n)}>
             <div className="row between">
               <b className="grow">{n.title}</b>
-              <span className="muted small">{date(n.created_at, true)}</span>
+              <span className="muted small" style={{ flex: 'none' }}>{date(n.created_at, true)}</span>
             </div>
-            <div className="small" style={{ marginTop: 4 }}>
+            <div className="small" style={{ marginTop: 4, color: 'var(--subtitle)' }}>
               {n.message}
             </div>
           </button>

@@ -4,7 +4,7 @@ import { Ads } from '../../api/endpoints';
 import type { Advertisement } from '../../api/types';
 import AdCard from '../../components/AdCard';
 import CitySelect from '../../components/CitySelect';
-import { Empty, ErrorBox, Spinner } from '../../components/ui';
+import { Empty, ErrorBox, PageHeader, SkeletonList, Spinner } from '../../components/ui';
 import { CARGO_CATEGORIES } from '../../format';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
@@ -55,7 +55,7 @@ export default function FindCargo() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('Поиск грузов')}</h1>
+      <PageHeader title={t('Поиск грузов')} />
       {needsVerification && (
         <div className="notice">
           {verifyBefore}
@@ -63,7 +63,7 @@ export default function FindCargo() {
           {verifyAfter}
         </div>
       )}
-      <div className="two" style={{ marginBottom: 10 }}>
+      <div className="two" style={{ marginBottom: 12 }}>
         <CitySelect value={from} onChange={setFrom} placeholder={t('Откуда: все')} allowEmpty />
         <CitySelect value={to} onChange={setTo} placeholder={t('Куда: все')} allowEmpty />
       </div>
@@ -98,9 +98,9 @@ export default function FindCargo() {
         <AdCard key={ad.id} ad={ad} />
       ))}
       {loading ? (
-        <Spinner />
+        items.length === 0 ? <SkeletonList /> : <Spinner />
       ) : items.length === 0 ? (
-        <Empty>{t('Подходящих грузов нет. Попробуйте изменить фильтры.')}</Empty>
+        <Empty icon="search">{t('Подходящих грузов нет. Попробуйте изменить фильтры.')}</Empty>
       ) : (
         hasMore && (
           <button className="btn secondary block" style={{ marginTop: 12 }} onClick={() => load(page + 1)}>

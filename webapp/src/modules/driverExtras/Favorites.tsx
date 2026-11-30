@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdCard from '../../components/AdCard';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { haptic } from '../../telegram';
 import { t } from '../../i18n';
 import { FavoritesApi, type Favorite } from './api';
@@ -60,7 +61,7 @@ export default function Favorites() {
               title={t('Убрать из избранного')}
               onClick={() => remove(fav)}
             >
-              ★
+              <Icon name="star" size={22} filled strokeWidth={1.4} />
             </button>
           </div>
         ))
@@ -100,7 +101,8 @@ export function FavoriteButton({ adId }: { adId: number }) {
 
   return (
     <button className="btn secondary" disabled={busy || loading} onClick={toggle} aria-pressed={Boolean(fav)}>
-      {fav ? `★ ${t('В избранном')}` : `☆ ${t('В избранное')}`}
+      <Icon name="star" size={18} filled={Boolean(fav)} />
+      {fav ? t('В избранном') : t('В избранное')}
     </button>
   );
 }

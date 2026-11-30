@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { date, money } from '../../format';
 import { haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -152,11 +153,14 @@ export default function Earnings() {
       )}
 
       <Link to="/analytics" className="card link row" style={{ marginTop: 10 }}>
+        <span className="menu-icon">
+          <Icon name="chart" size={18} />
+        </span>
         <span className="grow">
           <b>{t('Подробная аналитика')}</b>
           <div className="muted small">{t('Лучшие маршруты и часы, заработок за период')}</div>
         </span>
-        <span className="muted">›</span>
+        <Icon name="chevronRight" size={18} className="chev" />
       </Link>
 
       <div className="section-title">{t('Вывод средств')}</div>

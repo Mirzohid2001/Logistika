@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import AdCard from '../../components/AdCard';
 import CitySelect from '../../components/CitySelect';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { CARGO_CATEGORIES, date, money, weight } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -199,7 +200,8 @@ export default function SavedSearches() {
         />
       ) : (
         <button className="btn secondary block" onClick={() => setCreating(true)}>
-          + {t('Новый поиск')}
+          <Icon name="plus" size={18} />
+          {t('Новый поиск')}
         </button>
       )}
 

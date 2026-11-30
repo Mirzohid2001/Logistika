@@ -41,3 +41,60 @@ button.card.dsp-pick.selected { border-color: var(--accent); }
 .dsp-table td { text-align: right; padding: 6px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .dsp-table th:first-child, .dsp-table td:first-child { text-align: left; }
 .dsp-table td + td, .dsp-table th + th { padding-left: 10px; }
+
+/* ---- operations: maps, monitoring, bulk, export ---- */
+.dsp-map { height: 300px; }
+.dsp-map.tall { height: min(58vh, 520px); }
+/* Leaflet SVG markers: CSS beats presentation attributes, so theme tokens apply. */
+.dsp-mk { fill: var(--accent); stroke: var(--card); stroke-width: 2; fill-opacity: 1; }
+.dsp-mk.success { fill: var(--success); }
+.dsp-mk.warning { fill: var(--warning); }
+.dsp-mk.danger { fill: var(--danger); }
+.dsp-mk.muted { fill: var(--hint); }
+.dsp-mk.selected { stroke: var(--text); stroke-width: 3; }
+.dsp-stop { stroke-width: 2; }
+.dsp-line-plan { stroke: var(--hint); stroke-dasharray: 8 6; fill: none; stroke-opacity: .9; }
+.dsp-line-track { stroke: var(--accent); fill: none; stroke-opacity: .9; }
+.dsp-legend { gap: 12px; padding: 8px 2px 0; color: var(--hint); }
+.dsp-legend .row { gap: 6px; }
+.dsp-swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
+.dsp-swatch.success { background: var(--success); }
+.dsp-swatch.warning { background: var(--warning); }
+.dsp-swatch.danger { background: var(--danger); }
+.dsp-swatch.muted { background: var(--hint); }
+
+.dsp-live { gap: 8px; margin-bottom: 10px; }
+.dsp-live .badge { display: inline-flex; align-items: center; gap: 6px; }
+.dsp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .6; }
+.dsp-dot.on { opacity: 1; animation: dsp-pulse 1.6s ease-in-out infinite; }
+@keyframes dsp-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dsp-dot.on { animation: none; } }
+
+.dsp-exc { border-left: 3px solid var(--accent); }
+.dsp-exc.danger { border-left-color: var(--danger); }
+.dsp-exc.warning { border-left-color: var(--warning); }
+.dsp-exc.muted { border-left-color: var(--hint); }
+.btn.dsp-sm { min-height: 36px; padding: 8px 12px; font-size: 14px; }
+.btn-row.wrap { flex-wrap: wrap; }
+.dsp-steps { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--hint); }
+.dsp-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 4px 10px; }
+.dsp-chip-label { align-self: center; flex: none; }
+
+.dsp-checkbox {
+  width: 22px; height: 22px; border-radius: 6px; flex: none; align-self: flex-start; margin-top: 2px;
+  border: 2px solid color-mix(in srgb, var(--hint) 50%, transparent);
+}
+.dsp-checkbox.on { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }
+.dsp-results { list-style: none; margin: 8px 0 0; padding: 0; }
+.dsp-results li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.dsp-results li.ok span { color: var(--success); }
+.dsp-results li.fail span { color: var(--danger); text-align: right; }
+.dsp-sticky {
+  position: sticky; bottom: calc(var(--tabbar-h, 60px) + var(--safe-bottom, 0px)); z-index: 5; margin-top: 12px;
+  padding-top: 8px; background: linear-gradient(transparent, var(--bg) 30%);
+}
+
+.dsp-scroll-x { overflow-x: auto; }
+.dsp-export td { vertical-align: top; }
+.dsp-export td, .dsp-export th { text-align: left !important; }
+.dsp-note { max-width: 220px; white-space: normal; }

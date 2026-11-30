@@ -1,14 +1,17 @@
 /* ---- driver extras: earnings, analytics, lanes, matches, saved searches, favorites ---- */
-.dx-hero { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.dx-hero .dx-amount { font-size: 28px; font-weight: 800; margin: 4px 0 2px; word-break: break-word; }
+.dx-hero { background: var(--accent-soft); border-color: transparent; box-shadow: none; }
+.dx-hero .dx-amount {
+  font-size: 30px; font-weight: 750; letter-spacing: -.02em; margin: 4px 0 2px; word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
 
 .dx-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .dx-stats.two-col { grid-template-columns: 1fr 1fr; }
 .dx-stat { min-width: 0; }
 .dx-stat .muted { font-size: 12px; }
-.dx-stat b { display: block; font-size: 15px; margin-top: 2px; overflow-wrap: anywhere; }
-.dx-stat b.success { color: var(--success); }
-.dx-stat b.warning { color: var(--warning); }
+.dx-stat b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.dx-stat b.success { color: var(--success-ink, var(--success)); }
+.dx-stat b.warning { color: var(--warning-ink, var(--warning)); }
 .dx-stat b.accent { color: var(--accent-strong); }
 
 .dx-chart { display: flex; align-items: flex-end; gap: 4px; height: 150px; margin-top: 12px; }
@@ -37,10 +40,10 @@
 .chip.dx-chip-plain.active { border-color: var(--accent); }
 
 .dx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.dx-actions .btn { min-height: 38px; padding: 8px 12px; font-size: 14px; }
+.dx-actions .btn { min-height: 40px; padding: 8px 14px; font-size: 14px; border-radius: 10px; }
 
 .dx-score {
-  flex: none; font-weight: 800; font-size: 15px; color: var(--success);
+  flex: none; font-weight: 800; font-size: 15px; color: var(--success-ink, var(--success));
   background: color-mix(in srgb, var(--success) 14%, transparent); border-radius: 10px; padding: 4px 8px;
 }
 .dx-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -62,9 +65,10 @@
 .dx-fav-wrap { position: relative; }
 .dx-fav-wrap .card.link { padding-right: 52px; }
 .dx-fav-btn {
-  position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 50%;
-  background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: #F5A623;
+  position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; line-height: 1; cursor: pointer; color: var(--star, #F5A623);
 }
+.dx-fav-btn:active:not(:disabled) { background: var(--press); }
 .dx-fav-btn:disabled { opacity: .4; }
 .dx-fav-wrap + .dx-fav-wrap { margin-top: 10px; }
 

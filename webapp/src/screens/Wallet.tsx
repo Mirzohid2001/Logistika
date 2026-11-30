@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Me, Payments } from '../api/endpoints';
 import type { Payment, PaymentMethod } from '../api/types';
-import { BackHeader, Empty, ErrorBox, toast, useAsync } from '../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, toast, useAsync } from '../components/ui';
+import Icon from '../components/Icon';
 import { date, money } from '../format';
 import { useAuth } from '../auth';
 import { haptic, openExternal } from '../telegram';
@@ -131,13 +132,14 @@ export default function Wallet() {
       <BackHeader title={t('Баланс и платежи')} />
       <ErrorBox error={balances.error} />
       <div className="balance-grid">
-        {list.map((b) => (
-          <div key={b.id} className="card">
-            <div className="muted small">{b.type === 'order' ? t('На заказы') : t('На комиссию')}</div>
-            <div className="price" style={{ fontSize: 20, marginTop: 4 }}>
-              {money(b.available, b.base_currency)}
+        {list.map((b, i) => (
+          <div key={b.id} className={`card stat${i === 0 ? ' primary' : ''}`}>
+            <div className="stat-label">
+              <Icon name={b.type === 'order' ? 'wallet' : 'tag'} size={16} />
+              {b.type === 'order' ? t('На заказы') : t('На комиссию')}
             </div>
-            {b.reserved > 0 && <div className="muted small">{t('в резерве {amount}', { amount: money(b.reserved, b.base_currency) })}</div>}
+            <div className="stat-value">{money(b.available, b.base_currency)}</div>
+            {b.reserved > 0 && <div className="stat-sub">{t('в резерве {amount}', { amount: money(b.reserved, b.base_currency) })}</div>}
           </div>
         ))}
       </div>
@@ -154,7 +156,7 @@ export default function Wallet() {
           <div className="section-title">{t('К оплате')}</div>
           {pendingFees.map((f) => (
             <div key={f.id} className="card row between">
-              <div>
+              <div className="grow">
                 <b>{t('Комиссия за заказ №{id}', { id: typeof f.order === 'number' ? f.order : f.order.id })}</b>
                 <div className="muted small">{date(f.created_at)}</div>
               </div>
@@ -168,7 +170,7 @@ export default function Wallet() {
 
       <div className="section-title">{t('Пополнить')}</div>
       <div className="card">
-        <div className="chips">
+        <div className="chips segmented">
           <button className={`chip ${balanceType === 'order' ? 'active' : ''}`} onClick={() => setBalanceType('order')}>
             {t('На заказы')}
           </button>
@@ -189,7 +191,7 @@ export default function Wallet() {
           />
           <select
             className="input"
-            style={{ width: 90 }}
+            style={{ width: 96, flex: 'none' }}
             value={currency}
             onChange={(e) => setCurrency(e.target.value as 'UZS' | 'USD')}
           >
@@ -204,10 +206,10 @@ export default function Wallet() {
             </button>
           ))}
         </div>
-        <div className="section-title" style={{ margin: '4px 4px 8px' }}>
+        <div className="section-title" style={{ margin: '8px 2px 8px' }}>
           {t('Способ оплаты')}
         </div>
-        <div className="chips">
+        <div className="chips segmented">
           {METHODS.map((m) => (
             <button key={m.id} className={`chip ${method === m.id ? 'active' : ''}`} onClick={() => setMethod(m.id)}>
               {m.label}
@@ -227,19 +229,19 @@ export default function Wallet() {
       <div className="section-title">{t('История')}</div>
       <ErrorBox error={history.error} />
       {history.loading ? (
-        <div className="muted small">{t('Загрузка…')}</div>
+        <SkeletonList count={2} />
       ) : payments.length === 0 ? (
-        <Empty>{t('Платежей пока нет.')}</Empty>
+        <Empty icon="wallet">{t('Платежей пока нет.')}</Empty>
       ) : (
         payments.map((p) => {
           const st = STATUS[p.payment_status] ?? { label: p.payment_status, tone: 'muted' };
           return (
             <div key={p.id} className="card">
               <div className="row between">
-                <b>{PURPOSE[p.purpose] ?? p.purpose}</b>
-                <b>{money(p.amount, p.currency)}</b>
+                <b className="grow ellipsis">{PURPOSE[p.purpose] ?? p.purpose}</b>
+                <span className="price">{money(p.amount, p.currency)}</span>
               </div>
-              <div className="row between" style={{ marginTop: 6 }}>
+              <div className="row between" style={{ marginTop: 8 }}>
                 <span className={`badge ${st.tone}`}>{st.label}</span>
                 <span className="muted small">
                   {p.order ? `${t('заказ №{id}', { id: p.order })} · ` : ''}

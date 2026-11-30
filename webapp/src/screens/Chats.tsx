@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Chats as ChatsApi } from '../api/endpoints';
-import { Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
+import { Empty, ErrorBox, PageHeader, SkeletonList, useAsync } from '../components/ui';
 import { date, fullName } from '../format';
 import { useAuth } from '../auth';
 import { t, tMap } from '../i18n';
@@ -20,12 +20,12 @@ export default function Chats() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('Чаты')}</h1>
+      <PageHeader title={t('Чаты')} />
       <ErrorBox error={error} />
       {loading ? (
-        <Spinner />
+        <SkeletonList avatar count={4} />
       ) : chats.length === 0 ? (
-        <Empty>{t('Чаты появляются после создания заказа. Откройте заказ и нажмите «Написать».')}</Empty>
+        <Empty icon="chat">{t('Чаты появляются после создания заказа. Откройте заказ и нажмите «Написать».')}</Empty>
       ) : (
         chats.map((chat) => {
           const other = user?.id === chat.driver.id ? chat.client : chat.driver;
@@ -37,11 +37,11 @@ export default function Chats() {
               <div className="grow">
                 <div className="row between">
                   <b className="ellipsis">{fullName(other)}</b>
-                  {last && <span className="muted small">{date(last.created_at, true)}</span>}
+                  {last && <span className="muted small" style={{ flex: 'none' }}>{date(last.created_at, true)}</span>}
                 </div>
                 {chat.order && <div className="muted small ellipsis">{t('Заказ №{id} · {title}', { id: chat.order.id, title: chat.order.title })}</div>}
-                <div className="row between">
-                  <span className="small ellipsis grow">
+                <div className="row between" style={{ marginTop: 2 }}>
+                  <span className="small ellipsis grow" style={{ color: 'var(--subtitle)' }}>
                     {last && last.sender_id === user?.id ? t('Вы: {text}', { text: preview }) : preview}
                   </span>
                   {chat.unread_count > 0 && <span className="counter">{chat.unread_count}</span>}

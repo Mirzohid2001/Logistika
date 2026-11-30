@@ -1,29 +1,32 @@
+import { lazy, Suspense } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Spinner, ToastHost } from './components/ui';
 import Login from './screens/Login';
-import MyAds from './screens/client/MyAds';
-import CreateAd from './screens/client/CreateAd';
-import ClientAdDetail from './screens/client/ClientAdDetail';
-import FindCargo from './screens/driver/FindCargo';
-import DriverAdDetail from './screens/driver/DriverAdDetail';
-import MyBids from './screens/driver/MyBids';
-import Orders from './screens/Orders';
-import OrderDetail from './screens/OrderDetail';
+const MyAds = lazy(() => import('./screens/client/MyAds'));
+const CreateAd = lazy(() => import('./screens/client/CreateAd'));
+const ClientAdDetail = lazy(() => import('./screens/client/ClientAdDetail'));
+const FindCargo = lazy(() => import('./screens/driver/FindCargo'));
+const DriverAdDetail = lazy(() => import('./screens/driver/DriverAdDetail'));
+const MyBids = lazy(() => import('./screens/driver/MyBids'));
+const Orders = lazy(() => import('./screens/Orders'));
+const OrderDetail = lazy(() => import('./screens/OrderDetail'));
 import Profile from './screens/Profile';
-import Chats from './screens/Chats';
-import ChatRoom from './screens/ChatRoom';
-import Notifications from './screens/Notifications';
-import Wallet from './screens/Wallet';
-import Reviews from './screens/Reviews';
-import Complaint from './screens/Complaint';
-import Documents from './screens/driver/Documents';
-import Vehicles from './screens/driver/Vehicles';
+const Chats = lazy(() => import('./screens/Chats'));
+const ChatRoom = lazy(() => import('./screens/ChatRoom'));
+const Notifications = lazy(() => import('./screens/Notifications'));
+const Wallet = lazy(() => import('./screens/Wallet'));
+const Reviews = lazy(() => import('./screens/Reviews'));
+const Complaint = lazy(() => import('./screens/Complaint'));
+const Documents = lazy(() => import('./screens/driver/Documents'));
+const Vehicles = lazy(() => import('./screens/driver/Vehicles'));
 import { UnreadProvider, useUnread } from './unread';
 import * as driverExtras from './modules/driverExtras';
 import * as commonExtras from './modules/commonExtras';
-import DispatcherApp from './modules/dispatcher';
-import OperatorApp from './modules/operator';
+
+// Staff shells are separate chunks: clients and drivers never download them.
+const DispatcherApp = lazy(() => import('./modules/dispatcher'));
+const OperatorApp = lazy(() => import('./modules/operator'));
 import type { ModuleRoute } from './modules/types';
 
 const moduleRoutes = (role: 'client' | 'driver') =>
@@ -31,24 +34,18 @@ const moduleRoutes = (role: 'client' | 'driver') =>
     .filter((r: ModuleRoute) => !r.roles || r.roles.includes(role))
     .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
 import { t } from './i18n';
+import Icon from './components/Icon';
 
-const icons = {
-  box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',
-  tag: 'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',
-  truck: 'M1 4h14v12H1zM15 9h4l4 4v3h-8M5.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
-  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
-};
+type TabIcon = 'box' | 'search' | 'tag' | 'truck' | 'user' | 'chat';
 
-function Tab({ to, icon, label, count = 0 }: { to: string; icon: keyof typeof icons; label: string; count?: number }) {
+function Tab({ to, icon, label, count = 0 }: { to: string; icon: TabIcon; label: string; count?: number }) {
   return (
     <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-      {count > 0 && <span className="tab-badge">{count > 99 ? '99+' : count}</span>}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d={icons[icon]} />
-      </svg>
-      {label}
+      <span className="tab-ico">
+        <Icon name={icon} size={22} />
+        {count > 0 && <span className="tab-badge">{count > 99 ? '99+' : count}</span>}
+      </span>
+      <span>{label}</span>
     </NavLink>
   );
 }
@@ -60,13 +57,19 @@ export default function App() {
   if (status === 'anonymous' || !user) return <Login />;
 
   // Staff roles get their own shells; operator = "updater" in the API.
-  if (user.is_dispatcher) return <DispatcherApp />;
-  if (user.is_updater || user.is_operator) return <OperatorApp />;
+  if (user.is_dispatcher || user.is_updater || user.is_operator) {
+    return (
+      <Suspense fallback={<Spinner />}>{user.is_dispatcher ? <DispatcherApp /> : <OperatorApp />}</Suspense>
+    );
+  }
 
   if (!user.is_client && !user.is_driver) {
     return (
       <div className="page">
         <div className="hero">
+          <div className="logo">
+            <Icon name="truck" size={34} />
+          </div>
           <h1 className="page-title">Logistika</h1>
           <p className="muted">
             {t(
@@ -92,6 +95,7 @@ function Shell({ isDriver }: { isDriver: boolean }) {
   const unread = useUnread();
   return (
     <div className="app">
+      <Suspense fallback={<Spinner />}>
       <Routes>
         {isDriver ? (
           <>
@@ -120,6 +124,7 @@ function Shell({ isDriver }: { isDriver: boolean }) {
         {moduleRoutes(isDriver ? 'driver' : 'client')}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
       <nav className="tabbar">
         {isDriver ? (
           <>

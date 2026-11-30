@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Vehicles as VehiclesApi, type VehicleInput } from '../../api/endpoints';
-import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { BODY_TYPES, weight } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -69,18 +70,20 @@ export default function Vehicles() {
       <BackHeader title={t('Мои машины')} />
       <ErrorBox error={list.error} />
       {list.loading ? (
-        <Spinner />
+        <SkeletonList count={2} avatar />
       ) : (list.data ?? []).length === 0 && !adding ? (
-        <Empty>{t('Машин пока нет. Добавьте машину, чтобы видеть подходящие грузы.')}</Empty>
+        <Empty icon="truck">{t('Машин пока нет. Добавьте машину, чтобы видеть подходящие грузы.')}</Empty>
       ) : (
         list.data!.map((v) => {
           const st = STATUS[v.verification_status] ?? { label: v.verification_status, tone: 'muted' };
           return (
-            <div key={v.id} className="card row">
+            <div key={v.id} className="card row item-row">
               {v.photo ? (
                 <img src={v.photo} alt="" className="vehicle-photo" />
               ) : (
-                <div className="vehicle-photo placeholder">🚚</div>
+                <div className="vehicle-photo placeholder">
+                  <Icon name="truck" size={28} />
+                </div>
               )}
               <div className="grow">
                 <b>
@@ -94,12 +97,10 @@ export default function Vehicles() {
                   {v.has_adr ? ' · ADR' : ''}
                   {v.is_reefer ? ` · ${t('реф')}` : ''}
                 </div>
-                <span className={`badge ${st.tone}`} style={{ marginTop: 6 }}>
-                  {st.label}
-                </span>
+                <span className={`badge ${st.tone}`}>{st.label}</span>
               </div>
-              <button className="btn ghost" aria-label={t('Удалить')} onClick={() => remove(v.id)}>
-                ✕
+              <button className="btn icon ghost" aria-label={t('Удалить')} onClick={() => remove(v.id)}>
+                <Icon name="trash" size={18} />
               </button>
             </div>
           );

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ads } from '../../api/endpoints';
 import AdCard from '../../components/AdCard';
-import { Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
+import { Empty, ErrorBox, PageHeader, SkeletonList, useAsync } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
 
@@ -15,12 +15,14 @@ export default function MyAds() {
 
   return (
     <div className="page">
-      <div className="row between">
-        <h1 className="page-title">{t('Мои грузы')}</h1>
-        <Link to="/ads/new" className="btn" style={{ minHeight: 38, padding: '8px 14px' }}>
-          {t('+ Груз')}
-        </Link>
-      </div>
+      <PageHeader
+        title={t('Мои грузы')}
+        action={
+          <Link to="/ads/new" className="btn sm">
+            {t('+ Груз')}
+          </Link>
+        }
+      />
       {user?.account?.company_inn_required && (
         <div className="notice">
           {innBefore}
@@ -28,7 +30,7 @@ export default function MyAds() {
           {innAfter}
         </div>
       )}
-      <div className="chips">
+      <div className="chips segmented">
         <button className={`chip ${tab === 'open' ? 'active' : ''}`} onClick={() => setTab('open')}>
           {t('Активные')}
         </button>
@@ -38,9 +40,9 @@ export default function MyAds() {
       </div>
       <ErrorBox error={error} />
       {loading ? (
-        <Spinner />
+        <SkeletonList />
       ) : list.length === 0 ? (
-        <Empty>
+        <Empty icon="box">
           {tab === 'open' ? t('Нет активных грузов. Создайте первый — водители предложат цену.') : t('Пока пусто.')}
         </Empty>
       ) : (

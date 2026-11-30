@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Me } from '../api/endpoints';
-import { ErrorBox, toast, useAsync } from '../components/ui';
+import { ErrorBox, PageHeader, toast, useAsync } from '../components/ui';
+import Icon, { type IconName } from '../components/Icon';
 import { fullName, money } from '../format';
 import { useAuth } from '../auth';
 import { insideTelegram } from '../telegram';
@@ -10,15 +11,37 @@ import { LANGS, lang, setLang, t } from '../i18n';
 import * as driverExtras from '../modules/driverExtras';
 import * as commonExtras from '../modules/commonExtras';
 
+/** Leading icon per menu destination (module items included, matched by path). */
+const MENU_ICONS: Record<string, IconName> = {
+  '/notifications': 'bell',
+  '/wallet': 'wallet',
+  '/documents': 'shield',
+  '/vehicles': 'truck',
+  '/reviews': 'star',
+  '/earnings': 'chart',
+  '/matches': 'target',
+  '/lanes': 'route',
+  '/saved-searches': 'bookmark',
+  '/favorites': 'heart',
+  '/news': 'news',
+  '/settings/notifications': 'settings',
+  '/company': 'users',
+  '/subscription': 'crown',
+};
+
 function MenuItem({ to, title, hint, badge }: { to: string; title: string; hint?: ReactNode; badge?: ReactNode }) {
+  const icon = MENU_ICONS[to] ?? (to.startsWith('/content/') ? 'file' : 'info');
   return (
-    <Link to={to} className="menu-item">
+    <Link to={to} className="menu-item has-icon">
+      <span className="menu-icon">
+        <Icon name={icon} size={18} />
+      </span>
       <span className="grow">
         <b>{title}</b>
-        {hint && <div className="muted small">{hint}</div>}
+        {hint && <div className="muted small ellipsis">{hint}</div>}
       </span>
       {badge}
-      <span className="muted">›</span>
+      <Icon name="chevronRight" size={18} className="chev" />
     </Link>
   );
 }
@@ -61,25 +84,15 @@ export default function Profile() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('Профиль')}</h1>
-      <div className="card row">
+      <PageHeader title={t('Профиль')} />
+      <div className="card row" style={{ gap: 14 }}>
         {user.telegram_photo_url || user.avatar ? (
-          <img
-            src={user.telegram_photo_url || user.avatar || ''}
-            alt=""
-            width={52}
-            height={52}
-            style={{ borderRadius: '50%', objectFit: 'cover' }}
-          />
+          <img src={user.telegram_photo_url || user.avatar || ''} alt="" width={60} height={60} className="avatar lg" />
         ) : (
-          <div className="hero" style={{ padding: 0 }}>
-            <div className="logo" style={{ width: 52, height: 52, margin: 0, fontSize: 22 }}>
-              {(user.first_name || '?')[0]}
-            </div>
-          </div>
+          <div className="avatar lg">{(user.first_name || '?')[0]}</div>
         )}
         <div className="grow">
-          <b>{fullName(user)}</b>
+          <b style={{ fontSize: 17 }}>{fullName(user)}</b>
           <div className="muted small">{user.phone}</div>
           <div className="muted small">
             {user.is_dispatcher
@@ -89,7 +102,17 @@ export default function Profile() {
                 : user.is_driver
                   ? t('Водитель')
                   : t('Клиент')}
-            {user.average_rating ? ` · ★ ${Number(user.average_rating).toFixed(1)}` : ''}
+            {user.average_rating ? (
+              <>
+                {' · '}
+                <span className="inline-icon">
+                  <Icon name="star" size={13} filled />
+                  {Number(user.average_rating).toFixed(1)}
+                </span>
+              </>
+            ) : (
+              ''
+            )}
           </div>
         </div>
       </div>
@@ -178,7 +201,7 @@ export default function Profile() {
       )}
 
       <div className="section-title">{t('Язык')}</div>
-      <div className="chips">
+      <div className="chips segmented">
         {LANGS.map((l) => (
           <button
             key={l.id}
@@ -192,7 +215,8 @@ export default function Profile() {
       </div>
 
       {!insideTelegram && (
-        <button className="btn ghost block" style={{ marginTop: 20 }} onClick={logout}>
+        <button className="btn ghost danger block" style={{ marginTop: 20 }} onClick={logout}>
+          <Icon name="logout" size={18} />
           {t('Выйти')}
         </button>
       )}

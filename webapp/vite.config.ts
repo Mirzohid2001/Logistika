@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// In dev the Mini App proxies /api and /media to the local Django backend.
+// In dev the Mini App proxies /api, /media and the /ws/ WebSocket to the local Django backend.
 const API_TARGET = process.env.LOGISTIKA_API_URL || 'http://127.0.0.1:18083';
 
 export default defineConfig({
@@ -14,6 +14,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: true },
       '/media': { target: API_TARGET, changeOrigin: true },
+      // Chat WebSocket (same path as the mobile app): wss://<page host>/ws/chat/<id>/?ticket=...
+      '/ws/': { target: API_TARGET, changeOrigin: true, ws: true },
     },
   },
 });

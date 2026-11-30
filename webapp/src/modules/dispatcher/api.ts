@@ -176,7 +176,171 @@ export const Dispatcher = {
     api<Analytics>('/dispatcher/analytics/', { query }),
   documentMonitoring: (query: { days?: number; severity?: 'all' | 'expired' | 'soon' }) =>
     api<DocMonitor>('/auth/driver-documents/monitoring/', { query }),
+
+  // ---- operations: map, monitoring, bulk, export (same endpoints as mobile dispatcherService) ----
+  /** Active orders that have a current driver location. */
+  ordersMap: () => api<MapOrder[]>('/dispatcher/orders/map/'),
+  monitoring: (query: {
+    exception_type?: ExceptionType;
+    severity?: Severity;
+    sort?: 'severity' | 'newest';
+    delay_threshold_minutes?: number;
+  }) => api<Monitoring>('/dispatcher/monitoring/', { query }),
+  /** All verified drivers with their active order and last known position (no bbox → everyone). */
+  driverLocations: () => api<DriverLocation[]>('/dispatcher/drivers/locations/'),
+  ackException: (orderId: number, exceptionType: ExceptionType, note = '') =>
+    api<{ status: string; acknowledged_at: string }>('/dispatcher/exceptions/ack/', {
+      method: 'POST',
+      body: { order_id: orderId, exception_type: exceptionType, note },
+    }),
+  snoozeException: (orderId: number, exceptionType: ExceptionType, minutes = 30, note = '') =>
+    api<{ status: string; snoozed_until: string }>('/dispatcher/exceptions/snooze/', {
+      method: 'POST',
+      body: { order_id: orderId, exception_type: exceptionType, minutes, note },
+    }),
+  /** Assign the driver the backend's suggestion engine picks for this order. */
+  assignSuggested: (orderId: number) =>
+    api<Assignment>('/dispatcher/suggestions/assign/', { method: 'POST', body: { order_id: orderId } }),
+  bulk: (body: { order_ids: number[]; action: BulkAction; driver_id?: number; notes?: string }) =>
+    api<BulkResult>('/dispatcher/bulk-operations/', { method: 'POST', body }),
+  /**
+   * Own assignments for a period. NOTE: `?format=csv|excel` makes DRF look for a renderer with that
+   * name and answer 404, so the param is omitted: the default branch returns the rows as JSON.
+   */
+  exportAssignments: (query: { date_from?: string; date_to?: string }) =>
+    api<ExportResponse>('/dispatcher/export/', { query }),
+  /** Short-lived ticket for the dispatcher tracking WebSocket (same as mobile websocketAuthService). */
+  wsTicket: () => api<{ ticket: string; expires_in: number }>('/chats/ws-ticket/', { method: 'POST', body: {} }),
 };
+
+// ---- operations types ----
+export type ExceptionType = 'stale_location' | 'delayed_pending' | 'problematic_status' | 'route_deviation';
+export type Severity = 'high' | 'medium' | 'low';
+export type BulkAction = 'assign' | 'reassign' | 'cancel';
+
+export interface LatLngRaw {
+  lat: Num;
+  lng: Num;
+}
+
+export type MapOrder = DOrder & {
+  current_location_lat: Num | null;
+  current_location_lng: Num | null;
+  optimized_route_polyline?: LatLngRaw[] | null;
+  planned_route_points?: LatLngRaw[] | null;
+};
+
+export interface SuggestedDriver {
+  driver_id: number;
+  driver_name: string;
+  driver_phone: string;
+  vehicle_number: string;
+  vehicle_capacity: number;
+  current_load: number;
+  score: number;
+}
+
+interface ExceptionBase {
+  order_id: number;
+  status_code: string;
+  status_name: string;
+  driver_id: number | null;
+  client_id: number | null;
+}
+
+export interface MonitoringException extends ExceptionBase {
+  type: ExceptionType;
+  severity: Severity;
+  message: string;
+  detected_at: string;
+  last_track_at?: string | null;
+  delay_minutes?: number;
+  auto_escalated?: boolean;
+  escalation_level?: string;
+  fallback_driver?: SuggestedDriver | null;
+}
+
+export interface PriorityRecommendation extends ExceptionBase {
+  priority_score: number;
+  eta_risk: Severity;
+  stale_minutes: number | null;
+  updated_at: string;
+  suggested_driver: SuggestedDriver | null;
+}
+
+export interface PlaybookItem extends ExceptionBase {
+  playbook: string;
+  delay_minutes: number;
+  threshold_minutes: number;
+  escalation_level: 'warning' | 'critical' | string;
+  fallback_driver: SuggestedDriver | null;
+  recommended_actions: string[];
+}
+
+export interface TrackingSummary {
+  status?: string;
+  speed_kmh?: number | null;
+  progress_percent?: number | null;
+  remaining_distance_km?: number | null;
+  alert_level?: string | null;
+  alert_message?: string | null;
+}
+
+export interface Presence {
+  status: string;
+  stale_level: 'online' | 'warning' | 'stale' | 'offline' | string;
+  age_seconds?: number | null;
+}
+
+export interface DriverLocation {
+  driver: { id: number; first_name: string; last_name: string; phone: string };
+  vehicle: Vehicle | null;
+  order: { id: number; status: { code: string; name: string } } | null;
+  location: { lat: number; lng: number } | null;
+  location_updated_at?: string | null;
+  driver_last_seen_at?: string | null;
+  driver_app_state?: string | null;
+  driver_presence?: Presence | null;
+  tracking_summary?: TrackingSummary | null;
+  estimated_eta_minutes?: number | null;
+}
+
+export interface Monitoring {
+  drivers_with_locations: DriverLocation[];
+  orders_by_status: Record<string, { name: string; count: number }>;
+  total_active_drivers: number;
+  total_orders: number;
+  exceptions: MonitoringException[];
+  exceptions_count: number;
+  exceptions_by_type: Record<ExceptionType, number>;
+  priority_recommendations: PriorityRecommendation[];
+  document_expiry_alerts: { count: number; expired_count: number; expiring_soon_count: number };
+  eta_risk_summary: Record<Severity, number>;
+  incident_playbook: { delay_threshold_minutes: number; auto_escalated_count: number; items: PlaybookItem[] };
+  sla_breach_risk_panel: { summary: Record<Severity, number>; count: number };
+  timestamp: string;
+}
+
+export interface BulkResult {
+  success: number[];
+  failed: { order_id: number; error: string; code?: string }[];
+}
+
+export interface ExportRow {
+  id: number;
+  order_id: number;
+  driver: string;
+  driver_phone: string;
+  status: AssignmentStatus | string;
+  assigned_at: string;
+  notes: string;
+}
+
+export interface ExportResponse {
+  data: ExportRow[];
+  format: string;
+  message?: string;
+}
 
 export const StaffComplaints = {
   list: (query: { status?: string; order_id?: number } = {}) =>

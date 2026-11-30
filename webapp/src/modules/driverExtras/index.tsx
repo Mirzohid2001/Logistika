@@ -1,11 +1,13 @@
+import { lazy } from 'react';
 import type { ModuleMenuItem, ModuleRoute } from '../types';
 import { t } from '../../i18n';
-import Earnings from './Earnings';
-import Analytics from './Analytics';
-import Lanes from './Lanes';
-import Matches from './Matches';
-import SavedSearches, { SavedSearchResults } from './SavedSearches';
-import Favorites from './Favorites';
+const Earnings = lazy(() => import('./Earnings'));
+const Analytics = lazy(() => import('./Analytics'));
+const Lanes = lazy(() => import('./Lanes'));
+const Matches = lazy(() => import('./Matches'));
+const SavedSearches = lazy(() => import('./SavedSearches'));
+const SavedSearchResults = lazy(() => import('./SavedSearches').then((m) => ({ default: m.SavedSearchResults })));
+const Favorites = lazy(() => import('./Favorites'));
 import './styles.css';
 
 export { FavoriteButton } from './Favorites';

@@ -108,12 +108,11 @@ export async function api<T = unknown>(
     const qs = params.toString();
     if (qs) url += (url.includes('?') ? '&' : '?') + qs;
   }
-  const headers: Record<string, string> = { 'Accept-Language': 'ru' };
+  const headers: Record<string, string> = { 'Accept-Language': lang };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (options.idempotent) headers['Idempotency-Key'] = idempotencyKey();
-  headers['Accept-Language'] = lang;
 
   const res = await fetch(url, {
     method,

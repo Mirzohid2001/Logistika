@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import AdInfo from '../../components/AdInfo';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { bidState, fullName, money } from '../../format';
 import { haptic } from '../../telegram';
 import { useAuth } from '../../auth';
@@ -65,9 +66,14 @@ export default function DriverAdDetail() {
           <div className="muted small">{t('Заказчик')}</div>
           <b>{fullName(ad.data.client_user)}</b>
           <div className="muted small">
-            {ad.data.client_user.average_rating
-              ? `★ ${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`
-              : t('Нет оценок')}
+            {ad.data.client_user.average_rating ? (
+              <span className="inline-icon">
+                <Icon name="star" size={13} filled />
+                {`${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`}
+              </span>
+            ) : (
+              t('Нет оценок')
+            )}
           </div>
         </div>
       )}

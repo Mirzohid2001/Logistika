@@ -10,6 +10,8 @@ import Payments from './Payments';
 import History from './History';
 import Logs from './Logs';
 import Stats from './Stats';
+import Bulk from './Bulk';
+import Export from './Export';
 import { ComplaintDetail, Complaints } from './Complaints';
 import './styles.css';
 
@@ -45,6 +47,8 @@ export default function OperatorApp() {
         <Route path="/history" element={<History />} />
         <Route path="/logs" element={<Logs />} />
         <Route path="/stats" element={<Stats />} />
+        <Route path="/bulk" element={<Bulk />} />
+        <Route path="/export" element={<Export />} />
         <Route path="/complaints" element={<Complaints />} />
         <Route path="/complaints/:id" element={<ComplaintDetail />} />
         <Route path="/profile" element={<Profile />} />

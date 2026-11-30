@@ -5,6 +5,7 @@ import { ErrorBox, toast, useAsync } from './ui';
 import { fullName } from '../format';
 import { haptic } from '../telegram';
 import { t } from '../i18n';
+import Icon from './Icon';
 
 export function Stars({ value, onChange, size = 30 }: { value: number; onChange?: (v: number) => void; size?: number }) {
   return (
@@ -18,14 +19,13 @@ export function Stars({ value, onChange, size = 30 }: { value: number; onChange?
             aria-checked={value === n}
             aria-label={`${n}`}
             className={n <= value ? 'on' : ''}
-            style={{ fontSize: size }}
             onClick={() => onChange(n)}
           >
-            ★
+            <Icon name="star" size={size} filled strokeWidth={1.4} />
           </button>
         ) : (
-          <span key={n} className={n <= value ? 'on' : ''} style={{ fontSize: size }}>
-            ★
+          <span key={n} className={n <= value ? 'on' : ''}>
+            <Icon name="star" size={size} filled strokeWidth={1.4} />
           </span>
         ),
       )}

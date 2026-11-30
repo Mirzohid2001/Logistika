@@ -10,6 +10,10 @@ import { ClientDetail, ClientsList, DriverDetail, DriversList } from './People';
 import DriverDocuments from './DriverDocuments';
 import { ComplaintDetail, ComplaintsList } from './Complaints';
 import Statistics from './Statistics';
+import Monitoring from './Monitoring';
+import OrdersMap from './OrdersMap';
+import BulkOperations from './BulkOperations';
+import Export from './Export';
 import './styles.css';
 
 const icons = {
@@ -38,6 +42,8 @@ export default function DispatcherApp() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/orders" element={<OrdersList />} />
+        <Route path="/orders/map" element={<OrdersMap />} />
+        <Route path="/orders/bulk" element={<BulkOperations />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="/orders/:id/assign" element={<AssignDriver />} />
         <Route path="/drivers" element={<DriversList />} />
@@ -48,6 +54,8 @@ export default function DispatcherApp() {
         <Route path="/complaints" element={<ComplaintsList />} />
         <Route path="/complaints/:id" element={<ComplaintDetail />} />
         <Route path="/statistics" element={<Statistics />} />
+        <Route path="/monitoring" element={<Monitoring />} />
+        <Route path="/export" element={<Export />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

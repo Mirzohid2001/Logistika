@@ -57,6 +57,12 @@ export default function Dashboard() {
         <MenuLink to="/logs" title={t('Журнал')} hint={t('Мои обновления заказов')} />
         <MenuLink to="/stats" title={t('Статистика')} hint={t('Активность и аналитика')} />
       </div>
+
+      <div className="section-title">{t('Инструменты')}</div>
+      <div className="menu">
+        <MenuLink to="/bulk" title={t('Массовые операции')} hint={t('Статус или местоположение сразу для нескольких заказов')} />
+        <MenuLink to="/export" title={t('Экспорт журнала')} hint={t('Мои обновления в CSV для Excel')} />
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CitySelect from '../../components/CitySelect';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { date } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -243,7 +244,8 @@ export default function Lanes() {
       <div className="section-title row between">
         <span>{t('Мои направления')}</span>
         <Link to="/matches" className="btn ghost">
-          {t('Подходящие грузы')} ›
+          {t('Подходящие грузы')}
+          <Icon name="chevronRight" size={16} />
         </Link>
       </div>
       {loading && !data ? (

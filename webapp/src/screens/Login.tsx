@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { ErrorBox } from '../components/ui';
+import Icon from '../components/Icon';
 import { insideTelegram, requestContact } from '../telegram';
 import { t, tMap } from '../i18n';
 import { ApiError } from '../api/client';
@@ -23,7 +24,7 @@ const TELEGRAM_ERRORS: Record<string, string> = tMap({
 });
 
 /** Error box for the Telegram flow: hides flow codes and translates known ones. */
-function TgError({ error }: { error: unknown }) {
+export function TgError({ error }: { error: unknown }) {
   if (error instanceof ApiError && error.code) {
     if (FLOW_CODES.has(error.code)) return null;
     const known = TELEGRAM_ERRORS[error.code];
@@ -44,10 +45,10 @@ export default function Login() {
 function Hero({ subtitle }: { subtitle: string }) {
   return (
     <div className="hero">
-      <div className="logo">L</div>
-      <h1 className="page-title" style={{ margin: 0 }}>
-        Logistika
-      </h1>
+      <div className="logo">
+        <Icon name="truck" size={36} />
+      </div>
+      <h1 className="page-title">Logistika</h1>
       <p className="muted">{subtitle}</p>
     </div>
   );
@@ -94,11 +95,13 @@ function TelegramOnboarding() {
       <>
         <Hero subtitle={t('Новый аккаунт. Кто вы?')} />
         <div className="role-pick">
-          <button className={isDriver === false ? 'active' : ''} onClick={() => setIsDriver(false)}>
+          <button className={isDriver === false ? 'active' : ''} aria-pressed={isDriver === false} onClick={() => setIsDriver(false)}>
+            <Icon name="box" size={28} />
             {t('Клиент')}
             <small>{t('Отправляю грузы')}</small>
           </button>
-          <button className={isDriver === true ? 'active' : ''} onClick={() => setIsDriver(true)}>
+          <button className={isDriver === true ? 'active' : ''} aria-pressed={isDriver === true} onClick={() => setIsDriver(true)}>
+            <Icon name="truck" size={28} />
             {t('Водитель')}
             <small>{t('Перевожу грузы')}</small>
           </button>
@@ -133,11 +136,12 @@ function TelegramOnboarding() {
       <Hero subtitle={t('Грузоперевозки по Узбекистану прямо в Telegram')} />
       {needsPhone ? (
         <>
-          <p className="muted" style={{ textAlign: 'center' }}>
+          <p className="muted" style={{ textAlign: 'center', margin: '0 8px 16px' }}>
             {t('Поделитесь номером телефона (+998), чтобы войти или создать аккаунт.')}
           </p>
           <TgError error={localError} />
           <button className="btn block" disabled={busy} onClick={sharePhone}>
+            <Icon name="phone" size={18} />
             {t('Поделиться номером')}
           </button>
         </>
@@ -192,7 +196,7 @@ function PasswordLogin() {
           />
         </label>
         <ErrorBox error={error} />
-        <button className="btn block" disabled={busy || !password}>
+        <button className="btn block" disabled={busy || !password} style={{ marginTop: 4 }}>
           {t('Войти')}
         </button>
       </form>

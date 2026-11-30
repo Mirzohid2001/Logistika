@@ -6,6 +6,7 @@ import AdInfo from '../components/AdInfo';
 import RateOrder from '../components/RateOrder';
 import TrackMap from '../components/TrackMap';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
+import Icon from '../components/Icon';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { confirmDialog, haptic } from '../telegram';
 import { useAuth } from '../auth';
@@ -94,9 +95,9 @@ export default function OrderDetail() {
       <div className="card">
         <div className="row between">
           <span className={`badge ${st.tone}`}>{st.label}</span>
-          <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
+          <span className="price" style={{ fontSize: 20 }}>{money(order.total_amount, order.advertisement.currency)}</span>
         </div>
-        <dl className="kv" style={{ marginTop: 12 }}>
+        <dl className="kv" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--hairline)' }}>
           <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
           <dd>{fullName(other)}</dd>
           {other?.phone && (
@@ -125,10 +126,12 @@ export default function OrderDetail() {
         {other && (
           <div className="btn-row">
             <button className="btn secondary" disabled={openingChat} onClick={openChat}>
+              <Icon name="chat" size={18} />
               {t('Написать')}
             </button>
             {other.phone && (
               <a className="btn secondary" href={`tel:${other.phone}`}>
+                <Icon name="phone" size={18} />
                 {t('Позвонить')}
               </a>
             )}
@@ -169,8 +172,8 @@ export default function OrderDetail() {
                   <div className="small">{s.address}</div>
                   {isDriver && s.status === 'arrived' && s.id && (
                     <button
-                      className="btn secondary"
-                      style={{ marginTop: 6, minHeight: 36, padding: '6px 12px' }}
+                      className="btn secondary sm"
+                      style={{ marginTop: 8 }}
                       disabled={busy}
                       onClick={() => run(() => Orders.completeStop(order.id, s.id!), t('Точка выполнена'))}
                     >
@@ -188,7 +191,8 @@ export default function OrderDetail() {
       <AdInfo ad={order.advertisement} />
 
       {other && code !== 'new' && code !== 'pending' && (
-        <Link to={`/orders/${order.id}/complaint`} className="btn ghost block" style={{ marginTop: 16 }}>
+        <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block" style={{ marginTop: 16 }}>
+          <Icon name="flag" size={18} />
           {isDriver ? t('Пожаловаться на клиента') : t('Пожаловаться на водителя')}
         </Link>
       )}

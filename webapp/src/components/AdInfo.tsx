@@ -20,10 +20,10 @@ export default function AdInfo({ ad }: { ad: Advertisement }) {
   return (
     <div className="card">
       <RouteLine ad={ad} />
-      <div className="muted" style={{ margin: '2px 0 12px' }}>
+      <div className="muted small" style={{ margin: '2px 0 0' }}>
         {ad.title}
       </div>
-      <dl className="kv">
+      <dl className="kv" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--hairline)' }}>
         {rows
           .filter(([, v]) => v !== null && v !== undefined && v !== '')
           .map(([k, v]) => (
@@ -34,7 +34,7 @@ export default function AdInfo({ ad }: { ad: Advertisement }) {
           ))}
       </dl>
       {ad.description && (
-        <p className="small" style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+        <p className="small" style={{ margin: '14px 0 0', paddingTop: 12, borderTop: '1px solid var(--hairline)', whiteSpace: 'pre-wrap' }}>
           {ad.description}
         </p>
       )}

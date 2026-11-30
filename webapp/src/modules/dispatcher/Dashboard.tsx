@@ -73,6 +73,9 @@ export default function Dashboard() {
 
       <div className="section-title">{t('Разделы')}</div>
       <div className="menu">
+        <MenuLink to="/monitoring" title={t('Мониторинг')} hint={t('Водители онлайн, исключения, рекомендации')} />
+        <MenuLink to="/orders/map" title={t('Карта заказов')} hint={t('Где сейчас активные заказы')} />
+        <MenuLink to="/orders/bulk" title={t('Массовые операции')} hint={t('Назначить или отменить сразу несколько')} />
         <MenuLink
           to="/complaints"
           title={t('Жалобы')}
@@ -80,6 +83,7 @@ export default function Dashboard() {
           count={complaints.data?.length}
         />
         <MenuLink to="/statistics" title={t('Статистика')} hint={t('Назначения и аналитика')} />
+        <MenuLink to="/export" title={t('Экспорт назначений')} hint={t('Таблица CSV за период')} />
         <MenuLink to="/drivers/documents" title={t('Документы водителей')} hint={t('Истекающие и просроченные')} />
         <MenuLink to="/orders?status=active" title={t('Активные заказы')} />
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Orders as OrdersApi } from '../api/endpoints';
 import { RouteLine } from '../components/AdCard';
-import { Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
+import { Empty, ErrorBox, PageHeader, SkeletonList, useAsync } from '../components/ui';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
@@ -15,8 +15,8 @@ export default function Orders() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('Заказы')}</h1>
-      <div className="chips">
+      <PageHeader title={t('Заказы')} />
+      <div className="chips segmented">
         <button className={`chip ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>
           {t('Текущие')}
         </button>
@@ -26,16 +26,16 @@ export default function Orders() {
       </div>
       <ErrorBox error={error} />
       {loading ? (
-        <Spinner />
+        <SkeletonList />
       ) : list.length === 0 ? (
-        <Empty>{tab === 'active' ? t('Текущих заказов нет.') : t('История пуста.')}</Empty>
+        <Empty icon="truck">{tab === 'active' ? t('Текущих заказов нет.') : t('История пуста.')}</Empty>
       ) : (
         list.map((order) => {
           const st = ORDER_STATUS[order.status.code] ?? { label: order.status.name, tone: '' };
           const other = user?.is_driver ? order.client : order.driver;
           return (
             <Link key={order.id} to={`/orders/${order.id}`} className="card link">
-              <div className="row between">
+              <div className="card-head">
                 <div className="grow">
                   <RouteLine ad={order.advertisement} />
                   <div className="muted small ellipsis">
@@ -46,7 +46,7 @@ export default function Orders() {
                 </div>
                 <div className="price">{money(order.total_amount, order.advertisement.currency)}</div>
               </div>
-              <div className="row between" style={{ marginTop: 8 }}>
+              <div className="card-foot">
                 <span className={`badge ${st.tone}`}>{st.label}</span>
                 <span className="muted small">{date(order.created_at, true)}</span>
               </div>

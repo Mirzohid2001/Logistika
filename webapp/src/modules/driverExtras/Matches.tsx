@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { CARGO_CATEGORIES, money, weight } from '../../format';
 import { t, tMap } from '../../i18n';
 import { MatchingApi, type DriverMatch } from './api';
@@ -86,7 +87,8 @@ export default function Matches() {
           {t('Обратные грузы')}
         </button>
         <Link to="/lanes" className="chip">
-          {t('Направления')} ›
+          {t('Направления')}
+          <Icon name="chevronRight" size={16} />
         </Link>
       </div>
 

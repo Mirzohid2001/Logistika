@@ -172,6 +172,9 @@ const uz: Record<string, string> = {
   'Оцените: {name}': 'Baholang: {name}',
   'Комментарий (необязательно)': 'Izoh (ixtiyoriy)',
   'Отправить отзыв': 'Sharh yuborish',
+
+  // Chat realtime
+  '{name} печатает': '{name} yozmoqda',
 };
 
 export default uz;

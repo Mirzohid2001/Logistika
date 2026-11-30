@@ -91,6 +91,43 @@ export interface StaffComplaint extends Complaint {
 export type ComplaintStatus = StaffComplaint['status'];
 export type ResolveAction = 'none' | 'warn' | 'suspend_7' | 'suspend_30' | 'block';
 
+/**
+ * POST /updater/bulk-operations/. Payment ('update_payment') is deliberately not offered:
+ * the backend always refuses it (order payment is not on the platform).
+ */
+export type BulkAction = 'update_status' | 'update_location';
+export interface BulkRequest {
+  order_ids: number[];
+  action: BulkAction;
+  status_code?: OrderStatus;
+  lat?: number;
+  lng?: number;
+  description?: string;
+}
+/** Ids that do not exist are silently skipped by the backend (in neither list). */
+export interface BulkResult {
+  success: number[];
+  failed: { order_id: number; error: unknown }[];
+}
+
+/** One row of GET /updater/export/ (the caller's own update log). */
+export interface ExportRow {
+  id: number;
+  order_id: number;
+  update_type: UpdateType | string;
+  /** Python repr of the dict, e.g. "{'status': 'new'}" — kept verbatim like the backend CSV. */
+  old_value: string;
+  new_value: string;
+  description: string;
+  /** "YYYY-MM-DD HH:MM:SS" in server time. */
+  created_at: string;
+}
+export interface ExportResponse {
+  data: ExportRow[];
+  format?: string;
+  message?: string;
+}
+
 export const Updater = {
   dashboard: () => api<Dashboard>('/updater/dashboard/'),
   pendingUpdates: () => api<OpOrder[]>('/updater/pending-updates/'),
@@ -113,6 +150,16 @@ export const Updater = {
   statistics: () => api<Statistics>('/updater/statistics/'),
   analytics: (query: { date_from?: string; date_to?: string } = {}) =>
     api<Analytics>('/updater/analytics/', { query }),
+  bulkOperations: (body: BulkRequest) =>
+    api<BulkResult>('/updater/bulk-operations/', { method: 'POST', body }),
+  /**
+   * GET /updater/export/ — the same endpoint the mobile export screen calls, but WITHOUT
+   * `format`: DRF treats `?format=` as its renderer override, so `format=csv` and
+   * `format=excel` both answer 404. Without it the view returns its JSON branch
+   * ({data: rows}) and the CSV is built client-side with the backend's column order.
+   */
+  exportLogs: (query: { date_from?: string; date_to?: string } = {}) =>
+    api<ExportResponse>('/updater/export/', { query }),
 };
 
 export const StaffComplaints = {

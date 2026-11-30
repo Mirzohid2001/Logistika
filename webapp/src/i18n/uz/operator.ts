@@ -140,6 +140,61 @@ const uz: Record<string, string> = {
   '{n} дней': '{n} kun',
   'Заказов обновлено': 'Yangilangan buyurtmalar',
   'Активность по часам': "Soatlar bo'yicha faollik",
+
+  // dashboard: tools
+  'Инструменты': 'Vositalar',
+  'Статус или местоположение сразу для нескольких заказов': "Bir nechta buyurtma uchun holat yoki joylashuvni birdaniga o'zgartirish",
+  'Мои обновления в CSV для Excel': 'Mening yangilanishlarim Excel uchun CSV formatida',
+
+  // bulk operations
+  'Массовые операции': 'Ommaviy amallar',
+  'Конечный статус — менять нельзя': "Yakuniy holat — o'zgartirib bo'lmaydi",
+  'Не в пути — местоположение не обновить': "Yo'lda emas — joylashuvni yangilab bo'lmaydi",
+  'Выберите хотя бы один заказ': 'Kamida bitta buyurtmani tanlang',
+  'Выберите новый статус': 'Yangi holatni tanlang',
+  'Перевести {n} заказ(ов) в статус «{status}»?': '{n} ta buyurtma «{status}» holatiga o\'tkazilsinmi?',
+  'Установить местоположение {lat}, {lng} для {n} заказ(ов)?': '{n} ta buyurtma uchun {lat}, {lng} joylashuvi belgilansinmi?',
+  'Готово: успешно {ok}, с ошибкой {bad}': 'Tayyor: muvaffaqiyatli {ok}, xato bilan {bad}',
+  'Одни и те же координаты будут записаны всем выбранным заказам в пути.':
+    "Tanlangan yo'ldagi barcha buyurtmalarga bir xil koordinatalar yoziladi.",
+  'Оплату массово изменить нельзя: оплата заказа проходит вне платформы, между водителем и клиентом.':
+    "To'lovni ommaviy o'zgartirib bo'lmaydi: buyurtma to'lovi platformadan tashqarida, haydovchi va mijoz o'rtasida amalga oshiriladi.",
+  'Выполняем…': 'Bajarilmoqda…',
+  'Применить к выбранным ({n})': "Tanlanganlarga qo'llash ({n})",
+  'Выбрано: {n}': 'Tanlangan: {n}',
+  'Выбрать подходящие': 'Mosini tanlash',
+  'Результат': 'Natija',
+  'Скрыть': 'Yashirish',
+  'Успешно': 'Muvaffaqiyatli',
+  'С ошибкой': 'Xato bilan',
+  'Обновлены': 'Yangilandi',
+  'Не найдены': 'Topilmadi',
+
+  // export
+  'Экспорт журнала': 'Jurnalni eksport qilish',
+  'Выгрузка ваших обновлений заказов (статус, местоположение) в CSV — открывается в Excel и Google Таблицах.':
+    'Buyurtmalardagi yangilanishlaringizni (holat, joylashuv) CSV ga yuklash — Excel va Google Sheets da ochiladi.',
+  'Без дат выгружается весь журнал.': 'Sanalarsiz butun jurnal yuklanadi.',
+  'Дата «с» позже даты «по»': '«Dan» sanasi «gacha» sanasidan keyin',
+  'Загружаем…': 'Yuklanmoqda…',
+  'Обновить данные': "Ma'lumotlarni yangilash",
+  'Сформировать выгрузку': 'Eksportni tayyorlash',
+  'Итого': 'Jami',
+  'Записей': 'Yozuvlar',
+  'Заказов': 'Buyurtmalar',
+  'Скачать CSV': 'CSV ni yuklab olish',
+  'Копировать CSV': 'CSV ni nusxalash',
+  'Поделиться': 'Ulashish',
+  'CSV скопирован в буфер обмена': 'CSV buferga nusxalandi',
+  'Не удалось скопировать — выделите текст вручную': "Nusxalab bo'lmadi — matnni qo'lda belgilang",
+  'Telegram не сохраняет файлы из мини-приложения: скопируйте CSV или поделитесь им, затем вставьте в Excel или Google Таблицы.':
+    "Telegram mini-ilovadan fayllarni saqlamaydi: CSV ni nusxalang yoki ulashing, so'ng Excel yoki Google Sheets ga joylang.",
+  'Показать текст CSV': "CSV matnini ko'rsatish",
+  'Скрыть текст CSV': 'CSV matnini yashirish',
+  'Текст CSV': 'CSV matni',
+  'Первые {n} из {total}': 'Birinchi {n} ta, jami {total}',
+  'Записи ({n})': 'Yozuvlar ({n})',
+  'За выбранный период записей нет': "Tanlangan davrda yozuvlar yo'q",
 };
 
 export default uz;

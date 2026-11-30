@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Verification, Vehicles } from '../../api/endpoints';
 import type { DocumentType } from '../../api/types';
-import { BackHeader, Empty, ErrorBox, toast, useAsync } from '../../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { useAuth } from '../../auth';
 import { confirmDialog, haptic } from '../../telegram';
 import { formatDate, t, tMap } from '../../i18n';
@@ -250,27 +251,27 @@ export default function Documents() {
       )}
       <ErrorBox error={docs.error} />
       {docs.loading ? (
-        <div className="muted small">{t('Загрузка…')}</div>
+        <SkeletonList count={2} />
       ) : (docs.data ?? []).length === 0 ? (
-        !adding && <Empty>{t('Добавьте документы со сроком действия, чтобы получить напоминание до окончания.')}</Empty>
+        !adding && <Empty icon="file">{t('Добавьте документы со сроком действия, чтобы получить напоминание до окончания.')}</Empty>
       ) : (
         docs.data!.map((d) => {
           const left = daysLeft(d.expires_at);
           const tone = left < 0 ? 'danger' : left <= 30 ? 'warning' : 'success';
           return (
-            <div key={d.id} className="card row between">
+            <div key={d.id} className="card row between item-row">
               <div className="grow">
                 <b>{DOCUMENT_TYPES[d.document_type] ?? d.document_type_name}</b>
                 <div className="muted small">
                   {d.document_number || t('без номера')}
                   {d.vehicle_number ? ` · ${d.vehicle_number}` : ''}
                 </div>
-                <span className={`badge ${tone}`} style={{ marginTop: 6 }}>
+                <span className={`badge ${tone}`}>
                   {left < 0 ? t('Просрочен') : t('до {date}', { date: expiry(d.expires_at) })}
                 </span>
               </div>
-              <button className="btn ghost" aria-label={t('Удалить')} onClick={() => remove(d.id)}>
-                ✕
+              <button className="btn icon ghost" aria-label={t('Удалить')} onClick={() => remove(d.id)}>
+                <Icon name="trash" size={18} />
               </button>
             </div>
           );
@@ -278,11 +279,14 @@ export default function Documents() {
       )}
 
       <Link to="/vehicles" className="card link row between" style={{ marginTop: 20 }}>
-        <span>
+        <span className="menu-icon">
+          <Icon name="truck" size={18} />
+        </span>
+        <span className="grow">
           <b>{t('Мои машины')}</b>
           <div className="muted small">{vehicles.data ? t('{n} шт.', { n: vehicles.data.length }) : ' '}</div>
         </span>
-        <span className="muted">›</span>
+        <Icon name="chevronRight" size={18} className="chev" />
       </Link>
     </div>
   );

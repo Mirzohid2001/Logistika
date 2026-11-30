@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Complaints, Ratings } from '../api/endpoints';
-import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, useAsync } from '../components/ui';
 import { Stars } from '../components/RateOrder';
 import { date, fullName } from '../format';
 import { useAuth } from '../auth';
@@ -36,8 +36,8 @@ export default function Reviews() {
   return (
     <div className="page">
       <BackHeader title={t('Отзывы и жалобы')} />
-      <div className="card row">
-        <div className="price" style={{ fontSize: 32 }}>
+      <div className="card row" style={{ gap: 16 }}>
+        <div className="stat-value" style={{ fontSize: 36 }}>
           {avg ? avg.toFixed(1) : '—'}
         </div>
         <div>
@@ -46,7 +46,7 @@ export default function Reviews() {
         </div>
       </div>
 
-      <div className="chips" style={{ marginTop: 14 }}>
+      <div className="chips" style={{ marginTop: 16 }}>
         <button className={`chip ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>
           {t('Отзывы обо мне')}
         </button>
@@ -62,9 +62,9 @@ export default function Reviews() {
         <>
           <ErrorBox error={ratings.error} />
           {ratings.loading ? (
-            <Spinner />
+            <SkeletonList count={2} />
           ) : received.length === 0 ? (
-            <Empty>{t('Отзывов пока нет. Они появляются после завершённых заказов.')}</Empty>
+            <Empty icon="star">{t('Отзывов пока нет. Они появляются после завершённых заказов.')}</Empty>
           ) : (
             received.map((r) => (
               <div key={r.id} className="card">
@@ -82,9 +82,9 @@ export default function Reviews() {
         <>
           <ErrorBox error={complaints.error} />
           {complaints.loading ? (
-            <Spinner />
+            <SkeletonList count={2} />
           ) : (complaints.data ?? []).length === 0 ? (
-            <Empty>{tab === 'filed' ? t('Вы не подавали жалоб.') : t('Жалоб на вас нет.')}</Empty>
+            <Empty icon="flag">{tab === 'filed' ? t('Вы не подавали жалоб.') : t('Жалоб на вас нет.')}</Empty>
           ) : (
             complaints.data!.map((c) => (
               <Link key={c.id} to={`/orders/${c.order_id}`} className="card link">
@@ -107,7 +107,7 @@ export default function Reviews() {
                         date: date(c.created_at),
                       })}
                 </div>
-                <p className="small" style={{ marginBottom: 0 }}>{c.description}</p>
+                <p className="small" style={{ margin: '8px 0 0' }}>{c.description}</p>
               </Link>
             ))
           )}

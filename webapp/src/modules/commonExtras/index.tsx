@@ -1,12 +1,13 @@
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode } from 'react';
 import type { ModuleMenuItem, ModuleRoute } from '../types';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
-import NewsList from './NewsList';
-import NewsDetail from './NewsDetail';
-import NotificationSettings from './NotificationSettings';
-import CompanyMembers from './CompanyMembers';
-import ContentPage from './ContentPage';
+const NewsList = lazy(() => import('./NewsList'));
+const NewsDetail = lazy(() => import('./NewsDetail'));
+const NotificationSettings = lazy(() => import('./NotificationSettings'));
+const CompanyMembers = lazy(() => import('./CompanyMembers'));
+const ContentPage = lazy(() => import('./ContentPage'));
+// The paywall check runs on every load, so Subscription stays in the main bundle.
 import SubscriptionPage, { needsPaywall, Paywall } from './Subscription';
 import './styles.css';
 

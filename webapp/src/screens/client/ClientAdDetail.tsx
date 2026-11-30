@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import type { Bid } from '../../api/types';
 import AdInfo from '../../components/AdInfo';
-import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
+import { BackHeader, Empty, ErrorBox, SkeletonList, Spinner, toast, useAsync } from '../../components/ui';
+import Icon from '../../components/Icon';
 import { bidState, date, fullName, money } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t } from '../../i18n';
@@ -86,9 +87,9 @@ export default function ClientAdDetail() {
       <div className="section-title">{t('Предложения водителей')} {active.length > 0 && `· ${active.length}`}</div>
       <ErrorBox error={error ?? bids.error} />
       {bids.loading ? (
-        <Spinner />
+        <SkeletonList count={2} />
       ) : list.length === 0 ? (
-        <Empty>{ad.data.is_closed ? t('Груз закрыт.') : t('Водители ещё не предложили цену.')}</Empty>
+        <Empty icon="tag">{ad.data.is_closed ? t('Груз закрыт.') : t('Водители ещё не предложили цену.')}</Empty>
       ) : (
         [...active, ...other].map((bid) => {
           const state = bidState(bid);
@@ -99,15 +100,20 @@ export default function ClientAdDetail() {
                 <div className="grow">
                   <b>{fullName(bid.driver_user)}</b>
                   <div className="muted small">
-                    {bid.driver_user?.average_rating
-                      ? `★ ${Number(bid.driver_user.average_rating).toFixed(1)} (${bid.driver_user.total_ratings})`
-                      : t('Нет оценок')}
+                    {bid.driver_user?.average_rating ? (
+                      <span className="inline-icon">
+                        <Icon name="star" size={13} filled />
+                        {`${Number(bid.driver_user.average_rating).toFixed(1)} (${bid.driver_user.total_ratings})`}
+                      </span>
+                    ) : (
+                      t('Нет оценок')
+                    )}
                     {bid.driver_user?.is_verified && ` · ${t('проверен')}`}
                   </div>
                 </div>
                 <div className="price">{money(bid.current_amount, bid.currency)}</div>
               </div>
-              <div className="row between" style={{ marginTop: 8 }}>
+              <div className="card-foot">
                 <span className={`badge ${state.tone}`}>{state.label}</span>
                 <span className="muted small">{date(bid.created_at, true)}</span>
               </div>
@@ -126,11 +132,13 @@ export default function ClientAdDetail() {
                     </button>
                   )}
                   <button
-                    className="btn danger"
+                    className="btn danger icon"
+                    style={{ borderRadius: 12, width: 48, height: 48 }}
                     disabled={busyId === bid.id}
+                    aria-label={t('Отклонить')}
                     onClick={() => run(bid.id, () => Bids.reject(bid.id))}
                   >
-                    ✕
+                    <Icon name="close" size={20} />
                   </button>
                 </div>
               )}

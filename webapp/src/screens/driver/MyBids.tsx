@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bids } from '../../api/endpoints';
-import { Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
+import { Empty, ErrorBox, PageHeader, SkeletonList, useAsync } from '../../components/ui';
 import { bidState, date, money } from '../../format';
 import { t } from '../../i18n';
 
@@ -14,8 +14,8 @@ export default function MyBids() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('Мои ставки')}</h1>
-      <div className="chips">
+      <PageHeader title={t('Мои ставки')} />
+      <div className="chips segmented">
         <button className={`chip ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>
           {t('Активные')}
         </button>
@@ -25,9 +25,9 @@ export default function MyBids() {
       </div>
       <ErrorBox error={error} />
       {loading ? (
-        <Spinner />
+        <SkeletonList />
       ) : list.length === 0 ? (
-        <Empty>{tab === 'active' ? t('Нет активных ставок.') : t('История пуста.')}</Empty>
+        <Empty icon="tag">{tab === 'active' ? t('Нет активных ставок.') : t('История пуста.')}</Empty>
       ) : (
         list.map((bid) => {
           const s = bidState(bid);
@@ -37,7 +37,7 @@ export default function MyBids() {
                 <b>{t('Груз №{id}', { id: bid.advertisement })}</b>
                 <span className="price">{money(bid.current_amount, bid.currency)}</span>
               </div>
-              <div className="row between" style={{ marginTop: 8 }}>
+              <div className="card-foot">
                 <span className={`badge ${s.tone}`}>{s.label}</span>
                 <span className="muted small">{date(bid.created_at, true)}</span>
               </div>

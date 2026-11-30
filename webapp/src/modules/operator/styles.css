@@ -37,3 +37,17 @@
 .op-col-bar { width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: var(--accent); }
 .op-col-value { font-size: 11px; color: var(--hint); min-height: 14px; }
 .op-col-label { font-size: 11px; color: var(--hint); height: 16px; margin-top: 4px; }
+
+/* bulk operations: selectable order rows + result summary */
+.op-pick { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; border: 2px solid transparent; }
+.op-pick input[type='checkbox'] { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent-strong); }
+.op-pick.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.op-pick.disabled { cursor: default; opacity: .6; }
+.op-result-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.op-result-ids { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.op-danger { color: var(--danger); word-break: break-word; }
+
+/* export */
+.op-wrap-row { flex-wrap: wrap; }
+.op-wrap-row > .btn { flex: 1 1 140px; }
+.op-csv { min-height: 160px; margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre; }
