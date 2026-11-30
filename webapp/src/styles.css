@@ -590,3 +590,7 @@ button.card.notif {
   .skeleton { animation: none !important; }
   .spinner { animation: spin 1.6s linear infinite !important; }
 }
+
+/* Period filter (orders lists) */
+.period-filter { margin-bottom: var(--sp-3, 12px); }
+.period-filter .chips { margin-bottom: var(--sp-2, 8px); }

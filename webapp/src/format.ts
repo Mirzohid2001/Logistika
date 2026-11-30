@@ -81,3 +81,19 @@ export function bidState(bid: Bid): { label: string; tone: string; active: boole
 
 export const fullName = (u?: { first_name?: string; last_name?: string } | null) =>
   [u?.first_name, u?.last_name].filter(Boolean).join(' ') || t('Без имени');
+
+/** Payment method label; the mock gateway is named only in dev builds, as in the mobile app. */
+export function paymentMethodLabel(method: string | null | undefined): string {
+  switch (method) {
+    case 'click':
+      return 'Click';
+    case 'payme':
+      return 'Payme';
+    case 'uzum':
+      return 'Uzum';
+    case 'mock':
+      return import.meta.env.DEV ? t('Тестовая оплата') : t('Другой способ');
+    default:
+      return method || '—';
+  }
+}

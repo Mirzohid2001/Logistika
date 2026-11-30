@@ -92,8 +92,8 @@ export const Bids = {
 };
 
 export const Orders = {
-  list: async (status: 'active' | 'history') =>
-    asPage(await api<List<Order>>('/orders/', { query: { status, page_size: 50 } })),
+  list: async (status: 'active' | 'history', period: { date_from?: string; date_to?: string } = {}) =>
+    asPage(await api<List<Order>>('/orders/', { query: { status, page_size: 50, ...period } })),
   get: (id: number | string) => api<Order>(`/orders/${id}/`),
   action: (id: number, action: string, body: unknown = {}) =>
     api<Order>(`/orders/${id}/${action}/`, { method: 'POST', body }),

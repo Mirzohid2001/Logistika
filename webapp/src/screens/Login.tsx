@@ -38,8 +38,28 @@ const DEMO = [
   { label: t('Водитель'), phone: '+998901000102' },
 ];
 
+/** Bot username for the "open in Telegram" link (VITE_TELEGRAM_BOT, without @). */
+const BOT = ((import.meta.env.VITE_TELEGRAM_BOT as string | undefined) || 'logivo_bot').replace(/^@/, '');
+
 export default function Login() {
-  return <div className="page">{insideTelegram ? <TelegramOnboarding /> : <PasswordLogin />}</div>;
+  // Same rule as the mobile app: sign-in is Telegram-only; the password form exists for local dev.
+  return (
+    <div className="page">
+      {insideTelegram ? <TelegramOnboarding /> : import.meta.env.DEV ? <PasswordLogin /> : <OpenInTelegram />}
+    </div>
+  );
+}
+
+/** Production page opened outside Telegram: point to the bot. */
+export function OpenInTelegram() {
+  return (
+    <>
+      <Hero subtitle={t('Вход только через Telegram. Откройте приложение в боте.')} />
+      <a className="btn block" href={`https://t.me/${BOT}`} target="_blank" rel="noreferrer">
+        {t('Открыть @{bot}', { bot: BOT })}
+      </a>
+    </>
+  );
 }
 
 function Hero({ subtitle }: { subtitle: string }) {
@@ -48,7 +68,7 @@ function Hero({ subtitle }: { subtitle: string }) {
       <div className="logo">
         <Icon name="truck" size={36} />
       </div>
-      <h1 className="page-title">Logistika</h1>
+      <h1 className="page-title">Logivo</h1>
       <p className="muted">{subtitle}</p>
     </div>
   );

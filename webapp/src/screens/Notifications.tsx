@@ -1,3 +1,4 @@
+import { notificationTitle } from '../notificationTypes';
 import { useNavigate } from 'react-router-dom';
 import { Notifications as NotificationsApi } from '../api/endpoints';
 import type { AppNotification } from '../api/types';
@@ -63,7 +64,7 @@ export default function Notifications() {
         items.map((n) => (
           <button key={n.id} className={`card link notif ${n.is_read ? '' : 'unread'}`} onClick={() => open(n)}>
             <div className="row between">
-              <b className="grow">{n.title}</b>
+              <b className="grow">{notificationTitle(n.notification_type, n.title)}</b>
               <span className="muted small" style={{ flex: 'none' }}>{date(n.created_at, true)}</span>
             </div>
             <div className="small" style={{ marginTop: 4, color: 'var(--subtitle)' }}>

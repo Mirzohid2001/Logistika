@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PeriodFilter, { nextDay, type Period } from '../../components/PeriodFilter';
 import { useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
 import { t, tMap } from '../../i18n';
@@ -24,7 +25,18 @@ export default function OrdersList() {
   const [search, setSearch] = useState(params.get('q') ?? '');
   const q = useDebounced(search.trim());
 
-  const orders = useAsync(() => Dispatcher.orders({ status: status || undefined, search: q || undefined }), [status, q]);
+  const [period, setPeriod] = useState<Period>({});
+  const orders = useAsync(
+    () =>
+      Dispatcher.orders({
+        status: status || undefined,
+        search: q || undefined,
+        date_from: period.date_from,
+        // The dispatcher API compares date_to with midnight, so pass the next day to include it.
+        date_to: period.date_to ? nextDay(period.date_to) : undefined,
+      }),
+    [status, q, period.date_from, period.date_to],
+  );
 
   const pick = (s: string) => {
     const next = new URLSearchParams(params);
@@ -51,6 +63,7 @@ export default function OrdersList() {
           </button>
         ))}
       </div>
+      <PeriodFilter value={period} onChange={setPeriod} />
       <ErrorBox error={orders.error} />
       {orders.loading && !orders.data ? (
         <Spinner />

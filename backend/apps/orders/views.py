@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
@@ -185,11 +185,35 @@ def _build_tracking_summary(order: Order):
 class OrderListView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(responses={200: OrderSerializer(many=True)})
+    @extend_schema(
+        parameters=[
+            OpenApiParameter('date_from', str, description='YYYY-MM-DD, order created on or after this day'),
+            OpenApiParameter('date_to', str, description='YYYY-MM-DD, order created on or before this day'),
+        ],
+        responses={200: OrderSerializer(many=True)},
+    )
     def get(self, request):
+        from django.utils.dateparse import parse_date
+
         status_filter = request.query_params.get('status')
         page = request.query_params.get('page', '1')
         page_size = request.query_params.get('page_size', '20')
+        # Period filter used by the mobile and web order lists (inclusive, by creation day).
+        date_bounds = {}
+        for param in ('date_from', 'date_to'):
+            raw = (request.query_params.get(param) or '').strip()
+            if not raw:
+                continue
+            try:
+                parsed = parse_date(raw)
+            except ValueError:
+                parsed = None
+            if parsed is None:
+                return Response(
+                    {'error': f"{param}: YYYY-MM-DD formatida bo'lishi kerak", 'code': 'invalid_date'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            date_bounds[param] = parsed
 
         cache_key = build_user_cache_key(
             ORDER_LIST_CACHE_SCOPE,
@@ -199,6 +223,8 @@ class OrderListView(APIView):
                 'status': status_filter or '',
                 'page': page,
                 'page_size': page_size,
+                'date_from': str(date_bounds.get('date_from') or ''),
+                'date_to': str(date_bounds.get('date_to') or ''),
             },
         )
         cached_payload = cache.get(cache_key)
@@ -230,6 +256,11 @@ class OrderListView(APIView):
                 orders = orders.filter(status__code='completed')
             else:
                 orders = orders.filter(status__code=status_filter)
+
+        if 'date_from' in date_bounds:
+            orders = orders.filter(created_at__date__gte=date_bounds['date_from'])
+        if 'date_to' in date_bounds:
+            orders = orders.filter(created_at__date__lte=date_bounds['date_to'])
 
         paginator = StandardResultsSetPagination()
         page_queryset = paginator.paginate_queryset(orders, request)

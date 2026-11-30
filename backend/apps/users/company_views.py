@@ -8,7 +8,7 @@ from apps.users.models import Company, CompanyMember, User
 from apps.users.permissions import IsClient
 from apps.users.serializers import UserSerializer
 from apps.users.inn import validate_company_inn
-from apps.users.company import ensure_company_membership, is_company_admin
+from apps.users.company import ensure_company_membership
 from apps.common.openapi import EmptySerializer, PhoneRequestSerializer
 
 
@@ -43,8 +43,11 @@ class CompanyProfileView(APIView):
         company = self._company(request.user)
         if not company:
             return Response({'error': 'Kompaniya topilmadi'}, status=status.HTTP_404_NOT_FOUND)
-        # Legal and bank details are editable by company admins only.
-        if not is_company_admin(request.user):
+        # Legal and bank details are editable by company admins only. Accounts created before
+        # memberships existed hold the INN without a membership row: the same founder rule
+        # applies, so they become admin when the company has none yet.
+        membership = ensure_company_membership(request.user, company.inn)
+        if membership.role != CompanyMember.ROLE_ADMIN:
             return Response(
                 {'error': "Faqat kompaniya admini rekvizitlarni o'zgartira oladi"},
                 status=status.HTTP_403_FORBIDDEN,

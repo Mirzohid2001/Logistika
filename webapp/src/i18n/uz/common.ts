@@ -1,5 +1,10 @@
 /** Uzbek (Latin) translations keyed by the Russian source string. */
 const uz: Record<string, string> = {
+  // Period filter and Telegram-only sign-in
+  'Другой способ': "Boshqa usul",
+  'Свой период': "O'z davri",
+  'Вход только через Telegram. Откройте приложение в боте.': "Kirish faqat Telegram orqali. Ilovani botda oching.",
+  'Открыть @{bot}': "@{bot} ni ochish",
   // Telegram sign-in errors
   'Откройте приложение через бота в Telegram.': "Ilovani Telegramdagi bot orqali oching.",
   'Не удалось проверить данные Telegram. Закройте и снова откройте приложение.': "Telegram ma'lumotlarini tekshirib bo'lmadi. Ilovani yopib, qayta oching.",

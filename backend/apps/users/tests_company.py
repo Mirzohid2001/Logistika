@@ -91,3 +91,15 @@ class CompanyApiTests(TestCase):
         response = self.api.patch('/api/auth/company/', {'name': 'Demo LLC'}, format='json')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Company.objects.get(inn=INN).name, 'Demo LLC')
+
+    def test_legacy_inn_holder_without_membership_can_edit(self):
+        """Accounts from before memberships existed hold the INN but have no membership row."""
+        legacy = make_client('998901250016', inn='307777777')
+        Company.objects.create(inn='307777777')
+        self.api.force_authenticate(legacy)
+        response = self.api.patch('/api/auth/company/', {'name': 'Legacy LLC'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            CompanyMember.objects.get(company_id='307777777', user=legacy).role,
+            CompanyMember.ROLE_ADMIN,
+        )

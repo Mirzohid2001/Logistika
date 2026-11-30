@@ -70,7 +70,7 @@ export default function App() {
           <div className="logo">
             <Icon name="truck" size={34} />
           </div>
-          <h1 className="page-title">Logistika</h1>
+          <h1 className="page-title">Logivo</h1>
           <p className="muted">
             {t(
               'Mini App доступен клиентам и водителям. Для роли диспетчера и оператора используйте мобильное приложение или панель управления.',

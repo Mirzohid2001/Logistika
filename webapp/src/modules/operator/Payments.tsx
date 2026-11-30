@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
-import { date, money } from '../../format';
+import { date, money, paymentMethodLabel } from '../../format';
 import { t } from '../../i18n';
 import { Updater } from './api';
 import { PAYMENT_PURPOSE, PAYMENT_STATUS } from './shared';
@@ -81,7 +81,7 @@ export default function Payments() {
                   <div className="meta">
                     <span>{PAYMENT_PURPOSE[p.purpose] ?? p.purpose}</span>
                     {p.order != null && <Link to={`/orders/${p.order}`}>{t('Заказ №{id}', { id: p.order })}</Link>}
-                    <span>{p.payment_method}</span>
+                    <span>{paymentMethodLabel(p.payment_method)}</span>
                     <span>{date(p.paid_at ?? p.created_at, true)}</span>
                   </div>
                   {p.is_refunded && <div className="muted small" style={{ marginTop: 6 }}>{t('Возврат: {amount}', { amount: money(p.refund_amount, p.currency) })}</div>}

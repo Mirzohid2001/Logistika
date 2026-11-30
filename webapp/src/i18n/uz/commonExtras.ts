@@ -94,8 +94,8 @@ const uz: Record<string, string> = {
   'Реквизиты сохранены': 'Rekvizitlar saqlandi',
 
   // subscription
-  'Чтобы пользоваться Logistika, оформите подписку для вашей роли.':
-    "Logistika'dan foydalanish uchun rolingiz bo'yicha obuna rasmiylashtiring.",
+  'Чтобы пользоваться Logivo, оформите подписку для вашей роли.':
+    "Logivo'dan foydalanish uchun rolingiz bo'yicha obuna rasmiylashtiring.",
   'Бесплатный период: осталось заказов — {n}': 'Bepul davr: qolgan buyurtmalar — {n}',
   'Бесплатный лимит заказов исчерпан. Для продолжения нужна подписка.':
     'Bepul buyurtmalar limiti tugadi. Davom etish uchun obuna kerak.',

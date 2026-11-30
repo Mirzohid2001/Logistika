@@ -184,7 +184,7 @@ export function Paywall({ gated, top }: { gated: boolean; top?: ReactNode }) {
         <BackHeader title={t('Подписка')} />
       )}
       {top}
-      <p className="muted">{t('Чтобы пользоваться Logistika, оформите подписку для вашей роли.')}</p>
+      <p className="muted">{t('Чтобы пользоваться Logivo, оформите подписку для вашей роли.')}</p>
       <div className={`notice ${trial.ok ? 'ce-ok' : ''}`}>{trial.text}</div>
       <ErrorBox error={error} />
 
