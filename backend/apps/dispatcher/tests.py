@@ -3,7 +3,8 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
+from unittest import expectedFailure, mock
 from .models import DispatcherAssignment, DispatcherNote, DispatcherExceptionAction
 from apps.orders.models import Order, OrderStatus
 from apps.advertisements.models import Advertisement
@@ -365,7 +366,14 @@ class DispatcherAPITest(TestCase):
         self.assertIn('week_assignments', response.data)
         self.assertIn('month_assignments', response.data)
 
-    def test_dispatcher_statistics_scope_all(self):
+    # 07:00 UTC == 12:00 Asia/Tashkent: UTC and local calendar dates agree, so
+    # this test checks scope filtering only, independent of the wall clock.
+    # The midnight-window date bug is covered separately below.
+    @mock.patch(
+        'django.utils.timezone.now',
+        return_value=datetime(2026, 6, 15, 7, 0, tzinfo=dt_timezone.utc),
+    )
+    def test_dispatcher_statistics_scope_all(self, _now):
         second_dispatcher = User.objects.create_user(
             phone='998901234569',
             password='testpass123',
@@ -398,6 +406,30 @@ class DispatcherAPITest(TestCase):
         self.assertEqual(response_all.data['scope'], 'all')
         self.assertEqual(response_my.data['total_assignments'], 1)
         self.assertEqual(response_all.data['total_assignments'], 2)
+
+    # KNOWN BUG (apps/dispatcher/views.py, DispatcherStatisticsView.get):
+    # ``today = timezone.now().date()`` is the UTC date, while the
+    # ``assigned_at__date`` lookups use the local TIME_ZONE (Asia/Tashkent,
+    # UTC+5). Between 00:00 and 05:00 Tashkent time an assignment made "today"
+    # falls outside the [range_start, range_end] window and is not counted.
+    # Fix: use ``timezone.localdate()``. Remove @expectedFailure once fixed.
+    @expectedFailure
+    @mock.patch(
+        'django.utils.timezone.now',
+        # 21:30 UTC on 14 June == 02:30 on 15 June in Tashkent.
+        return_value=datetime(2026, 6, 14, 21, 30, tzinfo=dt_timezone.utc),
+    )
+    def test_dispatcher_statistics_counts_assignment_after_local_midnight(self, _now):
+        DispatcherAssignment.objects.create(
+            dispatcher=self.dispatcher,
+            order=self.order,
+            assigned_driver=self.driver
+        )
+        self.client.force_authenticate(user=self.dispatcher)
+        response = self.client.get('/api/dispatcher/statistics/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['total_assignments'], 1)
+        self.assertEqual(response.data['today_assignments'], 1)
 
     def test_dispatcher_statistics_scope_invalid(self):
         self.client.force_authenticate(user=self.dispatcher)

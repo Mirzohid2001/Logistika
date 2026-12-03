@@ -12,9 +12,9 @@ from .models import User, DriverDocument, DeviceFcmToken, Company
 
 @admin.register(User, site=admin_site)
 class UserAdmin(OperatorUserMixin, BaseUserAdmin):
-    list_display = ['phone', 'company_inn', 'first_name', 'last_name', 'email', 'is_driver', 'is_client', 'is_operator', 'is_admin', 'is_dispatcher', 'is_updater', 'is_verified', 'is_blocked', 'is_staff', 'created_at']
+    list_display = ['phone', 'company_inn', 'first_name', 'last_name', 'email', 'is_driver', 'is_client', 'is_operator', 'is_admin', 'is_dispatcher', 'is_updater', 'is_verified', 'is_blocked', 'is_staff', 'referral_code', 'invited_count', 'created_at']
     list_filter = ['is_driver', 'is_client', 'is_operator', 'is_admin', 'is_dispatcher', 'is_updater', 'is_verified', 'is_blocked', 'is_staff', 'is_superuser']
-    search_fields = ['phone', 'company_inn', 'first_name', 'last_name', 'email']
+    search_fields = ['phone', 'company_inn', 'first_name', 'last_name', 'email', 'referral_code']
     ordering = ['-created_at']
     
     fieldsets = (
@@ -23,6 +23,7 @@ class UserAdmin(OperatorUserMixin, BaseUserAdmin):
         (_('Permissions'), {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'is_driver', 'is_client', 'is_operator', 'is_admin', 'is_dispatcher', 'is_updater', 'is_verified', 'is_blocked', 'groups', 'user_permissions'),
         }),
+        (_('Referral'), {'fields': ('referral_code', 'referred_by', 'invited_count')}),
         (_('Important dates'), {'fields': ('last_login', 'date_joined', 'created_at', 'updated_at')}),
     )
     
@@ -33,7 +34,20 @@ class UserAdmin(OperatorUserMixin, BaseUserAdmin):
         }),
     )
     
-    readonly_fields = ['created_at', 'updated_at', 'last_login', 'date_joined', 'document_photos_display']
+    readonly_fields = [
+        'created_at', 'updated_at', 'last_login', 'date_joined', 'document_photos_display',
+        'referral_code', 'referred_by', 'invited_count',
+    ]
+
+    def get_queryset(self, request):
+        from django.db.models import Count
+
+        return super().get_queryset(request).annotate(_invited_count=Count('referrals', distinct=True))
+
+    @admin.display(description='Taklif qilganlar', ordering='_invited_count')
+    def invited_count(self, obj):
+        value = getattr(obj, '_invited_count', None)
+        return value if value is not None else obj.referrals.count()
     
     def document_photos_display(self, obj):
         if obj.document_photos and len(obj.document_photos) > 0:

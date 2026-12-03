@@ -68,6 +68,21 @@ class User(AbstractUser):
         blank=True,
         help_text='Last-known FCM token (legacy fallback; devices live in DeviceFcmToken)',
     )
+    referral_code = models.CharField(
+        max_length=16,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='Taklif kodi (lazily generated, see apps/users/referrals.py)',
+    )
+    referred_by = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='referrals',
+        help_text='Kim taklif qilgan (only set when the account is created)',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

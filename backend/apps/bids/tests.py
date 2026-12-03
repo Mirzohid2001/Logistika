@@ -7,6 +7,7 @@ from apps.advertisements.models import Advertisement
 from apps.locations.models import Country, City
 from apps.vehicles.models import Vehicle
 from apps.orders.models import Order, OrderStatus
+from apps.payments.test_helpers import fund_client, fund_driver
 
 User = get_user_model()
 
@@ -251,6 +252,10 @@ class BidWorkflowTest(TestCase):
             load_capacity=5500,
             is_verified=True
         )
+        # Accepting a price creates a funded order: the client's transport hold
+        # + commission and the driver's commission come from prepaid balances.
+        fund_client(self.client_user)
+        fund_driver(self.driver_user)
         OrderStatus.objects.get_or_create(
             code='new',
             defaults={

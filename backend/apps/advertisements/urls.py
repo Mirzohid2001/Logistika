@@ -7,11 +7,13 @@ from .views import (
     AdvertisementReorderFromOrderView, RouteHealthView, DuplicateRiskView,
     DriverMatchesView, DriverAvailabilityView, DriverLaneListCreateView, DriverLaneDetailView,
 )
+from .price_hint_views import PriceHintView
 
 app_name = 'advertisements'
 
 urlpatterns = [
     path('price-insight/', PriceInsightView.as_view(), name='price-insight'),
+    path('price-hint/', PriceHintView.as_view(), name='price-hint'),
     path('backhaul-matches/', BackhaulMatchesView.as_view(), name='backhaul-matches'),
     path('for-driver/', DriverMatchesView.as_view(), name='for-driver'),
     path('driver/availability/', DriverAvailabilityView.as_view(), name='driver-availability'),

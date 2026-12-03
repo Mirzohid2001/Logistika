@@ -92,3 +92,39 @@ def schedule_driver_load_offers(advertisement_id: int, *, limit: int = 12) -> No
             extra={'event': 'driver_load_offers_sync_fallback', 'advertisement_id': advertisement_id},
         )
         send_driver_load_offers_task(advertisement_id, limit)
+
+
+CHANNEL_POST_MAX_RETRIES = 3
+
+
+def _bound_task(func):
+    try:
+        from celery import shared_task
+    except ImportError:  # pragma: no cover
+        return func
+    return shared_task(
+        bind=True,
+        max_retries=CHANNEL_POST_MAX_RETRIES,
+        name=f'apps.advertisements.tasks.{func.__name__}',
+    )(func)
+
+
+@_bound_task
+def post_advertisement_to_channel(self, advertisement_id: int) -> bool:
+    """Publish a new advertisement to TELEGRAM_CARGO_CHANNEL_ID (see channel.py)."""
+    from apps.notifications.telegram_bot import TelegramSendError
+
+    from .channel import post_advertisement
+
+    try:
+        return post_advertisement(advertisement_id)
+    except TelegramSendError as exc:
+        retries = getattr(getattr(self, 'request', None), 'retries', 0) or 0
+        if retries >= CHANNEL_POST_MAX_RETRIES:
+            logger.warning(
+                'Cargo channel post dropped after retries',
+                extra={'event': 'cargo_channel_post_dropped', 'advertisement_id': advertisement_id},
+            )
+            return False
+        countdown = int(exc.retry_after or 30 * (2 ** retries))
+        raise self.retry(exc=exc, countdown=min(countdown, 600))

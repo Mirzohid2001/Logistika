@@ -131,6 +131,10 @@ class PaymentCallbackSecurityTest(TestCase):
         
         settings.CLICK_SECRET_KEY = original_secret
 
+    # CLICK Shop API protocol: the merchant endpoint always answers HTTP 200 and
+    # reports problems through the numeric ``error`` field of the JSON body
+    # (see apps/payments/click_callback.py). Rejections are asserted that way.
+    @override_settings(CLICK_SECRET_KEY='', CLICK_ALLOWED_IPS=[])
     def test_click_callback_invalid_payment_id(self):
         url = f'/api/payments/{self.click_payment.id}/callback/'
         callback_data = {
@@ -145,9 +149,13 @@ class PaymentCallbackSecurityTest(TestCase):
         }
         
         response = self.client.post(url, callback_data, format='json')
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('mismatch', response.data.get('error', '').lower())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['error'], -5)
+        self.assertIn('does not exist', response.data['error_note'].lower())
+        self.click_payment.refresh_from_db()
+        self.assertEqual(self.click_payment.payment_status, 'pending')
 
+    @override_settings(CLICK_SECRET_KEY='', CLICK_ALLOWED_IPS=[])
     def test_click_callback_amount_mismatch(self):
         url = f'/api/payments/{self.click_payment.id}/callback/'
         callback_data = {
@@ -162,7 +170,10 @@ class PaymentCallbackSecurityTest(TestCase):
         }
         
         response = self.client.post(url, callback_data, format='json')
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['error'], -2)
+        self.click_payment.refresh_from_db()
+        self.assertEqual(self.click_payment.payment_status, 'pending')
 
     def test_payme_callback_without_signature_skip_verification(self):
         from django.conf import settings
@@ -263,31 +274,39 @@ class PaymentCallbackSecurityTest(TestCase):
         
         settings.CLICK_SECRET_KEY = original_secret
 
+    @override_settings(CLICK_SECRET_KEY='', CLICK_ALLOWED_IPS=[])
     def test_click_callback_success_updates_payment_status(self):
-        from django.conf import settings
-        original_secret = settings.CLICK_SECRET_KEY
-        settings.CLICK_SECRET_KEY = ''
-        
+        # Only the CLICK "Complete" stage (action=1) finalizes a payment;
+        # "Prepare" (action=0) merely acknowledges it (P0-03).
         url = f'/api/payments/{self.click_payment.id}/callback/'
-        callback_data = {
+        base = {
             'merchant_trans_id': str(self.click_payment.id),
             'service_id': '12345',
             'amount': '50000',
-            'action': 0,
             'sign_time': '1234567890',
             'click_trans_id': '999999',
             'sign_string': 'dummy_signature',
             'error': 0
         }
-        
-        response = self.client.post(url, callback_data, format='json')
+
+        prepare = self.client.post(url, {**base, 'action': 0}, format='json')
+        self.assertEqual(prepare.status_code, status.HTTP_200_OK)
+        self.assertEqual(prepare.data['error'], 0)
         self.click_payment.refresh_from_db()
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.click_payment.payment_status, 'processing')
+        self.assertIsNone(self.click_payment.paid_at)
+
+        complete = self.client.post(
+            url,
+            {**base, 'action': 1, 'merchant_prepare_id': str(self.click_payment.id)},
+            format='json',
+        )
+        self.click_payment.refresh_from_db()
+
+        self.assertEqual(complete.status_code, status.HTTP_200_OK)
+        self.assertEqual(complete.data['error'], 0)
         self.assertEqual(self.click_payment.payment_status, 'completed')
         self.assertIsNotNone(self.click_payment.paid_at)
-        
-        settings.CLICK_SECRET_KEY = original_secret
 
 
 class PaymentPermissionTest(TestCase):

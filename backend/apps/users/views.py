@@ -31,6 +31,7 @@ from .serializers import (
 )
 from .phone import normalize_phone, phone_lookup_variants
 from .permissions import IsDriver, IsDispatcherOrUpdater
+from .referrals import attach_referrer
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,7 @@ class RegisterView(APIView):
             if serializer.is_valid():
                 with transaction.atomic():
                     user = serializer.save()
+                    attach_referrer(user, request.data.get('referral_code'))
                     refresh = RefreshToken.for_user(user)
                     return Response({
                         'user': UserSerializer(user, context={'request': request}).data,

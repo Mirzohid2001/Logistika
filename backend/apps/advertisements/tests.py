@@ -8,6 +8,8 @@ from rest_framework.test import APIClient
 from .models import Advertisement
 from apps.locations.models import Country, City
 from apps.orders.models import OrderStatus
+from apps.payments.models import AccountBalance, BalanceReservation
+from apps.payments.test_helpers import fund_client, fund_driver, mute_outbound_sms
 from apps.vehicles.models import Vehicle
 
 User = get_user_model()
@@ -125,15 +127,35 @@ class AdvertisementAPITest(TestCase):
         self.assertEqual(response.data.get('code'), 'company_inn_required')
 
     def test_create_advertisement(self):
+        # Prepaid balances: publishing reserves the transport price and the
+        # client commission, so the ad needs a price and a funded client.
+        fund_client(self.client_user)
         self.client.force_authenticate(user=self.client_user)
         response = self.client.post(
             '/api/advertisements/',
-            ad_post_payload(self.city),
+            ad_post_payload(self.city, proposed_cost='100000'),
             format='json',
         )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertIn('title', response.data)
         self.assertEqual(response.data['title'], 'Тестовое объявление')
+        self.assertTrue(
+            BalanceReservation.objects.filter(
+                advertisement_id=response.data['id'],
+                purpose=BalanceReservation.PURPOSE_CLIENT_ORDER,
+                status=BalanceReservation.STATUS_HELD,
+            ).exists()
+        )
+
+    def test_create_advertisement_without_balance_is_refused(self):
+        self.client.force_authenticate(user=self.client_user)
+        response = self.client.post(
+            '/api/advertisements/',
+            ad_post_payload(self.city, proposed_cost='100000'),
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, response.data)
+        self.assertFalse(Advertisement.objects.filter(client=self.client_user).exists())
 
     def test_get_advertisements_list(self):
         create_test_ad(self.client_user, self.city)
@@ -221,6 +243,12 @@ class AdvertisementAcceptViewTest(TestCase):
             name_uz='Toshkent',
         )
         self.advertisement = create_test_ad(self.client_user, self.city)
+        # Accepting charges the client's transport hold + commission and the
+        # driver's commission from prepaid balances.
+        fund_client(self.client_user)
+        for driver in (self.driver1, self.driver2, self.driver3):
+            fund_driver(driver)
+        mute_outbound_sms(self)
         OrderStatus.objects.get_or_create(
             code='pending',
             defaults={'name_ru': 'Pending', 'name_en': 'Pending', 'name_uz': 'Pending'},

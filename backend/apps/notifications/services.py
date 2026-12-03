@@ -4,6 +4,7 @@ from apps.orders.models import Order
 from apps.advertisements.models import Advertisement
 from .preferences import user_allows_channel
 from .push_queue import enqueue_push, deliver_push_queue_item
+from .telegram_bot import queue_user_notification as queue_telegram_notification
 
 
 def create_notification(
@@ -56,5 +57,15 @@ def create_notification(
             notification=notification,
         )
         deliver_push_queue_item(queue_item)
+
+        # Mini App users have no FCM: mirror the push as a Telegram bot message.
+        queue_telegram_notification(
+            user,
+            title,
+            message,
+            order_id=order.id if order else None,
+            chat_id=(extra_push_data or {}).get('chat_id'),
+            advertisement_id=advertisement.id if advertisement else None,
+        )
 
     return notification

@@ -58,6 +58,8 @@ class TelegramAuthStartSerializer(serializers.Serializer):
     is_driver = serializers.BooleanField(required=False)
     company_inn = serializers.CharField(required=False, allow_blank=True, max_length=14)
     device_id = serializers.CharField(required=False, allow_blank=True, max_length=128)
+    # Optional invite code (``ABCD2345`` or ``ref_ABCD2345``); only used for new accounts.
+    referral_code = serializers.CharField(required=False, allow_blank=True, max_length=64)
 
     def validate(self, attrs):
         if attrs['mode'] != 'register':
@@ -284,6 +286,10 @@ def _find_or_create_user(identity: dict, flow: dict) -> User:
 
         ensure_company_membership(user, company_inn)
     initialize_marketplace_trial(user, device_id=flow.get('device_id'))
+    if flow.get('referral_code'):
+        from .referrals import attach_referrer
+
+        attach_referrer(user, flow.get('referral_code'))
     return user
 
 

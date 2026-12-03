@@ -82,6 +82,15 @@ TELEGRAM_BOT_TOKEN = config('TELEGRAM_BOT_TOKEN', default='')
 TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS = config(
     'TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS', default=86400, cast=int
 )
+# Telegram bot delivery of notifications to Mini App users (no FCM there).
+TELEGRAM_NOTIFICATIONS_ENABLED = config('TELEGRAM_NOTIFICATIONS_ENABLED', default=True, cast=bool)
+# Public Mini App URL (e.g. https://app.logivo.uz/); hash routes are appended for deep links.
+TELEGRAM_WEBAPP_URL = config('TELEGRAM_WEBAPP_URL', default='')
+TELEGRAM_BOT_USERNAME = config('TELEGRAM_BOT_USERNAME', default='logivo_bot')
+TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='app')
+# Public cargo channel (@name or -100... id). Empty disables channel posting.
+TELEGRAM_CARGO_CHANNEL_ID = config('TELEGRAM_CARGO_CHANNEL_ID', default='')
+TELEGRAM_API_BASE_URL = 'https://api.telegram.org'
 TELEGRAM_AUTH_ISSUER = 'https://oauth.telegram.org'
 TELEGRAM_AUTH_AUTHORIZE_URL = 'https://oauth.telegram.org/auth'
 TELEGRAM_AUTH_TOKEN_URL = 'https://oauth.telegram.org/token'
@@ -430,6 +439,9 @@ import sys
 if 'test' in sys.argv:
     MATCHING_OFFERS_ASYNC = False
     CELERY_TASK_ALWAYS_EAGER = True
+    # Never talk to api.telegram.org from the test suite; tests opt in via override_settings.
+    TELEGRAM_NOTIFICATIONS_ENABLED = False
+    TELEGRAM_CARGO_CHANNEL_ID = ''
 GOOGLE_MAPS_API_KEY = config('GOOGLE_MAPS_API_KEY', default='')
 YANDEX_ROUTING_API_KEY = config('YANDEX_ROUTING_API_KEY', default='')
 ROUTING_PROVIDER_PRIORITY = config('ROUTING_PROVIDER_PRIORITY', default='google,yandex,haversine')

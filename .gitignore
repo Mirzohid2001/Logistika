@@ -199,3 +199,6 @@ Thumbs.db
 *.bak
 *.swp
 *~
+
+# Database/media backups (deploy/backup.sh)
+/backups/

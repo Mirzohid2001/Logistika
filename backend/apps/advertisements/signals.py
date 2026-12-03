@@ -6,6 +6,7 @@ import logging
 from .models import Advertisement
 from .saved_search_alerts import notify_saved_search_matches
 from .tasks import schedule_driver_load_offers
+from . import channel  # noqa: F401  (registers the cargo channel post_save receiver)
 
 logger = logging.getLogger(__name__)
 

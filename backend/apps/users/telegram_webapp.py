@@ -26,6 +26,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users.models import User
 from apps.users.phone import is_valid_uz_phone, normalize_phone
+from apps.users.referrals import referral_code_from_start_param
 from apps.users.serializers import UserSerializer
 from apps.users.telegram_views import (
     TelegramAuthError,
@@ -153,6 +154,12 @@ class TelegramWebAppAuthView(APIView):
                     # Unknown Telegram account: the Mini App must ask for the contact.
                     raise TelegramAuthError('phone_required')
                 else:
+                    # Invite code: explicit body field wins, else Telegram's signed start_param.
+                    flow = {
+                        **flow,
+                        'referral_code': flow.get('referral_code')
+                        or referral_code_from_start_param(init_fields.get('start_param')),
+                    }
                     user = _find_or_create_user(identity, flow)
         except TelegramAuthError as exc:
             http_status = {
