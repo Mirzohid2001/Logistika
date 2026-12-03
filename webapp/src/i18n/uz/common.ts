@@ -1,5 +1,9 @@
 /** Uzbek (Latin) translations keyed by the Russian source string. */
 const uz: Record<string, string> = {
+  // Logout
+  "Выйти из аккаунта": "Akkauntdan chiqish",
+  "Выйти из аккаунта? Чтобы вернуться, нажмите «Войти через Telegram».": "Akkauntdan chiqasizmi? Qaytish uchun «Telegram orqali kirish» tugmasini bosing.",
+  "Вы вышли из аккаунта.": "Siz akkauntdan chiqdingiz.",
   // Period filter and Telegram-only sign-in
   'Другой способ': "Boshqa usul",
   'Свой период': "O'z davri",

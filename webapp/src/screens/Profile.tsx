@@ -5,7 +5,7 @@ import { ErrorBox, PageHeader, toast, useAsync } from '../components/ui';
 import Icon, { type IconName } from '../components/Icon';
 import { fullName, money } from '../format';
 import { useAuth } from '../auth';
-import { insideTelegram } from '../telegram';
+import { confirmDialog } from '../telegram';
 import { useUnread } from '../unread';
 import { LANGS, lang, setLang, t } from '../i18n';
 import * as driverExtras from '../modules/driverExtras';
@@ -295,12 +295,16 @@ export default function Profile() {
         ))}
       </div>
 
-      {!insideTelegram && (
-        <button className="btn ghost danger block" style={{ marginTop: 20 }} onClick={logout}>
-          <Icon name="logout" size={18} />
-          {t('Выйти')}
-        </button>
-      )}
+      <button
+        className="btn ghost danger block"
+        style={{ marginTop: 20 }}
+        onClick={async () => {
+          if (await confirmDialog(t('Выйти из аккаунта? Чтобы вернуться, нажмите «Войти через Telegram».'))) logout();
+        }}
+      >
+        <Icon name="logout" size={18} />
+        {t('Выйти из аккаунта')}
+      </button>
     </div>
   );
 }

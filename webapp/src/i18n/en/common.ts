@@ -1,5 +1,9 @@
 /** English translations keyed by Russian source string. */
 const en: Record<string, string> = {
+  // Logout
+  "Выйти из аккаунта": "Log out",
+  "Выйти из аккаунта? Чтобы вернуться, нажмите «Войти через Telegram».": "Log out? To come back, tap “Sign in via Telegram”.",
+  "Вы вышли из аккаунта.": "You have logged out.",
   // Period filter
   'Другой способ': 'Other method',
   'Свой период': 'Custom period',

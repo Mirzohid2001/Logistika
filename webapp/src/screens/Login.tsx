@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useAuth } from '../auth';
+import { useAuth, wasLoggedOut } from '../auth';
 import { ErrorBox } from '../components/ui';
 import Icon from '../components/Icon';
 import { insideTelegram, requestContact } from '../telegram';
@@ -167,6 +167,11 @@ function TelegramOnboarding() {
         </>
       ) : (
         <>
+          {wasLoggedOut() && !localError && !telegramError && (
+            <p className="muted" style={{ textAlign: 'center' }}>
+              {t('Вы вышли из аккаунта.')}
+            </p>
+          )}
           <TgError error={localError ?? telegramError} />
           <button className="btn block" disabled={busy} onClick={() => run(() => loginWithTelegram())}>
             {t('Войти через Telegram')}

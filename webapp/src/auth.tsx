@@ -43,6 +43,30 @@ interface TokenResponse {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/**
+ * Set after an explicit logout. Inside Telegram the app would otherwise sign straight back in
+ * from initData on the next open; with the flag it waits for "Войти через Telegram" instead.
+ * Logout is client-side only, like in the mobile app (tokens are dropped; there is no API call).
+ */
+const LOGGED_OUT_KEY = 'lg.loggedOut';
+
+function setLoggedOut(value: boolean) {
+  try {
+    if (value) localStorage.setItem(LOGGED_OUT_KEY, '1');
+    else localStorage.removeItem(LOGGED_OUT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function wasLoggedOut(): boolean {
+  try {
+    return localStorage.getItem(LOGGED_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function deviceId(): string {
   const key = 'lg.device';
   try {
@@ -73,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const accept = useCallback(
     (data: TokenResponse) => {
       setTokens(data.access, data.refresh);
+      setLoggedOut(false);
       applyUser(data.user);
       setTelegramCode(null);
       setTelegramError(null);
@@ -137,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     stopDriverLocationSession();
+    setLoggedOut(true);
     setTokens(null, null);
     applyUser(null);
     setStatus('anonymous');
@@ -158,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setTokens(null, null);
         }
       }
-      if (insideTelegram) {
+      if (insideTelegram && !wasLoggedOut()) {
         await loginWithTelegram().catch(() => undefined);
       } else {
         setStatus('anonymous');
