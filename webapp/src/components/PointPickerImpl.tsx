@@ -95,7 +95,7 @@ export default function PointPicker({ cityId, value, onChange, color }: PointPic
         <span className={value ? 'muted' : 'warn-text'}>
           {value ? t('Точка выбрана: {lat}, {lng}', { lat: value.lat.toFixed(5), lng: value.lng.toFixed(5) }) : t('Нажмите на карту, чтобы отметить точку')}
         </span>
-        <button type="button" className="btn ghost small" disabled={locating} onClick={locate}>
+        <button type="button" className="btn secondary small" disabled={locating} onClick={locate} style={{ whiteSpace: 'nowrap' }}>
           {t('Я здесь')}
         </button>
       </div>

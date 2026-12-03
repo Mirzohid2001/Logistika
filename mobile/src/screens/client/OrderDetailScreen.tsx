@@ -51,7 +51,7 @@ import { orderHasDistanceMetrics } from '../../utils/orderDistance';
 import { DriverOrderWorkflowBar } from '../../components/DriverOrderWorkflowBar';
 import { OrderNextActionCard } from '../../components/OrderNextActionCard';
 import { getClientNextAction } from '../../utils/orderWorkflow';
-import { handleStopAlertEvent } from '../../utils/trackingAlerts';
+import { handleTrackingAlertEvent } from '../../utils/trackingAlerts';
 import { enqueueOfflineAction, isOfflineError } from '../../services/offlineActionQueue';
 
 const ClientOrderDetailScreen = () => {
@@ -87,9 +87,17 @@ const ClientOrderDetailScreen = () => {
     channelRef.current = realtimeChannelService.createChannel({
       wsUrl: getOrderTrackingWsUrl(id),
       onMessage: (payload) => {
-        if (payload.type === 'stop_alert' && Number(payload.order_id) === id) {
-          handleStopAlertEvent(payload, { fallbackMessage: t('tracking.longStopAlertDriver') });
-          loadOrder();
+        if (
+          handleTrackingAlertEvent(payload, {
+            orderId: id,
+            stopFallback: t('tracking.longStopAlertDriver'),
+            deviationFallback: t('tracking.routeDeviation'),
+            geofenceFallback: t('tracking.geofenceEvent'),
+          })
+        ) {
+          if (payload.type === 'stop_alert') {
+            void loadOrder();
+          }
           return;
         }
         if (

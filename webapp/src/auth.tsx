@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError, hasSession, onSessionExpired, setTokens } from './api/client';
 import type { User } from './api/types';
+import { stopDriverLocationSession } from './realtime/driverLocationSession';
 import { insideTelegram, tg } from './telegram';
 import {
   canSwitchMarketplaceRole,
@@ -135,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyUser]);
 
   const logout = useCallback(() => {
+    stopDriverLocationSession();
     setTokens(null, null);
     applyUser(null);
     setStatus('anonymous');
@@ -142,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     onSessionExpired(() => {
+      stopDriverLocationSession();
       applyUser(null);
       setStatus('anonymous');
     });

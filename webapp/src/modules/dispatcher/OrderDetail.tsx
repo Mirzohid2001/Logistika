@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import SOSAlertPanel from '../../components/SOSAlertPanel';
@@ -7,6 +7,8 @@ import { BODY_TYPES, CARGO_CATEGORIES, date, fullName, money, route, weight } fr
 import { confirmDialog, haptic } from '../../telegram';
 import { t, tMap } from '../../i18n';
 import type { OrderSOSAlert } from '../../api/types';
+import { useOrderLiveTracking } from '../../hooks/useOrderLiveTracking';
+import { mergeOrderTrackingSnapshot } from '../../realtime/trackingUpdates';
 import { CLOSED, DRIVER_LOCKED, Dispatcher, type DOrder, type StaffUser } from './api';
 import { StatusBadge, rating } from './common';
 
@@ -52,10 +54,53 @@ function Party({ title, user, to }: { title: string; user: StaffUser | null; to:
 
 export default function OrderDetail() {
   const { id = '' } = useParams();
-  const { data: order, error, loading, reload } = useAsync(() => Dispatcher.order(id), [id]);
+  const { data: order, error, loading, reload, setData } = useAsync(() => Dispatcher.order(id), [id]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
+
+  const refresh = useCallback(async () => {
+    const next = await Dispatcher.order(id);
+    setData((prev) => {
+      if (!prev) return next;
+      const merged = mergeOrderTrackingSnapshot(prev, next);
+      return {
+        ...next,
+        current_location_lat: merged.current_location_lat,
+        current_location_lng: merged.current_location_lng,
+        driver_last_seen_at: merged.driver_last_seen_at,
+        driver_app_state: merged.driver_app_state,
+        driver_presence: merged.driver_presence,
+        estimated_eta_minutes: merged.estimated_eta_minutes,
+      };
+    });
+  }, [id, setData]);
+
+  const liveEnabled = Boolean(order && LIVE_STATUSES.has(order.status.code));
+  const { liveFix, absorbOrder } = useOrderLiveTracking({
+    orderId: id,
+    enabled: liveEnabled,
+    pollIntervalMs: 5_000,
+    onPoll: () => refresh().catch(() => undefined),
+    onLocation: (fix, ev) => {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              current_location_lat: fix.lat,
+              current_location_lng: fix.lng,
+              driver_last_seen_at: fix.at || prev.driver_last_seen_at,
+              estimated_eta_minutes:
+                ev.estimated_eta_minutes != null ? ev.estimated_eta_minutes : prev.estimated_eta_minutes,
+            }
+          : prev,
+      );
+    },
+  });
+
+  useEffect(() => {
+    if (order) absorbOrder(order);
+  }, [order, absorbOrder]);
 
   if (loading && !order) return <Spinner />;
   if (!order)
@@ -173,7 +218,7 @@ export default function OrderDetail() {
       {MAP_STATUSES.has(code) && order.driver && (
         <>
           <div className="section-title">{t('Трек')}</div>
-          <TrackMap order={order as never} live={LIVE_STATUSES.has(code)} />
+          <TrackMap order={order as never} live={LIVE_STATUSES.has(code)} liveFix={liveFix} />
         </>
       )}
 

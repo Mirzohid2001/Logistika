@@ -14,14 +14,14 @@ export default function DriverAdDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const ad = useAsync(() => Ads.get(id!), [id]);
-  // /bids/my/ returns every bid of this driver; find the one for this cargo.
-  const myBids = useAsync(() => Bids.mine(), [id]);
+  // Bids for this cargo only (avoid fetching the driver's entire bid history).
+  const adBids = useAsync(() => Bids.forAd(id!), [id]);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  const myBid = (myBids.data ?? [])
-    .filter((b) => b.advertisement === Number(id))
+  const myBid = (adBids.data ?? [])
+    .filter((b) => (user ? b.driver === user.id : false))
     .sort((a, b) => b.id - a.id)[0];
   const state = myBid ? bidState(myBid) : null;
 
@@ -32,7 +32,7 @@ export default function DriverAdDetail() {
       await fn();
       haptic('success');
       toast(message);
-      await myBids.reload();
+      await adBids.reload();
     } catch (e) {
       haptic('error');
       setError(e);

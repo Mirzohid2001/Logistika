@@ -58,6 +58,15 @@ const uz: Record<string, string> = {
   'Ждём подтверждения заказа клиентом.': 'Mijoz buyurtmani tasdiqlashini kutyapmiz.',
   'Геолокация': 'Geolokatsiya',
   'Отправлено в {time}': '{time} da yuborildi',
+  'Держите Telegram открытым на экране — иначе система может остановить GPS.':
+    'Telegramni ekranda ochiq tuting — aks holda tizim GPS ni to‘xtatishi mumkin.',
+  'Telegram свёрнут — GPS может остановиться. Держите Mini App открытым.':
+    'Telegram yig‘ilgan — GPS to‘xtashi mumkin. Mini App ni ochiq tuting.',
+  'Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.':
+    'Fon GPS uchun Logivo app kerak. Tizim Mini App ni o‘ldirsa GPS to‘xtaydi.',
+  'Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.':
+    'Mini App da fon GPS yo‘q. Logivo ilovasini oching — u yerda fon GPS ishlaydi.',
+  'Открыть Logivo app (фон GPS)': 'Logivo app ochish (fon GPS)',
   'Определяем…': 'Aniqlanmoqda…',
   'Нужна, чтобы отмечать прибытие на точки': 'Nuqtalarga yetib kelishni belgilash uchun kerak',
   'Выкл.': "O'chirish",

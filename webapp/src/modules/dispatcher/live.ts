@@ -8,7 +8,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
-import { Dispatcher, type DriverLocation, type Presence } from './api';
+import type { OrderStatus } from '../../api/types';
+import { Dispatcher, type DriverLocation, type MapOrder, type Presence } from './api';
 
 /** Run `cb` every `ms` while the page is visible, and once right after it becomes visible again. */
 export function useVisibleInterval(cb: () => void, ms: number, enabled = true) {
@@ -46,9 +47,12 @@ function wsBase(): string {
   return origin.replace(/^http/, 'ws');
 }
 
-const MAX_ATTEMPTS = 5;
+const RECONNECT_BASE_MS = 1_000;
+const RECONNECT_MAX_MS = 15_000;
+const HEARTBEAT_MS = 20_000;
+const PONG_TIMEOUT_MS = 10_000;
 
-/** Dispatcher tracking WebSocket with ticket auth, ping keep-alive and limited reconnects. */
+/** Dispatcher tracking WebSocket with ticket auth, ping keep-alive and unbounded reconnect. */
 export function useDispatcherSocket(onMessage: (msg: LiveMessage) => void): SocketState {
   const [state, setState] = useState<SocketState>('connecting');
   const handler = useRef(onMessage);
@@ -57,57 +61,123 @@ export function useDispatcherSocket(onMessage: (msg: LiveMessage) => void): Sock
   useEffect(() => {
     let ws: WebSocket | null = null;
     let stopped = false;
+    let connecting = false;
     let attempts = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let ping: ReturnType<typeof setInterval> | undefined;
+    let pongTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const visible = () => document.visibilityState === 'visible';
+
+    const clearPong = () => {
+      if (pongTimer) clearTimeout(pongTimer);
+      pongTimer = undefined;
+    };
+    const stopHeartbeat = () => {
+      if (ping) clearInterval(ping);
+      ping = undefined;
+      clearPong();
+    };
+    const startHeartbeat = () => {
+      stopHeartbeat();
+      ping = setInterval(() => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({ type: 'ping' }));
+        clearPong();
+        pongTimer = setTimeout(() => ws?.close(), PONG_TIMEOUT_MS);
+      }, HEARTBEAT_MS);
+    };
+
+    const detach = (socket: WebSocket) => {
+      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+      if (socket.readyState < WebSocket.CLOSING) socket.close();
+    };
 
     const schedule = () => {
-      if (stopped) return;
-      clearInterval(ping);
-      if (attempts >= MAX_ATTEMPTS) {
-        setState('off');
-        return;
-      }
-      setState('connecting');
-      retry = setTimeout(connect, Math.min(15000, 1500 * 2 ** attempts));
+      if (stopped || !visible() || retry) return;
+      attempts += 1;
+      setState(attempts > 1 ? 'off' : 'connecting');
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** Math.min(attempts - 1, 10), RECONNECT_MAX_MS);
+      retry = setTimeout(() => {
+        retry = undefined;
+        void connect();
+      }, delay);
     };
 
     const connect = async () => {
-      if (stopped) return;
-      attempts += 1;
+      if (stopped || !visible() || connecting) return;
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+      connecting = true;
+      setState('connecting');
       try {
         const { ticket } = await Dispatcher.wsTicket();
-        if (stopped) return;
-        ws = new WebSocket(`${wsBase()}/ws/dispatcher/tracking/?ticket=${encodeURIComponent(ticket)}`);
+        if (stopped || !visible()) return;
+        const socket = new WebSocket(`${wsBase()}/ws/dispatcher/tracking/?ticket=${encodeURIComponent(ticket)}`);
+        ws = socket;
+
+        socket.onopen = () => {
+          if (ws !== socket) return detach(socket);
+          attempts = 0;
+          setState('live');
+          startHeartbeat();
+        };
+        socket.onmessage = (e) => {
+          if (ws !== socket) return;
+          try {
+            const msg = JSON.parse(String(e.data)) as LiveMessage;
+            if (msg?.type === 'pong') return clearPong();
+            if (msg && typeof msg.type === 'string') handler.current(msg);
+          } catch {
+            /* ignore malformed frames */
+          }
+        };
+        socket.onerror = () => {
+          if (ws === socket && socket.readyState < WebSocket.CLOSING) socket.close();
+        };
+        socket.onclose = () => {
+          if (ws !== socket) return;
+          ws = null;
+          stopHeartbeat();
+          setState('off');
+          schedule();
+        };
       } catch {
         schedule();
-        return;
+      } finally {
+        connecting = false;
       }
-      ws.onopen = () => {
-        attempts = 0;
-        setState('live');
-        ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send('{"type":"ping"}'), 25000);
-      };
-      ws.onmessage = (e) => {
-        try {
-          const msg = JSON.parse(String(e.data)) as LiveMessage;
-          if (msg && typeof msg.type === 'string' && msg.type !== 'pong') handler.current(msg);
-        } catch {
-          /* ignore malformed frames */
-        }
-      };
-      ws.onclose = () => {
-        ws = null;
-        schedule();
-      };
     };
 
-    connect();
+    const onVisibility = () => {
+      if (stopped) return;
+      if (visible()) {
+        attempts = 0;
+        void connect();
+      } else {
+        if (retry) clearTimeout(retry);
+        retry = undefined;
+        stopHeartbeat();
+        if (ws) {
+          const socket = ws;
+          ws = null;
+          detach(socket);
+          setState('off');
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    void connect();
+
     return () => {
       stopped = true;
-      clearTimeout(retry);
-      clearInterval(ping);
-      ws?.close();
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (retry) clearTimeout(retry);
+      stopHeartbeat();
+      if (ws) {
+        const socket = ws;
+        ws = null;
+        detach(socket);
+      }
     };
   }, []);
 
@@ -178,6 +248,7 @@ export interface LocationPatch {
   driver_presence?: Presence | null;
   tracking_summary?: DriverLocation['tracking_summary'];
   estimated_eta_minutes?: number | null;
+  order_id?: number;
 }
 
 export function applyPatches(drivers: DriverLocation[], patches: Map<number, LocationPatch>): DriverLocation[] {
@@ -197,6 +268,27 @@ export function applyPatches(drivers: DriverLocation[], patches: Map<number, Loc
       driver_presence: p.driver_presence ?? { status: 'online', stale_level: 'online', age_seconds: 0 },
       tracking_summary: p.tracking_summary ?? d.tracking_summary,
       estimated_eta_minutes: p.estimated_eta_minutes !== undefined ? p.estimated_eta_minutes : d.estimated_eta_minutes,
+    };
+  });
+}
+
+/** Apply WS location patches keyed by order id onto the orders-map list. */
+export function applyOrderPatches(orders: MapOrder[], patches: Map<number, LocationPatch>): MapOrder[] {
+  if (!patches.size) return orders;
+  return orders.map((o) => {
+    const p = patches.get(o.id);
+    if (!p) return o;
+    const prev = Date.parse(o.driver_last_seen_at || '');
+    const next = Date.parse(p.updated_at || '');
+    if (Number.isFinite(prev) && Number.isFinite(next) && next < prev) return o;
+    return {
+      ...o,
+      current_location_lat: p.lat,
+      current_location_lng: p.lng,
+      driver_last_seen_at: p.updated_at || o.driver_last_seen_at,
+      estimated_eta_minutes:
+        p.estimated_eta_minutes !== undefined ? p.estimated_eta_minutes : o.estimated_eta_minutes,
+      status: p.status_code ? { ...o.status, code: p.status_code as OrderStatus } : o.status,
     };
   });
 }

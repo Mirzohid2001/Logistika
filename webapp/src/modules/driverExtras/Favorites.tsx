@@ -7,8 +7,23 @@ import { haptic } from '../../telegram';
 import { t } from '../../i18n';
 import { FavoritesApi, type Favorite } from './api';
 
+/** Shared favorites list cache so detail screens don't refetch on every mount. */
+let favoritesCache: Promise<Favorite[]> | null = null;
+const loadFavorites = (force = false) => {
+  if (force || !favoritesCache) {
+    favoritesCache = FavoritesApi.list().catch((e) => {
+      favoritesCache = null;
+      throw e;
+    });
+  }
+  return favoritesCache;
+};
+const writeFavoritesCache = (next: Favorite[]) => {
+  favoritesCache = Promise.resolve(next);
+};
+
 export default function Favorites() {
-  const { data, error, loading, reload, setData } = useAsync(() => FavoritesApi.list());
+  const { data, error, loading, reload, setData } = useAsync(() => loadFavorites(true));
   const [pending, setPending] = useState<number | null>(null);
   const items = data ?? [];
 
@@ -16,7 +31,9 @@ export default function Favorites() {
     setPending(fav.id);
     try {
       await FavoritesApi.remove(fav.id);
-      setData(items.filter((f) => f.id !== fav.id));
+      const next = items.filter((f) => f.id !== fav.id);
+      setData(next);
+      writeFavoritesCache(next);
       haptic('light');
       toast(t('Удалено из избранного'));
     } catch (e) {
@@ -42,7 +59,7 @@ export default function Favorites() {
         <Empty>
           {t('В избранном пока пусто. Отмечайте интересные грузы, чтобы вернуться к ним позже.')}
           <div style={{ marginTop: 12 }}>
-            <Link to="/" className="btn secondary">
+            <Link to="/find" className="btn secondary">
               {t('Найти груз')}
             </Link>
           </div>
@@ -75,7 +92,7 @@ export default function Favorites() {
  * the shell can render <FavoriteButton adId={ad.id} /> where it fits.
  */
 export function FavoriteButton({ adId }: { adId: number }) {
-  const { data, loading, setData } = useAsync(() => FavoritesApi.list(), [adId]);
+  const { data, loading, setData } = useAsync(() => loadFavorites(), [adId]);
   const [busy, setBusy] = useState(false);
   const fav = data?.find((f) => f.advertisement?.id === adId) ?? null;
 
@@ -84,11 +101,15 @@ export function FavoriteButton({ adId }: { adId: number }) {
     try {
       if (fav) {
         await FavoritesApi.remove(fav.id);
-        setData((data ?? []).filter((f) => f.id !== fav.id));
+        const next = (data ?? []).filter((f) => f.id !== fav.id);
+        setData(next);
+        writeFavoritesCache(next);
         toast(t('Удалено из избранного'));
       } else {
         const created = await FavoritesApi.add(adId);
-        setData([...(data ?? []), created]);
+        const next = [...(data ?? []), created];
+        setData(next);
+        writeFavoritesCache(next);
         toast(t('Добавлено в избранное'));
       }
       haptic('success');

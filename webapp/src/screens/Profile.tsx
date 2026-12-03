@@ -12,6 +12,8 @@ import * as driverExtras from '../modules/driverExtras';
 import * as clientExtras from '../modules/clientExtras';
 import * as commonExtras from '../modules/commonExtras';
 import type { MarketplaceRole } from '../utils/marketplaceRole';
+import TrustScoreCard from '../components/TrustScoreCard';
+import { useThemePreference } from '../theme/ThemeContext';
 
 /** Leading icon per menu destination (module items included, matched by path). */
 const MENU_ICONS: Record<string, IconName> = {
@@ -62,7 +64,14 @@ export default function Profile() {
   const { user, logout, refreshUser, marketplaceRole, canSwitchRole, setMarketplaceRole } = useAuth();
   const navigate = useNavigate();
   const unread = useUnread();
+  const { preference: themePreference, cyclePreference } = useThemePreference();
   const role: MarketplaceRole = marketplaceRole === 'driver' ? 'driver' : 'client';
+  const themeLabel =
+    themePreference === 'dark'
+      ? t('Тёмная')
+      : themePreference === 'light'
+        ? t('Светлая')
+        : t('Системная');
 
   const switchRole = (next: MarketplaceRole) => {
     if (next === role) return;
@@ -113,16 +122,15 @@ export default function Profile() {
   return (
     <div className="page">
       <PageHeader title={t('Профиль')} />
-      <div className="card row" style={{ gap: 14 }}>
+      <div className="card row profile-card gap-3">
         <button
           type="button"
           className="avatar lg"
-          style={{ padding: 0, border: 'none', overflow: 'hidden', cursor: 'pointer' }}
           onClick={() => avatarRef.current?.click()}
           aria-label={t('Сменить фото')}
         >
           {user.telegram_photo_url || user.avatar ? (
-            <img src={user.telegram_photo_url || user.avatar || ''} alt="" width={60} height={60} className="avatar lg" />
+            <img src={user.telegram_photo_url || user.avatar || ''} alt="" width={60} height={60} />
           ) : (
             (user.first_name || '?')[0]
           )}
@@ -135,7 +143,7 @@ export default function Profile() {
           onChange={(e) => uploadAvatar(e.target.files?.[0] ?? null)}
         />
         <div className="grow">
-          <b style={{ fontSize: 17 }}>{fullName(user)}</b>
+          <span className="profile-name">{fullName(user)}</span>
           <div className="muted small">{user.phone}</div>
           <div className="muted small">
             {user.is_dispatcher
@@ -159,6 +167,8 @@ export default function Profile() {
           </div>
         </div>
       </div>
+
+      <TrustScoreCard trust_score={user.trust_score} trust_tier={user.trust_tier} />
 
       {canSwitchRole && (
         <>
@@ -256,6 +266,20 @@ export default function Profile() {
       </div>
       </>
       )}
+
+      <div className="section-title">{t('Оформление')}</div>
+      <div className="menu">
+        <button type="button" className="menu-item has-icon" onClick={cyclePreference}>
+          <span className="menu-icon">
+            <Icon name="settings" size={18} />
+          </span>
+          <span className="grow">
+            <b>{t('Тема')}</b>
+            <div className="muted small">{themeLabel}</div>
+          </span>
+          <Icon name="chevronRight" size={18} className="chev" />
+        </button>
+      </div>
 
       <div className="section-title">{t('Язык')}</div>
       <div className="chips segmented">

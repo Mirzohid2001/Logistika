@@ -246,6 +246,12 @@ export const Chats = {
     form.append('image', image);
     return api<Message>('/chats/messages/upload-image/', { method: 'POST', body: form });
   },
+  sendFile: (chatId: number, file: File) => {
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('file', file);
+    return api<Message>('/chats/messages/upload-file/', { method: 'POST', body: form });
+  },
   sendLocation: (chatId: number, lat: number, lng: number) =>
     api<Message>(`/chats/${chatId}/messages/`, {
       method: 'POST',

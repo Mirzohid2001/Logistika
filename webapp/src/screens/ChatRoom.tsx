@@ -200,13 +200,26 @@ export default function ChatRoom() {
     typingIdle.current = setTimeout(stopTyping, TYPING_IDLE_MS);
   };
 
-  const messages = chat?.messages ?? [];
+  // Client-side message search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
+
+  const allMessages = chat?.messages ?? [];
+  const messages =
+    showSearch && searchQuery.trim()
+      ? allMessages.filter(
+          (m) =>
+            m.text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            m.file_name?.toLowerCase().includes(searchQuery.toLowerCase()),
+        )
+      : allMessages;
+
   useEffect(() => {
-    if (messages.length !== lastCount.current) {
-      lastCount.current = messages.length;
+    if (allMessages.length !== lastCount.current) {
+      lastCount.current = allMessages.length;
       bottomRef.current?.scrollIntoView({ block: 'end' });
     }
-  }, [messages.length]);
+  }, [allMessages.length]);
 
   // The REST response and the socket echo carry the same message: upsert by id, never duplicate.
   const append = (m: Message) => setChat((c) => (c ? { ...c, messages: upsert(c.messages ?? [], m) } : c));
@@ -228,13 +241,14 @@ export default function ChatRoom() {
     }
   };
 
-  const sendImage = async (file?: File) => {
+  const sendAttachment = async (file?: File) => {
     if (!file || !chat) return;
     setSending(true);
     try {
-      append(await Chats.sendImage(chat.id, file));
+      const isImage = file.type.startsWith('image/');
+      append(isImage ? await Chats.sendImage(chat.id, file) : await Chats.sendFile(chat.id, file));
     } catch (err) {
-      toast(err instanceof Error ? err.message : t('Фото не отправлено'));
+      toast(err instanceof Error ? err.message : t('Файл не отправлен'));
     } finally {
       setSending(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -319,8 +333,23 @@ export default function ChatRoom() {
             {chat.order && <Link to={`/orders/${chat.order.id}`}>{t('Заказ №{id}', { id: chat.order.id })}</Link>}
             {peerOnline && <span className="rt-online">{t('онлайн')}</span>}
           </span>
-          {other.phone && <a href={`tel:${other.phone}`}>{t('Позвонить')}</a>}
+          <span className="row" style={{ gap: 10 }}>
+            <button type="button" className="icon-btn" onClick={() => setShowSearch((v) => !v)} aria-label={t('Поиск')}>
+              <Icon name="search" size={18} />
+            </button>
+            {other.phone && <a href={`tel:${other.phone}`}>{t('Позвонить')}</a>}
+          </span>
         </div>
+        {showSearch && (
+          <input
+            className="input"
+            placeholder={t('Поиск по сообщениям')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            autoFocus
+            style={{ marginTop: 4 }}
+          />
+        )}
       </div>
 
       <div className="messages">
@@ -360,9 +389,9 @@ export default function ChatRoom() {
       </div>
 
       <form className="composer" onSubmit={send}>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => sendImage(e.target.files?.[0])} />
-        <button type="button" className="icon-btn" aria-label={t('Отправить фото')} disabled={sending || voice.recording} onClick={() => fileRef.current?.click()}>
-          <Icon name="camera" size={22} />
+        <input ref={fileRef} type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip" hidden onChange={(e) => sendAttachment(e.target.files?.[0])} />
+        <button type="button" className="icon-btn" aria-label={t('Прикрепить файл')} disabled={sending || voice.recording} onClick={() => fileRef.current?.click()}>
+          <Icon name="file" size={22} />
         </button>
         <button type="button" className="icon-btn" aria-label={t('Отправить геолокацию')} disabled={sending || voice.recording} onClick={sendLocation}>
           <Icon name="pin" size={22} />

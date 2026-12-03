@@ -20,6 +20,8 @@ export interface RealtimeChannelOptions {
   heartbeatIntervalMs?: number;
   heartbeatTimeoutMs?: number;
   maxReconnectAttempts?: number;
+  /** When false, open wsUrl as-is (public share sockets, no JWT ticket). Default true. */
+  requireAuth?: boolean;
 }
 
 export interface RealtimeChannelHandle {
@@ -57,6 +59,7 @@ class ManagedRealtimeChannel implements RealtimeChannelHandle {
       maxReconnectAttempts: options.maxReconnectAttempts ?? REALTIME_MAX_RECONNECT_ATTEMPTS,
       onConnected: options.onConnected ?? (() => undefined),
       onDisconnected: options.onDisconnected ?? (() => undefined),
+      requireAuth: options.requireAuth ?? true,
     };
     this.appStateSub = AppState.addEventListener('change', this.onAppStateChange);
     void this.connect();
@@ -90,10 +93,12 @@ class ManagedRealtimeChannel implements RealtimeChannelHandle {
 
     this.connectInFlight = true;
     try {
-      const hasTokens = await secureTokenStorage.hasTokens();
-      if (!hasTokens) {return;}
-
-      const wsUrl = await websocketAuthService.getAuthorizedUrl(this.options.wsUrl);
+      let wsUrl = this.options.wsUrl;
+      if (this.options.requireAuth) {
+        const hasTokens = await secureTokenStorage.hasTokens();
+        if (!hasTokens) {return;}
+        wsUrl = await websocketAuthService.getAuthorizedUrl(this.options.wsUrl);
+      }
       if (!this.shouldRun || this.appState !== 'active') {return;}
       const socket = new WebSocket(wsUrl);
       this.ws = socket;

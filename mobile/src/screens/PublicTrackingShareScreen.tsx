@@ -13,13 +13,15 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useAuth } from '../context/AuthContext';
 import { useSmoothDriverLocation } from '../hooks/useSmoothDriverLocation';
 import { LOCATION_POST_INTERVAL_MS } from '../services/locationTrackingService';
+import { realtimeChannelService, RealtimeChannelHandle } from '../services/realtimeChannelService';
+import { getPublicOrderTrackingWsUrl } from '../config/realtimeConfig';
 import { spacing, borderRadius, fontSize, fontWeight } from '../theme';
 import type { AppColors } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { regionFromCenter } from '../utils/mapGeo';
 import { parseTrackingShareToken } from '../utils/shareTrackingLink';
 
-const POLL_INTERVAL_MS = Math.max(3000, LOCATION_POST_INTERVAL_MS * 3);
+const POLL_INTERVAL_MS = Math.max(5000, LOCATION_POST_INTERVAL_MS * 5);
 const DEFAULT_CENTER = regionFromCenter(41.2995, 69.2401, 0.08);
 
 const ACTIVE_STATUS_CODES = new Set(['in_progress', 'in_transit', 'approved_by_client', 'pending']);
@@ -49,7 +51,9 @@ const PublicTrackingShareScreen = () => {
   const [errorKind, setErrorKind] = useState<'missing' | 'expired' | 'not_found' | 'generic' | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
+  const [liveConnected, setLiveConnected] = useState(false);
   const loadInFlightRef = useRef(false);
+  const channelRef = useRef<RealtimeChannelHandle | null>(null);
 
   const loadShare = useCallback(
     async (silent = false) => {
@@ -113,12 +117,68 @@ const PublicTrackingShareScreen = () => {
 
   useEffect(() => {
     if (!shareToken || errorKind) {
+      channelRef.current?.stop();
+      channelRef.current = null;
+      setLiveConnected(false);
       return undefined;
     }
-    const timer = setInterval(() => {
-      void loadShare(true);
-    }, POLL_INTERVAL_MS);
-    return () => clearInterval(timer);
+
+    channelRef.current?.stop();
+    channelRef.current = realtimeChannelService.createChannel({
+      wsUrl: getPublicOrderTrackingWsUrl(shareToken),
+      requireAuth: false,
+      pollIntervalMs: POLL_INTERVAL_MS,
+      pollInBackground: true,
+      onConnected: () => setLiveConnected(true),
+      onDisconnected: () => setLiveConnected(false),
+      onPoll: () => loadShare(true),
+      onMessage: (payload) => {
+        if (payload?.type === 'location_update' && payload.lat != null && payload.lng != null) {
+          setData((previous) => {
+            if (!previous) {
+              return previous;
+            }
+            const previousAt = previous.driver_last_seen_at || previous.updated_at;
+            const nextAt = payload.driver_last_seen_at || payload.updated_at;
+            const previousMs = previousAt ? Date.parse(previousAt) : null;
+            const nextMs = nextAt ? Date.parse(String(nextAt)) : null;
+            if (
+              previousMs != null &&
+              nextMs != null &&
+              Number.isFinite(previousMs) &&
+              Number.isFinite(nextMs) &&
+              nextMs < previousMs
+            ) {
+              return previous;
+            }
+            return {
+              ...previous,
+              current_location: { lat: Number(payload.lat), lng: Number(payload.lng) },
+              speed_mps: payload.speed_mps ?? previous.speed_mps,
+              heading: payload.heading ?? previous.heading,
+              eta_minutes:
+                payload.estimated_eta_minutes != null
+                  ? Number(payload.estimated_eta_minutes)
+                  : previous.eta_minutes,
+              status_code: payload.status_code || previous.status_code,
+              updated_at: payload.updated_at || previous.updated_at,
+              driver_last_seen_at: payload.driver_last_seen_at || previous.driver_last_seen_at,
+            };
+          });
+          setLastRefreshedAt(new Date());
+          return;
+        }
+        if (payload?.type === 'order_status_changed') {
+          void loadShare(true);
+        }
+      },
+    });
+
+    return () => {
+      channelRef.current?.stop();
+      channelRef.current = null;
+      setLiveConnected(false);
+    };
   }, [shareToken, errorKind, loadShare]);
 
   const handleClose = () => {
@@ -290,6 +350,14 @@ const PublicTrackingShareScreen = () => {
             <View style={[styles.statusChip, statusChipStyle]}>
               <Text style={[styles.statusChipText, statusChipTextStyle]}>{statusLabel}</Text>
             </View>
+          </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>{t('tracking.publicShare.liveLabel')}</Text>
+            <Text style={styles.infoValue}>
+              {liveConnected
+                ? t('tracking.publicShare.liveOnline')
+                : t('tracking.publicShare.liveUpdating')}
+            </Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>{t('tracking.publicShare.eta')}</Text>

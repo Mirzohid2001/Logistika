@@ -1,5 +1,7 @@
 import json
 import logging
+import time
+
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 
@@ -147,6 +149,32 @@ class DispatcherTrackingConsumer(AsyncWebsocketConsumer):
             'updated_at': event.get('updated_at'),
         }))
 
+    async def order_client_payment_reported(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_client_payment_reported',
+            'order_id': event['order_id'],
+            'client_paid_reported': event.get('client_paid_reported'),
+            'client_paid_reported_at': event.get('client_paid_reported_at'),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    async def order_pod_submitted(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_pod_submitted',
+            'order_id': event['order_id'],
+            'has_proof_of_delivery': event.get('has_proof_of_delivery', True),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    async def order_delivery_confirmed(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_delivery_confirmed',
+            'order_id': event['order_id'],
+            'client_delivery_confirmed': event.get('client_delivery_confirmed'),
+            'client_delivery_confirmed_at': event.get('client_delivery_confirmed_at'),
+            'updated_at': event.get('updated_at'),
+        }))
+
 
 class OrderTrackingConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -253,6 +281,35 @@ class OrderTrackingConsumer(AsyncWebsocketConsumer):
             'order_id': event['order_id'],
             'client_payment_confirmed': event.get('client_payment_confirmed'),
             'client_payment_confirmed_at': event.get('client_payment_confirmed_at'),
+            'is_fully_paid': event.get('is_fully_paid'),
+            'remaining_amount': event.get('remaining_amount'),
+            'payment_progress': event.get('payment_progress'),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    async def order_client_payment_reported(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_client_payment_reported',
+            'order_id': event['order_id'],
+            'client_paid_reported': event.get('client_paid_reported'),
+            'client_paid_reported_at': event.get('client_paid_reported_at'),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    async def order_pod_submitted(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_pod_submitted',
+            'order_id': event['order_id'],
+            'has_proof_of_delivery': event.get('has_proof_of_delivery', True),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    async def order_delivery_confirmed(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'order_delivery_confirmed',
+            'order_id': event['order_id'],
+            'client_delivery_confirmed': event.get('client_delivery_confirmed'),
+            'client_delivery_confirmed_at': event.get('client_delivery_confirmed_at'),
             'updated_at': event.get('updated_at'),
         }))
 
@@ -265,3 +322,121 @@ class OrderTrackingConsumer(AsyncWebsocketConsumer):
         except Order.DoesNotExist:
             return False
         return can_access_order(self.user, order)
+
+
+class PublicOrderTrackingConsumer(AsyncWebsocketConsumer):
+    """
+    Anonymous live tracking for a share link.
+    Auth = valid OrderTrackingShareLink token in the URL (no JWT ticket).
+    Only public-safe fields are forwarded (same surface as PublicOrderTrackingShareView).
+    """
+
+    # Re-check share validity while the socket stays open (revoke / expiry).
+    SHARE_RECHECK_SECONDS = 30
+
+    async def connect(self):
+        from apps.orders.share_tracking import resolve_public_share_order_id
+
+        self.token = self.scope['url_route']['kwargs'].get('token')
+        order_id = await database_sync_to_async(resolve_public_share_order_id)(self.token)
+        if not order_id:
+            await self.close()
+            return
+        self.order_id = order_id
+        self._share_ok_until = time.monotonic() + self.SHARE_RECHECK_SECONDS
+        self.room_group_name = f'order_tracking_{self.order_id}'
+        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, 'room_group_name'):
+            await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+
+    async def receive(self, text_data):
+        try:
+            data = json.loads(text_data)
+            if data.get('type') == 'ping':
+                await self.send(text_data=json.dumps({'type': 'pong'}))
+        except json.JSONDecodeError:
+            logger.warning(
+                'Invalid public tracking WebSocket payload',
+                extra={'event': 'public_tracking_ws_invalid_json'},
+            )
+
+    async def _ensure_share_active(self) -> bool:
+        """Drop the socket if the share link was revoked or expired mid-session."""
+        from apps.orders.share_tracking import resolve_public_share_order_id
+
+        token = getattr(self, 'token', None)
+        if not token:
+            await self.close()
+            return False
+        now = time.monotonic()
+        if now < getattr(self, '_share_ok_until', 0.0):
+            return True
+        order_id = await database_sync_to_async(resolve_public_share_order_id)(token)
+        if not order_id:
+            await self.close()
+            return False
+        self._share_ok_until = now + self.SHARE_RECHECK_SECONDS
+        return True
+
+    async def location_update(self, event):
+        if not await self._ensure_share_active():
+            return
+        await self.send(text_data=json.dumps({
+            'type': 'location_update',
+            'order_id': event['order_id'],
+            'lat': event['lat'],
+            'lng': event['lng'],
+            'speed_mps': event.get('speed_mps'),
+            'heading': event.get('heading'),
+            'updated_at': event.get('updated_at'),
+            'status_code': event.get('status_code'),
+            'estimated_eta_minutes': event.get('estimated_eta_minutes'),
+            'driver_last_seen_at': event.get('driver_last_seen_at'),
+        }))
+
+    async def order_status_changed(self, event):
+        if not await self._ensure_share_active():
+            return
+        await self.send(text_data=json.dumps({
+            'type': 'order_status_changed',
+            'order_id': event['order_id'],
+            'status_code': event.get('status_code'),
+            'updated_at': event.get('updated_at'),
+        }))
+
+    # Ignore internal-only fanout events on the public share socket.
+    async def route_deviation(self, event):
+        return
+
+    async def geofence_event(self, event):
+        return
+
+    async def route_stop_arrived(self, event):
+        return
+
+    async def route_stop_completed(self, event):
+        return
+
+    async def stop_alert(self, event):
+        return
+
+    async def driver_sos(self, event):
+        return
+
+    async def order_payment_updated(self, event):
+        return
+
+    async def order_client_payment_confirmed(self, event):
+        return
+
+    async def order_client_payment_reported(self, event):
+        return
+
+    async def order_pod_submitted(self, event):
+        return
+
+    async def order_delivery_confirmed(self, event):
+        return

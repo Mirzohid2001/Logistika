@@ -326,6 +326,22 @@ export default function CreateAd() {
             {balanceAfter}
           </div>
         )}
+        {!valid && !busy && (
+          <div className="notice" style={{ marginBottom: 10 }}>
+            <b>{t('Заполните обязательные поля:')}</b>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18, listStyle: 'disc' }}>
+              {!form.title.trim() && <li>{t('Что везём')}</li>}
+              {!(Number(form.weight) > 0) && <li>{t('Вес, кг')}</li>}
+              {!(Number(form.proposed_cost) > 0) && <li>{t('Ваша цена')}</li>}
+              {!form.departure_city && <li>{t('Откуда')}</li>}
+              {!form.destination_city && <li>{t('Куда')}</li>}
+              {!form.departure_address.trim() && <li>{t('Адрес погрузки')}</li>}
+              {!form.destination_address.trim() && <li>{t('Адрес выгрузки')}</li>}
+              {!pickup && <li>{t('Точка погрузки на карте')}</li>}
+              {!delivery && <li>{t('Точка выгрузки на карте')}</li>}
+            </ul>
+          </div>
+        )}
         <button className="btn block" disabled={!valid || busy}>
           {busy ? t('Сохранение…') : editing ? t('Сохранить изменения') : t('Опубликовать груз')}
         </button>

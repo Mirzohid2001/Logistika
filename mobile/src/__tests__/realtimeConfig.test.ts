@@ -5,6 +5,7 @@ import {
   getChatWsUrl,
   getDispatcherTrackingWsUrl,
   getOrderTrackingWsUrl,
+  getPublicOrderTrackingWsUrl,
   getServerBaseUrl,
   getWsBaseUrl,
   REALTIME_MAX_RECONNECT_ATTEMPTS,
@@ -23,6 +24,9 @@ describe('realtimeConfig', () => {
     expect(getApiBaseUrl()).toBe(`http://10.0.2.2:${DEV_API_PORT}/api`);
     expect(getWsBaseUrl()).toBe(`ws://10.0.2.2:${DEV_API_PORT}`);
     expect(getOrderTrackingWsUrl(7)).toBe(`ws://10.0.2.2:${DEV_API_PORT}/ws/orders/7/tracking/`);
+    expect(getPublicOrderTrackingWsUrl('11111111-2222-3333-4444-555555555555')).toBe(
+      `ws://10.0.2.2:${DEV_API_PORT}/ws/orders/share/11111111-2222-3333-4444-555555555555/tracking/`,
+    );
     expect(getDispatcherTrackingWsUrl()).toBe(`ws://10.0.2.2:${DEV_API_PORT}/ws/dispatcher/tracking/`);
     expect(getChatWsUrl(3)).toBe(`ws://10.0.2.2:${DEV_API_PORT}/ws/chat/3/`);
     expect(REALTIME_MAX_RECONNECT_ATTEMPTS).toBe(20);

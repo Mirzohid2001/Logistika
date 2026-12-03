@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { OrderStatus } from '../../api/types';
 import { BackHeader, Empty, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
@@ -6,6 +6,8 @@ import TrackMap from '../../components/TrackMap';
 import { ORDER_STATUS, date, fullName, money, weight } from '../../format';
 import { confirmDialog, haptic } from '../../telegram';
 import { t } from '../../i18n';
+import { useOrderLiveTracking } from '../../hooks/useOrderLiveTracking';
+import { mergeOrderTrackingSnapshot } from '../../realtime/trackingUpdates';
 import { Updater, type OpOrder } from './api';
 import { FORBIDDEN_STATUS, SETTABLE_STATUS, StatusBadge, TERMINAL_STATUS, TRACKING_STATUS, orderRoute, usePoll } from './shared';
 
@@ -169,21 +171,54 @@ export default function OrderDetail() {
   const { data, error, loading, setData } = useAsync(() => Updater.tracking(id), [id]);
   const order = data?.order;
   const live = Boolean(order?.status?.code && TRACKING_STATUS.has(order.status.code));
-  // Map is keyed so that it remounts (and re-reads the track) after an operator update.
-  const [mapKey, setMapKey] = useState(0);
 
-  usePoll(
-    () => {
-      Updater.tracking(id).then(setData).catch(() => undefined);
+  const refreshTracking = useCallback(async () => {
+    const next = await Updater.tracking(id);
+    setData((prev) => {
+      if (!prev) return next;
+      return {
+        ...next,
+        order: mergeOrderTrackingSnapshot(prev.order, next.order) as OpOrder,
+      };
+    });
+  }, [id, setData]);
+
+  const { liveFix, absorbOrder } = useOrderLiveTracking({
+    orderId: id,
+    enabled: live,
+    pollIntervalMs: 5_000,
+    onPoll: () => refreshTracking().catch(() => undefined),
+    onLocation: (fix, ev) => {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              order: {
+                ...prev.order,
+                current_location_lat: fix.lat,
+                current_location_lng: fix.lng,
+                driver_last_seen_at: fix.at || prev.order.driver_last_seen_at,
+                estimated_eta_minutes:
+                  ev.estimated_eta_minutes != null ? ev.estimated_eta_minutes : prev.order.estimated_eta_minutes,
+              },
+            }
+          : prev,
+      );
     },
-    20_000,
-    live,
-  );
+  });
+
+  useEffect(() => {
+    if (order) absorbOrder(order);
+  }, [order, absorbOrder]);
+
+  // Slow REST fallback while WS is healthy; hook already polls when disconnected.
+  usePoll(() => {
+    refreshTracking().catch(() => undefined);
+  }, 30_000, live);
 
   const applyUpdate = (updated: OpOrder) => {
     setData((prev) => (prev ? { ...prev, order: { ...prev.order, ...updated } } : prev));
-    setMapKey((k) => k + 1);
-    Updater.tracking(id).then(setData).catch(() => undefined);
+    refreshTracking().catch(() => undefined);
   };
 
   if (loading && !data) return <Spinner />;
@@ -223,7 +258,7 @@ export default function OrderDetail() {
         {Boolean(order.active_sos) && <div className="op-alert critical">{t('Водитель отправил SOS')}</div>}
       </div>
 
-      {(live || tracks.length > 0) && <TrackMap key={mapKey} order={order} live={live} />}
+      {(live || tracks.length > 0) && <TrackMap order={order} live={live} liveFix={liveFix} />}
 
       {ts && live && (
         <div className="op-grid" style={{ marginTop: 10 }}>

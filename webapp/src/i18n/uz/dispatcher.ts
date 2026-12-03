@@ -230,6 +230,7 @@ const uz: Record<string, string> = {
   'Автообновление': "Avto-yangilanish",
   'Обновлено {age} назад': "{age} oldin yangilandi",
   'Заказ №{id}: отклонение от маршрута на {n} м': "Buyurtma №{id}: marshrutdan {n} m chetga chiqish",
+  'Заказ №{id}: отклонение от маршрута': "Buyurtma №{id}: marshrutdan chetga chiqish",
   'Водителей в рейсе': "Reysdagi haydovchilar",
   'Активных заказов': "Faol buyurtmalar",
   'Исключений': "Istisnolar",

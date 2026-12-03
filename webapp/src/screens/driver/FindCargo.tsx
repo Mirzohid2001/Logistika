@@ -79,19 +79,16 @@ export default function FindCargo() {
             {label}
           </button>
         ))}
-        <select
-          className="chip"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          aria-label={t('Категория')}
-        >
-          <option value="">{t('Все категории')}</option>
-          {Object.entries(CARGO_CATEGORIES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+      </div>
+      <div className="chips" style={{ marginTop: 8 }}>
+        <button className={`chip ${!category ? 'active' : ''}`} onClick={() => setCategory('')}>
+          {t('Все')}
+        </button>
+        {Object.entries(CARGO_CATEGORIES).map(([k, v]) => (
+          <button key={k} className={`chip ${category === k ? 'active' : ''}`} onClick={() => setCategory(k)}>
+            {v}
+          </button>
+        ))}
       </div>
       <ErrorBox error={error} />
       {items.map((ad) => (

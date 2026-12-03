@@ -59,9 +59,14 @@ async function flushPromises() {
 describe('realtimeChannelService', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    jest.clearAllMocks();
     FakeWebSocket.instances = [];
     appStateListeners.length = 0;
     (global as any).WebSocket = FakeWebSocket;
+    const { secureTokenStorage } = require('../services/secureTokenStorage');
+    const { websocketAuthService } = require('../services/websocketAuthService');
+    secureTokenStorage.hasTokens.mockResolvedValue(true);
+    websocketAuthService.getAuthorizedUrl.mockImplementation(async (url: string) => `${url}?ticket=test`);
   });
 
   afterEach(() => {
@@ -123,6 +128,7 @@ describe('realtimeChannelService', () => {
     });
     await flushPromises();
     const socket = FakeWebSocket.instances[0];
+    expect(socket).toBeTruthy();
     socket.open();
 
     appStateListeners[0]('background');
@@ -132,6 +138,23 @@ describe('realtimeChannelService', () => {
     appStateListeners[0]('active');
     jest.advanceTimersByTime(1000);
     expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: 'ping' }));
+    channel.stop();
+  });
+
+  it('opens public share sockets without auth tickets', async () => {
+    const { secureTokenStorage } = require('../services/secureTokenStorage');
+    const { websocketAuthService } = require('../services/websocketAuthService');
+
+    const channel = realtimeChannelService.createChannel({
+      wsUrl: 'ws://example/ws/orders/share/tok/tracking/',
+      onMessage: jest.fn(),
+      requireAuth: false,
+    });
+    await flushPromises();
+
+    expect(secureTokenStorage.hasTokens).not.toHaveBeenCalled();
+    expect(websocketAuthService.getAuthorizedUrl).not.toHaveBeenCalled();
+    expect(FakeWebSocket.instances[0].url).toBe('ws://example/ws/orders/share/tok/tracking/');
     channel.stop();
   });
 });

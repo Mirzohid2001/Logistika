@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Chats, Orders } from '../api/endpoints';
-import type { Order, RouteStop } from '../api/types';
+import type { LiveFix, Order, RouteStop } from '../api/types';
 import AdInfo from '../components/AdInfo';
 import OrderQr from '../components/OrderQr';
 import RateOrder from '../components/RateOrder';
@@ -13,8 +13,25 @@ import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui
 import Icon from '../components/Icon';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { confirmDialog, haptic } from '../telegram';
+import { openNativeDriverOrder } from '../nativeApp';
 import { useAuth } from '../auth';
 import { formatTime, t, tMap } from '../i18n';
+import { openOrderTrackingChannel } from '../realtime/orderTracking';
+import {
+  LOCATION_UPLOAD_MS,
+  getDriverLocationSnapshot,
+  startDriverLocationSession,
+  stopDriverLocationSession,
+  subscribeDriverLocationSession,
+} from '../realtime/driverLocationSession';
+import { notifyTrackingAlert } from '../realtime/trackingAlerts';
+import {
+  ORDER_REFRESH_EVENTS,
+  isNewerLiveFix,
+  liveFixFromOrder,
+  mergeLiveFix,
+  mergeOrderTrackingSnapshot,
+} from '../realtime/trackingUpdates';
 
 const STOP_STATUS: Record<string, string> = tMap({
   pending: 'ожидает',
@@ -43,7 +60,62 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  const refresh = useCallback(async () => setData(await Orders.get(id!)), [id, setData]);
+  const refresh = useCallback(async () => {
+    const next = await Orders.get(id!);
+    setData((prev) => mergeOrderTrackingSnapshot(prev, next));
+  }, [id, setData]);
+  const [liveFix, setLiveFix] = useState<LiveFix | null>(null);
+
+  // Live WS while the order is active (same channel as mobile OrderDetail / tracking screens).
+  useEffect(() => {
+    if (!order || !id) return;
+    const orderId = Number(id);
+    if (!Number.isFinite(orderId) || orderId <= 0) return;
+    const code = order.status.code;
+    const isActive =
+      code === 'pending' || code === 'approved_by_client' || code === 'in_progress' || code === 'in_transit';
+    if (!isActive) return;
+    const channel = openOrderTrackingChannel({
+      orderId,
+      pollIntervalMs: LOCATION_UPLOAD_MS,
+      onPoll: () => refresh().catch(() => undefined),
+      onEvent: (ev) => {
+        if (notifyTrackingAlert(ev)) {
+          if (ev.type === 'stop_alert') void refresh().catch(() => undefined);
+          return;
+        }
+        if (ev.type === 'location_update' && typeof ev.lat === 'number' && typeof ev.lng === 'number') {
+          const fix: LiveFix = {
+            lat: ev.lat,
+            lng: ev.lng,
+            at: ev.driver_last_seen_at || ev.updated_at,
+            speed_mps: ev.speed_mps,
+            heading: ev.heading,
+          };
+          setLiveFix((prev) => mergeLiveFix(prev, fix));
+          setData((prev) => {
+            if (!prev || !isNewerLiveFix(liveFixFromOrder(prev), fix)) return prev;
+            return {
+              ...prev,
+              current_location_lat: fix.lat,
+              current_location_lng: fix.lng,
+              driver_last_seen_at: fix.at || prev.driver_last_seen_at,
+              estimated_eta_minutes:
+                ev.estimated_eta_minutes != null ? ev.estimated_eta_minutes : prev.estimated_eta_minutes,
+            };
+          });
+          return;
+        }
+        if (ORDER_REFRESH_EVENTS.has(ev.type)) void refresh().catch(() => undefined);
+      },
+    });
+    return () => channel.stop();
+  }, [id, order?.status.code, refresh, setData]);
+
+  useEffect(() => {
+    if (!order) return;
+    setLiveFix((prev) => mergeLiveFix(prev, liveFixFromOrder(order)));
+  }, [order?.id, order?.current_location_lat, order?.current_location_lng, order?.driver_last_seen_at]);
 
   const run = async (fn: () => Promise<unknown>, message?: string, confirmText?: string) => {
     if (confirmText && !(await confirmDialog(confirmText))) return;
@@ -109,9 +181,9 @@ export default function OrderDetail() {
       <div className="card">
         <div className="row between">
           <span className={`badge ${st.tone}`}>{st.label}</span>
-          <span className="price" style={{ fontSize: 20 }}>{money(order.total_amount, order.advertisement.currency)}</span>
+          <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
         </div>
-        <dl className="kv" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--hairline)' }}>
+        <dl className="kv card-divider">
           <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
           <dd>{fullName(other)}</dd>
           {other?.phone && (
@@ -154,25 +226,26 @@ export default function OrderDetail() {
       </div>
 
       <ErrorBox error={error} />
-      {isDriver ? (
-        <DriverActions order={order} busy={busy} act={act} run={run} />
-      ) : (
-        <ClientActions order={order} busy={busy} act={act} />
-      )}
 
-      {moving && (
-        <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />
-      )}
+      <div className="section-block stack">
+        {isDriver ? (
+          <DriverActions order={order} busy={busy} act={act} run={run} />
+        ) : (
+          <ClientActions order={order} busy={busy} act={act} />
+        )}
 
-      {(code === 'pending' || code === 'approved_by_client' || moving) && (
-        <OrderQr orderId={order.id} mode={isDriver ? 'verify' : 'approve'} />
-      )}
+        {moving && (
+          <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />
+        )}
 
-      {isDriver && moving && !order.active_sos && (
-        <div style={{ marginTop: 10 }}>
+        {(code === 'pending' || code === 'approved_by_client' || moving) && (
+          <OrderQr orderId={order.id} mode={isDriver ? 'verify' : 'approve'} />
+        )}
+
+        {isDriver && moving && !order.active_sos && (
           <SOSButton orderId={order.id} onSent={refresh} />
-        </div>
-      )}
+        )}
+      </div>
 
       {code === 'completed' && other && user && (
         <>
@@ -182,14 +255,46 @@ export default function OrderDetail() {
       )}
 
       {showMap && (
-        <>
+        <div className="section-block">
           <div className="section-title">{moving ? t('Где груз') : t('Трек поездки')}</div>
-          <TrackMap order={order} live={moving} />
-        </>
+          <TrackMap order={order} live={moving} liveFix={liveFix} />
+          {moving && (
+            <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
+              <Icon name="pin" size={16} /> {t('Полная карта')}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {order.return_quality ? (
+        <div className="card block-gap">
+          <b>{t('Качество возврата')}</b>
+          <dl className="kv mt-2">
+            <dt>{t('Статус')}</dt>
+            <dd>
+              <span className={`badge ${order.return_quality.quality_status === 'ok' ? 'success' : order.return_quality.quality_status === 'damaged' ? 'danger' : 'warning'}`}>
+                {order.return_quality.quality_status === 'ok' ? t('Норма') : order.return_quality.quality_status === 'damaged' ? t('Повреждён') : t('Вскрыт')}
+              </span>
+            </dd>
+            {order.return_quality.note && (
+              <>
+                <dt>{t('Комментарий')}</dt>
+                <dd>{order.return_quality.note}</dd>
+              </>
+            )}
+          </dl>
+          {order.return_quality.photo && (
+            <a href={order.return_quality.photo} target="_blank" rel="noreferrer">
+              <img src={order.return_quality.photo} alt={t('Фото')} className="mt-2" style={{ maxWidth: '100%', borderRadius: 'var(--r-sm)' }} />
+            </a>
+          )}
+        </div>
+      ) : (
+        code === 'completed' && <ReturnQualityForm orderId={order.id} onDone={refresh} />
       )}
 
       {order.route_stops?.length > 0 && (
-        <>
+        <div className="section-block">
           <div className="section-title">{t('Маршрут')}</div>
           <div className="card">
             <ul className="timeline">
@@ -200,8 +305,7 @@ export default function OrderDetail() {
                   <div className="small">{s.address}</div>
                   {isDriver && s.status === 'arrived' && s.id && (
                     <button
-                      className="btn secondary sm"
-                      style={{ marginTop: 8 }}
+                      className="btn secondary sm mt-2"
                       disabled={busy}
                       onClick={() => run(() => Orders.completeStop(order.id, s.id!), t('Точка выполнена'))}
                     >
@@ -212,14 +316,14 @@ export default function OrderDetail() {
               ))}
             </ul>
           </div>
-        </>
+        </div>
       )}
 
       <div className="section-title">{t('Груз')}</div>
       <AdInfo ad={order.advertisement} />
 
       {other && code !== 'new' && code !== 'pending' && (
-        <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block" style={{ marginTop: 16 }}>
+        <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block mt-4">
           <Icon name="flag" size={18} />
           {isDriver ? t('Пожаловаться на клиента') : t('Пожаловаться на водителя')}
         </Link>
@@ -261,8 +365,8 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
         </div>
       )}
       {code === 'in_transit' && podReady && !order.client_delivery_confirmed && (
-        <div className="card" style={{ marginTop: 10 }}>
-          <p style={{ marginTop: 0 }}>{t('Водитель отметил доставку. Груз получен?')}</p>
+        <div className="card">
+          <p className="mt-0">{t('Водитель отметил доставку. Груз получен?')}</p>
           <div className="btn-row">
             <button
               className="btn"
@@ -309,59 +413,58 @@ function DriverActions({
 }) {
   const code = order.status.code;
   const moving = code === 'in_progress' || code === 'in_transit';
-  const [sharing, setSharing] = useState(moving);
-  const [lastSent, setLastSent] = useState<Date | null>(null);
-  const watchId = useRef<number | null>(null);
-  const timer = useRef<number | null>(null);
-
-  const sendLocation = useCallback(
-    async (coords?: GeolocationCoordinates, appState: 'foreground' | 'background' = 'foreground') => {
-      const pos = coords
-        ? { latitude: coords.latitude, longitude: coords.longitude, speed: coords.speed, heading: coords.heading }
-        : await getPosition().then((p) => ({
-            latitude: p.coords.latitude,
-            longitude: p.coords.longitude,
-            speed: p.coords.speed,
-            heading: p.coords.heading,
-          }));
-      await Orders.updateLocation(order.id, pos.latitude, pos.longitude, {
-        app_state: appState,
-        ...(pos.speed != null && pos.speed >= 0 ? { speed_mps: pos.speed } : {}),
-        ...(pos.heading != null && pos.heading >= 0 ? { heading: pos.heading } : {}),
-      });
-      setLastSent(new Date());
-    },
-    [order.id],
+  const initial = getDriverLocationSnapshot();
+  const [sharing, setSharing] = useState(() => {
+    if (!moving) return false;
+    // Resume existing global session for this order; otherwise default ON for a moving trip.
+    if (initial.orderId === order.id) return initial.sharing;
+    if (initial.orderId == null) return true;
+    return false;
+  });
+  const [lastSent, setLastSent] = useState<Date | null>(
+    initial.orderId === order.id && initial.lastSentAt ? new Date(initial.lastSentAt) : null,
   );
+  const [atRisk, setAtRisk] = useState(initial.orderId === order.id && initial.atRisk);
 
-  // Best-effort foreground tracking: watchPosition + 20s interval while Mini App is visible.
+  // Keep global GPS session in sync with this order (survives leaving the screen).
   useEffect(() => {
-    if (!moving || !sharing) return;
-    const tick = (state: 'foreground' | 'background' = 'foreground') =>
-      sendLocation(undefined, state).catch(() => undefined);
-    tick();
-    timer.current = window.setInterval(() => tick(document.visibilityState === 'visible' ? 'foreground' : 'background'), 20000);
-    if (navigator.geolocation) {
-      watchId.current = navigator.geolocation.watchPosition(
-        (pos) => {
-          if (document.visibilityState !== 'visible') return;
-          sendLocation(pos.coords, 'foreground').catch(() => undefined);
-        },
-        () => undefined,
-        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
-      );
+    if (!moving) {
+      stopDriverLocationSession(order.id);
+      setSharing(false);
+      return;
     }
-    const onVis = () => {
-      if (document.visibilityState === 'visible') tick('foreground');
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      if (timer.current) window.clearInterval(timer.current);
-      if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current);
-      document.removeEventListener('visibilitychange', onVis);
-    };
-  }, [moving, sharing, sendLocation]);
+    if (sharing) startDriverLocationSession(order.id);
+    else stopDriverLocationSession(order.id);
+  }, [moving, sharing, order.id]);
 
+  // When this order newly becomes moving (e.g. Start trip), turn sharing on once.
+  useEffect(() => {
+    if (!moving) return;
+    const snap = getDriverLocationSnapshot();
+    if (snap.orderId == null || snap.orderId === order.id) {
+      setSharing(true);
+    }
+  }, [moving, order.id]);
+
+  useEffect(() => {
+    return subscribeDriverLocationSession((snap) => {
+      if (snap.orderId != null && snap.orderId !== order.id) {
+        // Another trip owns the global session — don't show this order as tracking.
+        setSharing(false);
+        setLastSent(null);
+        setAtRisk(false);
+        return;
+      }
+      if (snap.orderId == null) {
+        setAtRisk(false);
+        return;
+      }
+      if (snap.lastSentAt) setLastSent(new Date(snap.lastSentAt));
+      else setLastSent(null);
+      setAtRisk(snap.atRisk);
+      setSharing(snap.sharing);
+    });
+  }, [order.id]);
   const deliveryStop = [...(order.route_stops ?? [])].reverse().find((s) => s.stop_type === 'delivery');
   const canSubmitPod = code === 'in_transit' && !order.proof_of_delivery;
 
@@ -393,9 +496,9 @@ function DriverActions({
       {code === 'pending' && <div className="notice">{t('Ждём подтверждения заказа клиентом.')}</div>}
 
       {moving && (
-        <div className="card" style={{ marginTop: 10 }}>
-          <div className="row between">
-            <div>
+        <div className="card actions-cluster">
+          <div className="row between gap-3">
+            <div className="grow">
               <b>{t('Геолокация')}</b>
               <div className="muted small">
                 {sharing
@@ -411,6 +514,25 @@ function DriverActions({
               {sharing ? t('Выкл.') : t('Включить')}
             </button>
           </div>
+          {sharing && (
+            <div className="stack-sm mt-3">
+              <p className="notice mb-0">
+                {atRisk
+                  ? t('Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.')
+                  : t('Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.')}
+              </p>
+              <button
+                type="button"
+                className="btn block"
+                onClick={() => {
+                  haptic('light');
+                  openNativeDriverOrder(order.id);
+                }}
+              >
+                {t('Открыть Logivo app (фон GPS)')}
+              </button>
+            </div>
+          )}
           {code === 'in_progress' && (
             <div className="btn-row">
               <button className="btn secondary" disabled={busy} onClick={() => act('depart', t('Статус: в пути'))}>
@@ -424,10 +546,10 @@ function DriverActions({
       {canSubmitPod && deliveryStop && <ProofOfDelivery order={order} stop={deliveryStop} onDone={() => run(async () => undefined)} />}
 
       {code === 'in_transit' && order.proof_of_delivery && (
-        <div className="card" style={{ marginTop: 10 }}>
+        <div className="card">
           {order.client_delivery_confirmed ? (
             <>
-              <p style={{ marginTop: 0 }}>{t('Клиент подтвердил получение.')}</p>
+              <p className="mt-0">{t('Клиент подтвердил получение.')}</p>
               <button className="btn block" disabled={busy} onClick={() =>
                   run(async () => {
                     // The API refuses to complete while a stop is still open; close the ones already reached.
@@ -441,7 +563,7 @@ function DriverActions({
               </button>
             </>
           ) : (
-            <p className="muted" style={{ margin: 0 }}>
+            <p className="muted mb-0">
               {t('Акт доставки отправлен. Ждём подтверждения клиента.')}
             </p>
           )}
@@ -460,6 +582,67 @@ function DriverActions({
         </div>
       )}
     </>
+  );
+}
+
+function ReturnQualityForm({ orderId, onDone }: { orderId: number; onDone: () => Promise<unknown> }) {
+  const [status, setStatus] = useState('ok');
+  const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [open, setOpen] = useState(false);
+
+  if (!open)
+    return (
+      <button className="btn ghost block mt-3" onClick={() => setOpen(true)}>
+        {t('Оценить качество возврата')}
+      </button>
+    );
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append('quality_status', status);
+      if (note.trim()) form.append('note', note.trim());
+      if (photo) form.append('photo', photo);
+      await Orders.returnQuality(orderId, form);
+      haptic('success');
+      toast(t('Качество возврата сохранено'));
+      await onDone();
+    } catch (e) {
+      haptic('error');
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card block-gap">
+      <b>{t('Качество возврата')}</b>
+      <div className="chips mt-2">
+        {(['ok', 'opened', 'damaged'] as const).map((v) => (
+          <button key={v} type="button" className={`chip ${status === v ? 'active' : ''}`} onClick={() => setStatus(v)}>
+            {v === 'ok' ? t('Норма') : v === 'damaged' ? t('Повреждён') : t('Вскрыт')}
+          </button>
+        ))}
+      </div>
+      <label className="field mt-2">
+        <span>{t('Комментарий')}</span>
+        <textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>{t('Фото')}</span>
+        <input className="input" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+      </label>
+      <ErrorBox error={error} />
+      <button className="btn block" disabled={busy} onClick={submit}>
+        {busy ? t('Сохранение…') : t('Сохранить')}
+      </button>
+    </div>
   );
 }
 
@@ -494,9 +677,9 @@ function ProofOfDelivery({ order, stop, onDone }: { order: Order; stop: RouteSto
   };
 
   return (
-    <div className="card" style={{ marginTop: 10 }}>
+    <div className="card">
       <b>{t('Сдать груз')}</b>
-      <p className="muted small" style={{ margin: '4px 0 10px' }}>
+      <p className="muted small mt-1 mb-3">
         {t('Будьте на точке выгрузки ({address}). Сфотографируйте груз и укажите получателя.', { address: stop.address })}
       </p>
       <label className="field">

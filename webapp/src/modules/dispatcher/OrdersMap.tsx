@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackHeader, Empty, ErrorBox, Spinner, useAsync } from '../../components/ui';
 import { fullName, route } from '../../format';
@@ -6,9 +6,20 @@ import { t } from '../../i18n';
 import { Dispatcher, type MapOrder } from './api';
 import { StatusBadge } from './common';
 import FleetMap, { type FleetMarker, type FleetStop } from './FleetMap';
-import { num, toPoints, useVisibleInterval } from './live';
+import {
+  ageShort,
+  applyOrderPatches,
+  num,
+  toPoints,
+  useDispatcherSocket,
+  useNow,
+  useVisibleInterval,
+  type LiveMessage,
+  type LocationPatch,
+} from './live';
 
 const POLL_MS = 20_000;
+const FLUSH_MS = 1_000;
 
 function orderTone(code: string) {
   if (code === 'stopped' || code === 'rejected') return 'danger';
@@ -44,16 +55,75 @@ export function routeStops(o: Pick<MapOrder, 'route_stops'>): FleetStop[] {
 
 /** Active orders on a map, positioned at the driver's last reported location. */
 export default function OrdersMap() {
+  const now = useNow(5_000);
   const orders = useAsync(() => Dispatcher.ordersMap(), []);
   const [selected, setSelected] = useState<number | null>(null);
+  const [liveOrders, setLiveOrders] = useState<MapOrder[] | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const patches = useRef(new Map<number, LocationPatch>());
+
   useVisibleInterval(() => void orders.reload(), POLL_MS);
 
+  useEffect(() => {
+    if (!orders.data) return;
+    setLiveOrders((prev) => {
+      if (!prev?.length) return orders.data;
+      const byId = new Map(prev.map((o) => [o.id, o]));
+      return orders.data!.map((o) => {
+        const old = byId.get(o.id);
+        if (!old) return o;
+        const a = Date.parse(old.driver_last_seen_at || '');
+        const b = Date.parse(o.driver_last_seen_at || '');
+        if (Number.isFinite(a) && Number.isFinite(b) && b < a) {
+          return {
+            ...o,
+            current_location_lat: old.current_location_lat,
+            current_location_lng: old.current_location_lng,
+            driver_last_seen_at: old.driver_last_seen_at,
+            estimated_eta_minutes: old.estimated_eta_minutes,
+          };
+        }
+        return o;
+      });
+    });
+    setUpdatedAt(Date.now());
+  }, [orders.data]);
+
+  const onMessage = useCallback((msg: LiveMessage) => {
+    if (msg.type !== 'location_update') return;
+    const orderId = Number(msg.order_id);
+    const lat = Number(msg.lat);
+    const lng = Number(msg.lng);
+    if (!Number.isFinite(orderId) || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    patches.current.set(orderId, {
+      lat,
+      lng,
+      order_id: orderId,
+      status_code: msg.status_code,
+      updated_at: msg.driver_last_seen_at || msg.updated_at,
+      estimated_eta_minutes: msg.estimated_eta_minutes != null ? Number(msg.estimated_eta_minutes) : undefined,
+    });
+    setUpdatedAt(Date.now());
+  }, []);
+  const socket = useDispatcherSocket(onMessage);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!patches.current.size) return;
+      const batch = new Map(patches.current);
+      patches.current.clear();
+      setLiveOrders((prev) => (prev ? applyOrderPatches(prev, batch) : prev));
+    }, FLUSH_MS);
+    return () => clearInterval(id);
+  }, []);
+
+  const list = liveOrders ?? orders.data ?? [];
   const located = useMemo(
     () =>
-      (orders.data ?? [])
+      list
         .map((o) => ({ o, lat: num(o.current_location_lat), lng: num(o.current_location_lng) }))
         .filter((x): x is { o: MapOrder; lat: number; lng: number } => x.lat != null && x.lng != null),
-    [orders.data],
+    [list],
   );
   const sel = located.find((x) => x.o.id === selected) ?? null;
 
@@ -71,11 +141,23 @@ export default function OrdersMap() {
   );
   const planned = useMemo(() => (sel ? plannedRoute(sel.o) : []), [sel]);
   const stops = useMemo(() => (sel ? routeStops(sel.o) : []), [sel]);
-  const focus = sel ? [[sel.lat, sel.lng] as [number, number], ...planned, ...stops.map((s) => [s.lat, s.lng] as [number, number])] : undefined;
+  const focus = sel
+    ? [[sel.lat, sel.lng] as [number, number], ...planned, ...stops.map((s) => [s.lat, s.lng] as [number, number])]
+    : undefined;
+  const ago = updatedAt ? Math.max(0, (now - updatedAt) / 1000) : null;
 
   return (
     <div className="page">
       <BackHeader title={t('Карта заказов')} />
+      <div className="row wrap dsp-live">
+        <span className={`badge ${socket === 'live' ? 'success' : 'muted'}`}>
+          <span className={`dsp-dot ${socket === 'live' ? 'on' : ''}`} />
+          {socket === 'live' ? t('Онлайн') : socket === 'connecting' ? t('Подключаемся…') : t('Автообновление')}
+        </span>
+        <span className="muted small grow">
+          {ago != null ? t('Обновлено {age} назад', { age: ageShort(ago) }) : ''}
+        </span>
+      </div>
       <ErrorBox error={orders.error} />
       {orders.loading && !orders.data ? (
         <Spinner />

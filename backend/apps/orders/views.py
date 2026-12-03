@@ -1516,16 +1516,14 @@ class PublicOrderTrackingShareView(APIView):
 
     @extend_schema(responses={200: {'type': 'object'}})
     def get(self, request, token):
-        try:
-            share = OrderTrackingShareLink.objects.select_related('order', 'order__status').get(token=token)
-        except OrderTrackingShareLink.DoesNotExist:
-            return Response({'error': 'Share link not found'}, status=status.HTTP_404_NOT_FOUND)
+        from apps.orders.share_tracking import lookup_public_share
 
-        if (not share.is_active) or share.expires_at <= timezone.now():
+        share, share_status = lookup_public_share(token)
+        if share_status == 'missing':
+            return Response({'error': 'Share link not found'}, status=status.HTTP_404_NOT_FOUND)
+        if share_status == 'expired' or share is None:
             return Response({'error': 'Share link expired'}, status=status.HTTP_410_GONE)
 
-        share.last_accessed_at = timezone.now()
-        share.save(update_fields=['last_accessed_at', 'updated_at'])
         order = share.order
         eta_minutes = _estimate_eta_minutes(order)
 

@@ -1,17 +1,20 @@
-import { lazy, Suspense } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Spinner, ToastHost } from './components/ui';
 import Login from './screens/Login';
+const ClientDashboard = lazy(() => import('./screens/client/ClientDashboard'));
 const MyAds = lazy(() => import('./screens/client/MyAds'));
 const CreateAd = lazy(() => import('./screens/client/CreateAd'));
 const ClientAdDetail = lazy(() => import('./screens/client/ClientAdDetail'));
 const BrowseAds = lazy(() => import('./screens/client/BrowseAds'));
+const DriverDashboard = lazy(() => import('./screens/driver/DriverDashboard'));
 const FindCargo = lazy(() => import('./screens/driver/FindCargo'));
 const DriverAdDetail = lazy(() => import('./screens/driver/DriverAdDetail'));
 const MyBids = lazy(() => import('./screens/driver/MyBids'));
 const Orders = lazy(() => import('./screens/Orders'));
 const OrderDetail = lazy(() => import('./screens/OrderDetail'));
+const OrderTracking = lazy(() => import('./screens/OrderTracking'));
 const PublicTrack = lazy(() => import('./screens/PublicTrack'));
 const QrScan = lazy(() => import('./screens/QrScan'));
 import Profile from './screens/Profile';
@@ -39,12 +42,14 @@ const moduleRoutes = (role: 'client' | 'driver') =>
     .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
 import { t } from './i18n';
 import Icon from './components/Icon';
+import { parseDeepLink } from './telegram';
+import { resumeDriverLocationSessions, stopDriverLocationSession } from './realtime/driverLocationSession';
 
-type TabIcon = 'box' | 'search' | 'tag' | 'truck' | 'user' | 'chat';
+type TabIcon = 'box' | 'search' | 'tag' | 'truck' | 'user' | 'chat' | 'home';
 
-function Tab({ to, icon, label, count = 0 }: { to: string; icon: TabIcon; label: string; count?: number }) {
+function Tab({ to, icon, label, count = 0, end }: { to: string; icon: TabIcon; label: string; count?: number; end?: boolean }) {
   return (
-    <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+    <NavLink to={to} end={end ?? to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
       <span className="tab-ico">
         <Icon name={icon} size={22} />
         {count > 0 && <span className="tab-badge">{count > 99 ? '99+' : count}</span>}
@@ -79,17 +84,17 @@ export default function App() {
 
   if (!user.is_client && !user.is_driver) {
     return (
-      <div className="page">
-        <div className="hero">
+      <div className="page unsupported-role">
+        <div className="hero hero-compact">
           <div className="logo">
             <Icon name="truck" size={34} />
           </div>
           <h1 className="page-title">Logivo</h1>
-          <p className="muted">
-            {t(
-              'Mini App доступен клиентам и водителям. Для роли диспетчера и оператора используйте мобильное приложение или панель управления.',
-            )}
-          </p>
+        </div>
+        <div className="notice mb-3">
+          {t(
+            'Mini App доступен клиентам и водителям. Для роли диспетчера и оператора используйте мобильное приложение или панель управления.',
+          )}
         </div>
         <Profile />
       </div>
@@ -109,13 +114,34 @@ export default function App() {
 
 function Shell({ isDriver }: { isDriver: boolean }) {
   const unread = useUnread();
+  const navigate = useNavigate();
+
+  // Deep link: on first mount parse Telegram startapp param and navigate
+  useEffect(() => {
+    const dest = parseDeepLink();
+    if (dest) navigate(dest, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // After OS kill / Mini App reopen: resume GPS for an active trip without waiting for OrderDetail.
+  useEffect(() => {
+    if (!isDriver) {
+      stopDriverLocationSession();
+      return;
+    }
+    void resumeDriverLocationSessions();
+    return () => {
+      /* keep session across shell remounts for dual-role switch handled above */
+    };
+  }, [isDriver]);
   return (
     <div className="app">
       <Suspense fallback={<Spinner />}>
       <Routes>
         {isDriver ? (
           <>
-            <Route path="/" element={<FindCargo />} />
+            <Route path="/" element={<DriverDashboard />} />
+            <Route path="/find" element={<FindCargo />} />
             <Route path="/ads/:id" element={<DriverAdDetail />} />
             <Route path="/bids" element={<MyBids />} />
             <Route path="/documents" element={<Documents />} />
@@ -123,7 +149,8 @@ function Shell({ isDriver }: { isDriver: boolean }) {
           </>
         ) : (
           <>
-            <Route path="/" element={<MyAds />} />
+            <Route path="/" element={<ClientDashboard />} />
+            <Route path="/ads" element={<MyAds />} />
             <Route path="/browse" element={<BrowseAds />} />
             <Route path="/ads/new" element={<CreateAd />} />
             <Route path="/ads/:id/edit" element={<CreateAd />} />
@@ -132,6 +159,7 @@ function Shell({ isDriver }: { isDriver: boolean }) {
         )}
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/orders/:id/tracking" element={<OrderTracking />} />
         <Route path="/orders/:id/complaint" element={<Complaint />} />
         <Route path="/chats" element={<Chats />} />
         <Route path="/chats/:id" element={<ChatRoom />} />
@@ -148,12 +176,14 @@ function Shell({ isDriver }: { isDriver: boolean }) {
       <nav className="tabbar">
         {isDriver ? (
           <>
-            <Tab to="/" icon="search" label={t('Грузы')} />
+            <Tab to="/" icon="home" label={t('Главная')} />
+            <Tab to="/find" icon="search" label={t('Грузы')} />
             <Tab to="/bids" icon="tag" label={t('Ставки')} />
           </>
         ) : (
           <>
-            <Tab to="/" icon="box" label={t('Мои грузы')} />
+            <Tab to="/" icon="home" label={t('Главная')} />
+            <Tab to="/ads" icon="box" label={t('Мои грузы')} />
             <Tab to="/browse" icon="search" label={t('Биржа')} />
           </>
         )}

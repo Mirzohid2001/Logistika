@@ -63,7 +63,7 @@ import {
   TrackingOrderSummary,
   TrackingPhaseBadge,
 } from '../../components/tracking/TrackingChrome';
-import { handleStopAlertEvent } from '../../utils/trackingAlerts';
+import { handleTrackingAlertEvent } from '../../utils/trackingAlerts';
 import {
   getPlannedRouteCoordinates,
   getSortedRouteStops,
@@ -130,17 +130,17 @@ const ClientOrderTrackingScreen = () => {
     channelRef.current = realtimeChannelService.createChannel({
       wsUrl: getOrderTrackingWsUrl(id),
       onMessage: (payload) => {
-        if (payload.type === 'stop_alert' && Number(payload.order_id) === id) {
-          handleStopAlertEvent(payload, { fallbackMessage: t('tracking.longStopAlertDriver') });
-          loadData(true);
-          return;
-        }
-        if (payload.type === 'route_deviation' && Number(payload.order_id) === id) {
-          toastService.info(payload.message || t('tracking.routeDeviation'));
-          return;
-        }
-        if (payload.type === 'geofence_event' && Number(payload.order_id) === id) {
-          toastService.info(payload.message || t('tracking.geofenceEvent'));
+        if (
+          handleTrackingAlertEvent(payload, {
+            orderId: id,
+            stopFallback: t('tracking.longStopAlertDriver'),
+            deviationFallback: t('tracking.routeDeviation'),
+            geofenceFallback: t('tracking.geofenceEvent'),
+          })
+        ) {
+          if (payload.type === 'stop_alert') {
+            void loadData(true);
+          }
           return;
         }
         if (

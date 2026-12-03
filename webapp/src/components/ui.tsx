@@ -52,6 +52,27 @@ export function SkeletonList({ count = 3, avatar = false }: { count?: number; av
   );
 }
 
+/** Home dashboard loading: KPI tiles + a couple of list cards. */
+export function SkeletonDashboard() {
+  return (
+    <div className="skeleton-panel" role="status" aria-label={t('Загрузка')} aria-busy="true">
+      <div className="stat-grid">
+        <div className="card skeleton-card">
+          <Skeleton width="40%" height={12} />
+          <Skeleton width="70%" height={22} className="skeleton-gap" />
+          <Skeleton width="35%" height={10} className="skeleton-gap" />
+        </div>
+        <div className="card skeleton-card">
+          <Skeleton width="40%" height={12} />
+          <Skeleton width="50%" height={22} className="skeleton-gap" />
+          <Skeleton width="35%" height={10} className="skeleton-gap" />
+        </div>
+      </div>
+      <SkeletonList count={2} />
+    </div>
+  );
+}
+
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null;
   const text =
@@ -64,13 +85,25 @@ export function ErrorBox({ error }: { error: unknown }) {
   );
 }
 
-export function Empty({ children, icon = 'inbox' }: { children: ReactNode; icon?: IconName }) {
+export function Empty({
+  children,
+  icon = 'inbox',
+  hint,
+  action,
+}: {
+  children: ReactNode;
+  icon?: IconName;
+  hint?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="empty">
       <span className="empty-icon">
         <Icon name={icon} size={28} />
       </span>
       <div className="empty-text">{children}</div>
+      {hint ? <div className="empty-hint">{hint}</div> : null}
+      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }

@@ -72,7 +72,7 @@ import { useAppTheme } from '../../theme/useAppTheme';
 import { PostOrderFeedbackModal } from '../../components/PostOrderFeedbackModal';
 import { usePostOrderFeedback } from '../../hooks/usePostOrderFeedback';
 import { navigateRoot } from '../../utils/navigationHelpers';
-import { handleStopAlertEvent } from '../../utils/trackingAlerts';
+import { handleTrackingAlertEvent } from '../../utils/trackingAlerts';
 import { getSortedRouteStops, hydrateRouteStopCoordinates } from '../../utils/routeStops';
 
 const OrderDetailScreen = () => {
@@ -121,9 +121,17 @@ const OrderDetailScreen = () => {
     channelRef.current = realtimeChannelService.createChannel({
       wsUrl: getOrderTrackingWsUrl(id),
       onMessage: (payload) => {
-        if (payload.type === 'stop_alert' && Number(payload.order_id) === id) {
-          handleStopAlertEvent(payload, { fallbackMessage: t('tracking.longStopAlert') });
-          loadOrder();
+        if (
+          handleTrackingAlertEvent(payload, {
+            orderId: id,
+            stopFallback: t('tracking.longStopAlert'),
+            deviationFallback: t('tracking.routeDeviation'),
+            geofenceFallback: t('tracking.geofenceEvent'),
+          })
+        ) {
+          if (payload.type === 'stop_alert') {
+            void loadOrder();
+          }
           return;
         }
         if (

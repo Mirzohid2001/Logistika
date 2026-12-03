@@ -32,6 +32,9 @@ export function setTokens(access: string | null, refresh: string | null) {
   write(REFRESH_KEY, refresh);
 }
 export const hasSession = () => Boolean(accessToken);
+/** Current JWT for best-effort keepalive uploads (pagehide / freeze). */
+export const getAccessToken = () => accessToken;
+export const apiBaseUrl = () => BASE;
 export const onSessionExpired = (cb: () => void) => {
   onExpired = cb;
 };

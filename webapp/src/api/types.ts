@@ -55,6 +55,8 @@ export interface User {
   average_rating: Num | null;
   total_ratings: number;
   company_inn: string | null;
+  trust_score?: Num | null;
+  trust_tier?: string | null;
   account?: AccountStatus;
 }
 
@@ -151,6 +153,16 @@ export interface Order {
   route_stops: RouteStop[];
   proof_of_delivery?: { delivery_photo?: string; receiver_name?: string } | null;
   estimated_eta_minutes?: number | null;
+  current_location_lat?: Num | null;
+  current_location_lng?: Num | null;
+  driver_last_seen_at?: string | null;
+  driver_app_state?: string | null;
+  driver_presence?: {
+    status?: string;
+    age_seconds?: number | null;
+    last_seen_at?: string | null;
+    app_state?: string | null;
+  } | null;
   created_at: string;
   started_at?: string | null;
   completed_at?: string | null;
@@ -161,6 +173,15 @@ export interface Order {
     photo?: string | null;
   } | null;
   tracking_share?: { token?: string | null; public_url?: string | null } | null;
+}
+
+/** Live driver fix from WS `location_update` (or seeded from order fields). */
+export interface LiveFix {
+  lat: number;
+  lng: number;
+  at?: string;
+  speed_mps?: number | null;
+  heading?: number | null;
 }
 
 export type OrderStatus =

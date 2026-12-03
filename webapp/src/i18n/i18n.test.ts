@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The language is fixed at import time, so each test imports a fresh module copy. */
-async function loadI18n(lang: 'ru' | 'uz') {
+async function loadI18n(lang: 'ru' | 'uz' | 'en') {
   vi.resetModules();
   localStorage.setItem('lg.lang', lang);
   return import('./index');

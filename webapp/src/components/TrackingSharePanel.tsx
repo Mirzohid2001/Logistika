@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Orders } from '../api/endpoints';
 import { haptic } from '../telegram';
@@ -23,21 +23,46 @@ export default function TrackingSharePanel({
 }) {
   const [hours, setHours] = useState<(typeof HOURS)[number]>(24);
   const [busy, setBusy] = useState(false);
-  const [url, setUrl] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(existingToken ?? null);
+  const [url, setUrl] = useState<string | null>(existingToken ? webappTrackUrl(existingToken) : null);
+  const [linkHours, setLinkHours] = useState<(typeof HOURS)[number] | null>(existingToken ? 24 : null);
 
-  const create = async () => {
+  useEffect(() => {
+    if (existingToken) {
+      setToken(existingToken);
+      setUrl(webappTrackUrl(existingToken));
+    }
+  }, [existingToken]);
+
+  const pickHours = (h: (typeof HOURS)[number]) => {
+    setHours(h);
+    // Changing TTL invalidates the cached link so the next share uses the new expiry.
+    if (linkHours != null && linkHours !== h) {
+      setToken(null);
+      setUrl(null);
+      setLinkHours(null);
+    }
+  };
+
+  /** Reuse an existing token when possible; create only when missing. */
+  const ensureLink = async () => {
+    if (token) {
+      const link = url ?? webappTrackUrl(token);
+      setUrl(link);
+      return { token, webapp_url: link };
+    }
     const result = await Orders.shareLink(orderId, hours);
     const link = webappTrackUrl(result.token);
-    setUrl(link);
     setToken(result.token);
-    return { ...result, webapp_url: link };
+    setUrl(link);
+    setLinkHours(hours);
+    return { token: result.token, webapp_url: link };
   };
 
   const copy = async () => {
     setBusy(true);
     try {
-      const result = await create();
+      const result = await ensureLink();
       const text = t('Отслеживание заказа №{id}: {url}', { id: orderId, url: result.webapp_url });
       await navigator.clipboard.writeText(text);
       haptic('success');
@@ -53,7 +78,7 @@ export default function TrackingSharePanel({
   const share = async () => {
     setBusy(true);
     try {
-      const result = await create();
+      const result = await ensureLink();
       const text = t('Отслеживание заказа №{id}: {url}', { id: orderId, url: result.webapp_url });
       if (navigator.share) {
         await navigator.share({ title: t('Отслеживание заказа'), text, url: result.webapp_url });
@@ -79,8 +104,8 @@ export default function TrackingSharePanel({
       </p>
       <div className="chips">
         {HOURS.map((h) => (
-          <button key={h} type="button" className={`chip ${hours === h ? 'active' : ''}`} onClick={() => setHours(h)}>
-            {h}h
+          <button key={h} type="button" className={`chip ${hours === h ? 'active' : ''}`} onClick={() => pickHours(h)}>
+            {t('{n} ч', { n: h })}
           </button>
         ))}
       </div>
@@ -91,13 +116,17 @@ export default function TrackingSharePanel({
         <button className="btn secondary" disabled={busy} onClick={copy}>
           {t('Копировать')}
         </button>
-        {(token || existingToken) && (
-          <Link className="btn" to={`/track/${token || existingToken}`}>
+        {token && (
+          <Link className="btn" to={`/track/${token}`}>
             {t('Открыть')}
           </Link>
         )}
       </div>
-      {url && <div className="muted small ellipsis" style={{ marginTop: 8 }}>{url}</div>}
+      {url && (
+        <div className="muted small ellipsis" style={{ marginTop: 8 }}>
+          {url}
+        </div>
+      )}
     </div>
   );
 }

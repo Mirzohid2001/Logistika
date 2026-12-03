@@ -13,6 +13,11 @@ export function getOrderTrackingWsUrl(orderId: number): string {
   return `${getWsBaseUrl()}/ws/orders/${orderId}/tracking/`;
 }
 
+/** Anonymous share-link live tracking (PublicOrderTrackingConsumer). */
+export function getPublicOrderTrackingWsUrl(token: string): string {
+  return `${getWsBaseUrl()}/ws/orders/share/${encodeURIComponent(token)}/tracking/`;
+}
+
 export function getDispatcherTrackingWsUrl(): string {
   return `${getWsBaseUrl()}/ws/dispatcher/tracking/`;
 }

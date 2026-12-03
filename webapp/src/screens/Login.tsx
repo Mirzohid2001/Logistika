@@ -64,12 +64,12 @@ export function OpenInTelegram() {
 
 function Hero({ subtitle }: { subtitle: string }) {
   return (
-    <div className="hero">
+    <div className="hero hero-compact">
       <div className="logo">
         <Icon name="truck" size={36} />
       </div>
       <h1 className="page-title">Logivo</h1>
-      <p className="muted">{subtitle}</p>
+      <p className="muted mb-0">{subtitle}</p>
     </div>
   );
 }
