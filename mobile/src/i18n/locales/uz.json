@@ -109,11 +109,15 @@
     "legacyLoginDevOnly": "Dev: telefon va parol",
     "legacyLoginAction": "Telefon va parol bilan kirish",
     "passwordResetDisabledSubtitle": "Parolni tiklash o'chirilgan",
-    "passwordResetDisabledBody": "Logivo endi faqat Telegram orqali kirishni qo'llab-quvvatlaydi. Parolni qayta o'rnatish mumkin emas — Login ekranidan Telegram orqali kiring.",
+    "passwordResetDisabledBody": "SMS orqali parolni tiklash o'chirilgan. Telegram orqali kiring va Profil → «Kirish paroli» bo'limida yangi parol o'rnating.",
     "smsVerification": "SMS tasdiqlash",
     "verifySuccess": "Kod tasdiqlandi",
     "smsSendError": "SMS kod yuborishda xatolik",
-    "enterPhoneAndCode": "Iltimos, telefon raqam va kodni kiriting"
+    "enterPhoneAndCode": "Iltimos, telefon raqam va kodni kiriting",
+    "passwordLoginDivider": "yoki parol bilan kiring",
+    "passwordSetInProfileHint": "Parolingiz yo'qmi? Telegram orqali kiring va uni Profil → «Kirish paroli» bo'limida o'rnating.",
+    "passwordResetViaTelegramHint": "Parolni unutdingizmi? Xuddi shunday: Telegram orqali kiring va Profilda yangisini o'rnating.",
+    "resendSmsCode": "Kodni qayta yuborish"
   },
   "dispatcherLists": {
     "searchPlaceholder": "Qidirish...",
@@ -679,6 +683,18 @@
       "next": "Davom etish",
       "back": "Orqaga",
       "progress": "{{current}} / {{total}}"
+    },
+    "priceHint": {
+      "title": "Ushbu yo'nalishdagi odatiy narx",
+      "loading": "Yo'nalish bo'yicha narxlar qidirilmoqda…",
+      "median": "Mediana: {{value}}",
+      "basisOrders": "Yakunlangan buyurtmalar: {{count}}",
+      "basisAds": "O'xshash e'lonlar: {{count}}",
+      "weightRange": "og'irlik {{range}} kg",
+      "apply": "Qo'yish",
+      "applied": "Qo'yildi",
+      "applyA11y": "{{value}} narxini qo'yish",
+      "appliedToast": "Narx qo'yildi — uni o'zgartirishingiz mumkin"
     }
   },
   "orders": {
@@ -1459,7 +1475,10 @@
     "documentsDeleteConfirm": "Hujjatni o'chirishni tasdiqlaysizmi?",
     "documentsDeleted": "Hujjat o'chirildi",
     "documentsDeleteError": "Hujjatni o'chirishda xatolik",
-    "expired": "muddati o'tgan"
+    "expired": "muddati o'tgan",
+    "loginPassword": "Kirish paroli",
+    "loginPasswordSet": "O'rnatilgan",
+    "loginPasswordNotSet": "O'rnatilmagan"
   },
   "notifications": {
     "title": "Bildirishnomalar",
@@ -2210,5 +2229,60 @@
     "notePlaceholder": "Eslatma matnini kiriting...",
     "returnsClassifyTitle": "Qaytarish sifatini tasniflash",
     "pickPhoto": "Rasm tanlash"
+  },
+  "passwordSettings": {
+    "title": "Kirish paroli",
+    "subtitle": "Telefon raqami va parol bilan kirish",
+    "statusSet": "Parol o'rnatilgan",
+    "statusNotSet": "Parol o'rnatilmagan",
+    "setHint": "Hozir faqat Telegram orqali kirasiz. Telefon raqami bilan kirish uchun parol o'rnating — ilovada ham, Telegram Mini App'da ham.",
+    "changeHint": "Parolni almashtirish uchun joriy va yangi parolni kiriting.",
+    "loginWithPhone": "Login: {{phone}}",
+    "currentPassword": "Joriy parol",
+    "currentPasswordPlaceholder": "Joriy parolni kiriting",
+    "newPassword": "Yangi parol",
+    "confirmPassword": "Yangi parolni takrorlang",
+    "rules": "Kamida {{min}} ta belgi, faqat raqamlardan iborat emas va juda oddiy bo'lmasin.",
+    "submitSet": "Parol o'rnatish",
+    "submitChange": "Parolni almashtirish",
+    "set": "Parol o'rnatildi. Endi telefon raqami bilan kirishingiz mumkin.",
+    "changed": "Parol o'zgartirildi",
+    "forgotCurrentHint": "Joriy parolni unutdingizmi? Logivo'ni Telegramda oching — u yerda eski parolsiz almashtirish mumkin.",
+    "errors": {
+      "currentRequired": "Joriy parolni kiriting",
+      "newRequired": "Yangi parolni kiriting",
+      "tooShort": "Parol kamida {{min}} ta belgidan iborat bo'lishi kerak",
+      "tooLong": "Parol juda uzun",
+      "numericOnly": "Parol faqat raqamlardan iborat bo'lishi mumkin emas",
+      "sameAsCurrent": "Yangi parol joriy parol bilan bir xil",
+      "confirmRequired": "Yangi parolni takrorlang",
+      "mismatch": "Parollar mos kelmadi",
+      "currentInvalid": "Joriy parol noto'g'ri",
+      "weak": "Parol juda oddiy. Ishonchliroq parol o'ylab toping.",
+      "rateLimited": "Juda ko'p urinish. Keyinroq qayta urinib ko'ring.",
+      "saveFailed": "Parolni saqlab bo'lmadi"
+    }
+  },
+  "exportCsv": {
+    "subtitle": "CSV ga eksport (Excelda ochiladi)",
+    "invalidDate": "Sana YYYY-MM-DD formatida",
+    "invalidRange": "«Dan» sanasi «gacha» sanasidan keyin",
+    "emptyTitle": "Ma'lumot yo'q",
+    "emptyMessage": "Tanlangan davr uchun yozuvlar yo'q.",
+    "excelNote": "CSV fayl Excel va Google Sheets’da ochiladi. Uni qayerga yuborish yoki saqlashni tanlang.",
+    "columns": {
+      "id": "ID",
+      "order_id": "Buyurtma ID",
+      "driver": "Haydovchi",
+      "driver_phone": "Haydovchi telefoni",
+      "status": "Holat",
+      "assigned_at": "Tayinlangan",
+      "notes": "Eslatmalar",
+      "update_type": "Yangilanish turi",
+      "old_value": "Eski qiymat",
+      "new_value": "Yangi qiymat",
+      "description": "Tavsif",
+      "created_at": "Sana"
+    }
   }
 }

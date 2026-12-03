@@ -51,6 +51,7 @@ export const appLinkingConfig = {
       ChatDetail: 'chat/:id',
       ChatList: 'chats',
       NotificationSettings: 'notification-settings',
+      PasswordSettings: 'settings/password',
       ReviewsHistory: 'reviews',
       ComplaintsHistory: 'complaints',
       CompanyMembers: 'company/members',

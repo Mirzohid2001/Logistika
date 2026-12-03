@@ -1,5 +1,5 @@
 /** Fetch-based API client with JWT + one automatic refresh on 401. */
-import { lang } from '../i18n';
+import { apiLang } from '../i18n';
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '';
 const ACCESS_KEY = 'lg.access';
@@ -111,7 +111,7 @@ export async function api<T = unknown>(
     const qs = params.toString();
     if (qs) url += (url.includes('?') ? '&' : '?') + qs;
   }
-  const headers: Record<string, string> = { 'Accept-Language': lang };
+  const headers: Record<string, string> = { 'Accept-Language': apiLang };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;

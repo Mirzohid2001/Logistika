@@ -109,11 +109,15 @@
     "legacyLoginDevOnly": "Dev: phone and password",
     "legacyLoginAction": "Sign in with phone and password",
     "passwordResetDisabledSubtitle": "Password reset is disabled",
-    "passwordResetDisabledBody": "Logivo supports Telegram sign-in only. You cannot reset a password — open Login and continue with Telegram.",
+    "passwordResetDisabledBody": "SMS password reset is turned off. Sign in with Telegram and set a new password in Profile → “Sign-in password”.",
     "smsVerification": "SMS verification",
     "verifySuccess": "Code verified",
     "smsSendError": "Failed to send SMS code",
-    "enterPhoneAndCode": "Please enter your phone number and code"
+    "enterPhoneAndCode": "Please enter your phone number and code",
+    "passwordLoginDivider": "or sign in with a password",
+    "passwordSetInProfileHint": "No password yet? Sign in with Telegram and set one in Profile → “Sign-in password”.",
+    "passwordResetViaTelegramHint": "Forgot your password? Same way: sign in with Telegram and set a new one in Profile.",
+    "resendSmsCode": "Resend code"
   },
   "dispatcherLists": {
     "searchPlaceholder": "Search...",
@@ -679,6 +683,18 @@
       "next": "Continue",
       "back": "Back",
       "progress": "{{current}} / {{total}}"
+    },
+    "priceHint": {
+      "title": "Typical price on this route",
+      "loading": "Looking up prices for this route…",
+      "median": "Median: {{value}}",
+      "basisOrders": "Completed orders: {{count}}",
+      "basisAds": "Similar ads: {{count}}",
+      "weightRange": "weight {{range}} kg",
+      "apply": "Use",
+      "applied": "Applied",
+      "applyA11y": "Use price {{value}}",
+      "appliedToast": "Price filled in — you can still change it"
     }
   },
   "orders": {
@@ -1459,7 +1475,10 @@
     "documentsDeleteConfirm": "Confirm document deletion?",
     "documentsDeleted": "Document deleted",
     "documentsDeleteError": "Failed to delete document",
-    "expired": "expired"
+    "expired": "expired",
+    "loginPassword": "Sign-in password",
+    "loginPasswordSet": "Set",
+    "loginPasswordNotSet": "Not set"
   },
   "notifications": {
     "title": "Notifications",
@@ -2210,5 +2229,60 @@
     "notePlaceholder": "Enter note text...",
     "returnsClassifyTitle": "Classify return quality",
     "pickPhoto": "Pick photo"
+  },
+  "passwordSettings": {
+    "title": "Sign-in password",
+    "subtitle": "Sign in with your phone number and password",
+    "statusSet": "Password is set",
+    "statusNotSet": "No password set",
+    "setHint": "Right now you can only sign in with Telegram. Set a password to sign in with your phone number — in the app and in the Telegram Mini App.",
+    "changeHint": "To change your password, enter the current one and a new one.",
+    "loginWithPhone": "Login: {{phone}}",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat new password",
+    "rules": "At least {{min}} characters, not only digits and not too common.",
+    "submitSet": "Set password",
+    "submitChange": "Change password",
+    "set": "Password set. You can now sign in with your phone number.",
+    "changed": "Password changed",
+    "forgotCurrentHint": "Forgot your current password? Open Logivo in Telegram — you can change it there without the old one.",
+    "errors": {
+      "currentRequired": "Enter your current password",
+      "newRequired": "Enter a new password",
+      "tooShort": "Password must be at least {{min}} characters",
+      "tooLong": "Password is too long",
+      "numericOnly": "Password cannot be only digits",
+      "sameAsCurrent": "New password is the same as the current one",
+      "confirmRequired": "Repeat the new password",
+      "mismatch": "Passwords do not match",
+      "currentInvalid": "Current password is incorrect",
+      "weak": "Password is too weak. Choose a stronger one.",
+      "rateLimited": "Too many attempts. Try again later.",
+      "saveFailed": "Could not save the password"
+    }
+  },
+  "exportCsv": {
+    "subtitle": "Export to CSV (opens in Excel)",
+    "invalidDate": "Use the YYYY-MM-DD format",
+    "invalidRange": "“From” date is after the “to” date",
+    "emptyTitle": "No data",
+    "emptyMessage": "There are no records for the selected period.",
+    "excelNote": "The CSV file opens in Excel and Google Sheets. Choose where to send or save it.",
+    "columns": {
+      "id": "ID",
+      "order_id": "Order ID",
+      "driver": "Driver",
+      "driver_phone": "Driver phone",
+      "status": "Status",
+      "assigned_at": "Assigned at",
+      "notes": "Notes",
+      "update_type": "Update type",
+      "old_value": "Old value",
+      "new_value": "New value",
+      "description": "Description",
+      "created_at": "Date"
+    }
   }
 }

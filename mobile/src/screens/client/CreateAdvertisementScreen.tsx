@@ -29,6 +29,8 @@ import { useAppTheme } from '../../theme/useAppTheme';
 import { useTranslation } from '../../hooks/useTranslation';
 import { toastService } from '../../services/toastService';
 import { PriceInsightCard } from '../../components/PriceInsightCard';
+import { PriceHintCard } from '../../components/PriceHintCard';
+import { usePriceHint } from '../../hooks/usePriceHint';
 import { MapPointPicker, type MapPointPickerRef } from '../../components/map/MapPointPicker';
 import { regionFromCenter, type MapRegion } from '../../utils/mapGeo';
 import { reverseGeocodeAddress, geocodeAddress, cityFallbackCoordinate } from '../../utils/orderRoute';
@@ -154,6 +156,16 @@ const CreateAdvertisementScreen = () => {
   const [routeHealth, setRouteHealth] = useState<RouteHealthInsight | null>(null);
   const [duplicateRisk, setDuplicateRisk] = useState<DuplicateRiskInsight | null>(null);
   const [marketInsightLoading, setMarketInsightLoading] = useState(false);
+  const { hint: priceHint, loading: priceHintLoading } = usePriceHint({
+    departureCity: selectedDepartureCity,
+    destinationCity: selectedDestinationCity,
+    weight,
+    currency,
+  });
+  const applyPriceHint = useCallback((amount: number) => {
+    setProposedCost(String(amount));
+    toastService.success(t('advertisementsCreate.priceHint.appliedToast'));
+  }, [t]);
 
   const getCityCountryId = (city: City): number | null => {
     const country = (city as any).country;
@@ -1144,6 +1156,12 @@ const CreateAdvertisementScreen = () => {
         keyboardType="numeric"
         placeholder={t('advertisementsCreate.placeholders.proposedCost')}
       />
+      <PriceHintCard
+        hint={priceHint}
+        loading={priceHintLoading}
+        currentPrice={proposedCost}
+        onApply={applyPriceHint}
+      />
       <Text style={styles.inlineLabel}>{t('balances.currency')}</Text>
       <View style={styles.chipWrap}>
         {(['UZS', 'USD'] as const).map(item => (
@@ -1493,6 +1511,19 @@ const CreateAdvertisementScreen = () => {
 
       {formStep === 2 ? (
       <>
+      <Input
+        label={t('advertisementsCreate.fields.proposedCost', { currency })}
+        value={proposedCost}
+        onChangeText={setProposedCost}
+        keyboardType="numeric"
+        placeholder={t('advertisementsCreate.placeholders.proposedCost')}
+      />
+      <PriceHintCard
+        hint={priceHint}
+        loading={priceHintLoading}
+        currentPrice={proposedCost}
+        onApply={applyPriceHint}
+      />
       <PriceInsightCard
         fromCityId={selectedDepartureCity}
         toCityId={selectedDestinationCity}

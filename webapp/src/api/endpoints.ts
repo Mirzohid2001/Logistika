@@ -300,3 +300,55 @@ export const Complaints = {
   create: (body: { order_id: number; to_user_id: number; category: ComplaintCategory; description: string }) =>
     api<Complaint>('/ratings/complaints/create/', { method: 'POST', body }),
 };
+
+// ---------------------------------------------------------------------------
+// Auth: sign-in methods, password management, SMS sign-up/reset, referrals.
+// ---------------------------------------------------------------------------
+
+/** GET /auth/methods/: which sign-in options this server offers. */
+export interface AuthMethods {
+  password_login: boolean;
+  telegram_webapp: boolean;
+  password_registration: boolean;
+  password_reset_sms: boolean;
+  set_password: boolean;
+}
+
+export interface AuthTokens {
+  user: User;
+  access: string;
+  refresh: string;
+}
+
+export interface RegisterInput {
+  phone: string;
+  sms_code: string;
+  first_name: string;
+  last_name?: string;
+  password: string;
+  password_confirm: string;
+  is_driver: boolean;
+  company_inn?: string;
+  device_id?: string;
+  referral_code?: string;
+}
+
+export interface ReferralInfo {
+  code: string;
+  start_param: string;
+  link: string;
+  invited_count: number;
+  invited: { first_name: string; joined_at: string }[];
+}
+
+export const Auth = {
+  methods: () => api<AuthMethods>('/auth/methods/', { auth: false }),
+  setPassword: (body: { password: string; current_password?: string; telegram_init_data?: string }) =>
+    api<{ has_password: boolean }>('/auth/set-password/', { method: 'POST', body }),
+  sendSmsCode: (phone: string, purpose?: 'register' | 'reset_password') =>
+    api<{ message: string }>('/auth/send-sms-code/', { method: 'POST', auth: false, body: { phone, purpose } }),
+  register: (body: RegisterInput) => api<AuthTokens>('/auth/register/', { method: 'POST', auth: false, body }),
+  resetPassword: (body: { phone: string; sms_code: string; new_password: string; new_password_confirm: string }) =>
+    api<{ message: string }>('/auth/reset-password/', { method: 'POST', auth: false, body }),
+  referral: () => api<ReferralInfo>('/auth/referral/'),
+};

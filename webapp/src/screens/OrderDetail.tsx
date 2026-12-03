@@ -9,6 +9,8 @@ import SOSAlertPanel from '../components/SOSAlertPanel';
 import SOSButton from '../components/SOSButton';
 import TrackingSharePanel from '../components/TrackingSharePanel';
 import TrackMap from '../components/TrackMap';
+import TrustBadges from '../components/TrustBadges';
+import { reorderFromOrder } from '../api/growth';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
 import Icon from '../components/Icon';
 import { ORDER_STATUS, date, fullName, money } from '../format';
@@ -185,7 +187,14 @@ export default function OrderDetail() {
         </div>
         <dl className="kv card-divider">
           <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
-          <dd>{fullName(other)}</dd>
+          <dd>
+            {fullName(other)}
+            {other && (
+              <span style={{ marginLeft: 6 }}>
+                <TrustBadges user={other} />
+              </span>
+            )}
+          </dd>
           {other?.phone && (
             <>
               <dt>{t('Телефон')}</dt>
@@ -232,6 +241,10 @@ export default function OrderDetail() {
           <DriverActions order={order} busy={busy} act={act} run={run} />
         ) : (
           <ClientActions order={order} busy={busy} act={act} />
+        )}
+
+        {!isDriver && code === 'completed' && user && order.client?.id === user.id && (
+          <RepeatCargo orderId={order.id} />
         )}
 
         {moving && (
@@ -333,6 +346,37 @@ export default function OrderDetail() {
 }
 
 type Act = (action: string, message: string, confirmText?: string, body?: unknown) => Promise<void>;
+
+/** Client: post the same cargo again (new open ad, dates cleared) and open it for editing. */
+function RepeatCargo({ orderId }: { orderId: number }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const repeat = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const ad = await reorderFromOrder(orderId);
+      haptic('success');
+      toast(t('Груз создан повторно. Укажите дату погрузки.'));
+      navigate(`/ads/${ad.id}/edit`);
+    } catch (e) {
+      haptic('error');
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <ErrorBox error={error} />
+      <button className="btn secondary block" disabled={busy} onClick={repeat}>
+        <Icon name="refresh" size={18} />
+        {busy ? t('Создаём…') : t('Повторить груз')}
+      </button>
+    </>
+  );
+}
 
 function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act: Act }) {
   const code = order.status.code;

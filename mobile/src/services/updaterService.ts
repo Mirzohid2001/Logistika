@@ -111,11 +111,22 @@ export const updaterService = {
     return apiService.post('/updater/bulk-operations/', data);
   },
 
+  /**
+   * Export rows as JSON ({data: [...], format, message}). Never send `format`:
+   * DRF treats ?format= as a renderer override and answers 404, so the CSV is
+   * built on the device (utils/csvExport).
+   */
   async exportData(params?: {
-    format?: 'excel' | 'csv';
     date_from?: string;
     date_to?: string;
-  }): Promise<any> {
-    return apiService.get('/updater/export/', { params });
+  }): Promise<{ data: Record<string, unknown>[]; format?: string; message?: string }> {
+    const query: Record<string, string> = {};
+    if (params?.date_from) {
+      query.date_from = params.date_from;
+    }
+    if (params?.date_to) {
+      query.date_to = params.date_to;
+    }
+    return apiService.get('/updater/export/', query);
   },
 };

@@ -639,6 +639,21 @@ const ProfileScreen = () => {
           label={t('notificationSettings.title')}
           onPress={() => navigateRoot(navigation, 'NotificationSettings')}
         />
+        <ProfileMenuItem
+          icon="lock"
+          iconColor={colors.primary}
+          iconBackground={colors.primaryGlow}
+          label={t('profile.loginPassword')}
+          subtitle={
+            user.has_password === undefined
+              ? undefined
+              : user.has_password
+                ? t('profile.loginPasswordSet')
+                : t('profile.loginPasswordNotSet')
+          }
+          warningDot={user.has_password === false}
+          onPress={() => navigateRoot(navigation, 'PasswordSettings')}
+        />
         {(primaryRole === 'client' || primaryRole === 'driver') && (
           <ProfileMenuItem
             icon="chat"

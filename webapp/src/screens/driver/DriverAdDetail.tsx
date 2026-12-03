@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import AdInfo from '../../components/AdInfo';
+import { ShareAdButton } from '../../components/ShareButton';
+import TrustBadges from '../../components/TrustBadges';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { bidState, fullName, money } from '../../format';
@@ -56,7 +58,8 @@ export default function DriverAdDetail() {
   return (
     <div className="page">
       <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
-      <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6 }}>
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6, gap: 8 }}>
+        <ShareAdButton ad={ad.data} />
         <FavoriteButton adId={ad.data.id} />
       </div>
       <AdInfo ad={ad.data} />
@@ -64,7 +67,10 @@ export default function DriverAdDetail() {
       {ad.data.client_user && (
         <div className="card">
           <div className="muted small">{t('Заказчик')}</div>
-          <b>{fullName(ad.data.client_user)}</b>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            <b>{fullName(ad.data.client_user)}</b>
+            <TrustBadges user={ad.data.client_user} />
+          </div>
           <div className="muted small">
             {ad.data.client_user.average_rating ? (
               <span className="inline-icon">

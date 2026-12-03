@@ -8,7 +8,7 @@
  */
 import { Orders } from '../api/endpoints';
 import { apiBaseUrl, getAccessToken } from '../api/client';
-import { lang } from '../i18n';
+import { apiLang } from '../i18n';
 import { maybeHandoffNativeOnBackground, resetNativeHandoffMemory } from '../nativeApp';
 import {
   enableClosingConfirmation,
@@ -197,7 +197,7 @@ async function postKeepalive(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'Accept-Language': lang,
+        'Accept-Language': apiLang,
       },
       body,
       keepalive: true,

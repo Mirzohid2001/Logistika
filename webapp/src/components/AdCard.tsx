@@ -3,6 +3,8 @@ import type { Advertisement } from '../api/types';
 import { CARGO_CATEGORIES, date, money, route, weight } from '../format';
 import { t } from '../i18n';
 import Icon from './Icon';
+import TrustBadges from './TrustBadges';
+import { useAuth } from '../auth';
 
 export function RouteLine({ ad }: { ad: Pick<Advertisement, 'departure_city' | 'destination_city'> }) {
   const r = route(ad);
@@ -18,6 +20,9 @@ export function RouteLine({ ad }: { ad: Pick<Advertisement, 'departure_city' | '
 }
 
 export default function AdCard({ ad, extra }: { ad: Advertisement; extra?: React.ReactNode }) {
+  const { user } = useAuth();
+  // Trust marks describe the counterpart — not shown on the client's own cargo.
+  const counterpart = ad.client_user && ad.client_user.id !== user?.id ? ad.client_user : null;
   return (
     <Link to={`/ads/${ad.id}`} className="card link">
       <div className="card-head">
@@ -49,6 +54,7 @@ export default function AdCard({ ad, extra }: { ad: Advertisement; extra?: React
           </span>
         )}
         {ad.requires_adr && <span className="badge warning plain">ADR</span>}
+        {counterpart && <TrustBadges user={counterpart} compact />}
         {extra}
       </div>
     </Link>

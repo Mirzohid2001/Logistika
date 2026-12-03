@@ -42,7 +42,7 @@ const moduleRoutes = (role: 'client' | 'driver') =>
     .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
 import { t } from './i18n';
 import Icon from './components/Icon';
-import { parseDeepLink } from './telegram';
+import { parseDeepLink, tg } from './telegram';
 import { resumeDriverLocationSessions, stopDriverLocationSession } from './realtime/driverLocationSession';
 
 type TabIcon = 'box' | 'search' | 'tag' | 'truck' | 'user' | 'chat' | 'home';
@@ -116,10 +116,20 @@ function Shell({ isDriver }: { isDriver: boolean }) {
   const unread = useUnread();
   const navigate = useNavigate();
 
-  // Deep link: on first mount parse Telegram startapp param and navigate
+  // Deep link: on first mount parse Telegram startapp param (ad_<id>, order_<id>,
+  // chat_<id>, track_<token>) and navigate — once per launch, so an in-app reload
+  // (e.g. switching language) does not jump back to the shared screen.
   useEffect(() => {
     const dest = parseDeepLink();
-    if (dest) navigate(dest, { replace: true });
+    if (!dest) return;
+    const launch = `${dest}|${(tg?.initDataUnsafe as { auth_date?: number } | undefined)?.auth_date ?? ''}`;
+    try {
+      if (sessionStorage.getItem('lg.deeplink') === launch) return;
+      sessionStorage.setItem('lg.deeplink', launch);
+    } catch {
+      /* storage unavailable: navigate anyway */
+    }
+    navigate(dest, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

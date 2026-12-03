@@ -4,6 +4,7 @@ import { AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse } 
 import { deviceService } from './deviceService';
 import { normalizePhone } from '../utils/phone';
 import { secureTokenStorage } from './secureTokenStorage';
+import { AuthMethods, normalizeAuthMethods } from '../utils/authMethods';
 
 export const authService = {
   async startTelegramAuth(data: {
@@ -63,6 +64,24 @@ export const authService = {
     });
     await this.saveTokens(response);
     return response;
+  },
+
+  /** Sign-in methods this server offers (no auth required). */
+  async getAuthMethods(): Promise<AuthMethods> {
+    const raw = await apiService.get<unknown>('/auth/methods/', undefined, false);
+    return normalizeAuthMethods(raw);
+  },
+
+  /**
+   * Set a password (Telegram sign-up accounts) or change it (current_password required then).
+   * Errors carry code 'current_password_invalid' | 'password_weak' | 'rate_limited'.
+   */
+  async setPassword(data: { password: string; current_password?: string }): Promise<{ has_password: boolean }> {
+    const payload: { password: string; current_password?: string } = { password: data.password };
+    if (data.current_password) {
+      payload.current_password = data.current_password;
+    }
+    return apiService.post('/auth/set-password/', payload);
   },
 
   async getCurrentUser(): Promise<User> {

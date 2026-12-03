@@ -24,6 +24,7 @@ import ReviewsHistoryScreen from '../screens/ReviewsHistoryScreen';
 import ComplaintsHistoryScreen from '../screens/ComplaintsHistoryScreen';
 import CompanyInnScreen from '../screens/CompanyInnScreen';
 import NotificationSettingsScreen from '../screens/NotificationSettingsScreen';
+import PasswordSettingsScreen from '../screens/PasswordSettingsScreen';
 import CompanyMembersScreen from '../screens/CompanyMembersScreen';
 import PaymentCheckoutScreen from '../screens/PaymentCheckoutScreen';
 import CreatePaymentScreen from '../screens/client/CreatePaymentScreen';
@@ -194,6 +195,7 @@ const AppNavigator = () => {
             <Stack.Screen name="DriverDocuments" component={DriverDocumentsScreen} />
             <Stack.Screen name="CompanyMembers" component={CompanyMembersScreen} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+            <Stack.Screen name="PasswordSettings" component={PasswordSettingsScreen} />
             <Stack.Screen name="PaymentCheckout" component={PaymentCheckoutScreen} />
             <Stack.Screen name="CreatePayment" component={CreatePaymentScreen} />
             <Stack.Screen name="Payments" component={PaymentsScreen} />

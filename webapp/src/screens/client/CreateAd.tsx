@@ -4,6 +4,7 @@ import { Ads, type CreateAdInput } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import CitySelect from '../../components/CitySelect';
 import PointPicker, { type Point } from '../../components/PointPicker';
+import PriceHint from '../../components/PriceHint';
 import { BackHeader, ErrorBox, Spinner, toast } from '../../components/ui';
 import { BODY_TYPES, CARGO_CATEGORIES } from '../../format';
 import { haptic } from '../../telegram';
@@ -289,6 +290,13 @@ export default function CreateAd() {
             </select>
           </label>
         </div>
+        <PriceHint
+          departureCity={form.departure_city}
+          destinationCity={form.destination_city}
+          weight={form.weight}
+          currency={form.currency}
+          onApply={(amount) => set('proposed_cost', amount)}
+        />
         <p className="muted small" style={{ margin: '8px 4px 0' }}>
           {t('Сумма резервируется на вашем балансе заказов до выбора водителя.')}
         </p>

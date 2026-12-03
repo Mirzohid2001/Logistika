@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Orders as OrdersApi } from '../api/endpoints';
 import { RouteLine } from '../components/AdCard';
 import PeriodFilter, { type Period } from '../components/PeriodFilter';
+import TrustBadges from '../components/TrustBadges';
 import { Empty, ErrorBox, PageHeader, SkeletonList, useAsync } from '../components/ui';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { useAuth } from '../auth';
@@ -59,7 +60,10 @@ export default function Orders() {
                   <div className="price">{money(order.total_amount, order.advertisement.currency)}</div>
                 </div>
                 <div className="card-foot">
-                  <span className={`badge ${st.tone}`}>{st.label}</span>
+                  <span className="row" style={{ gap: 4 }}>
+                    <span className={`badge ${st.tone}`}>{st.label}</span>
+                    <TrustBadges user={other} compact />
+                  </span>
                   <span className="muted small">{date(order.created_at, true)}</span>
                 </div>
               </Link>

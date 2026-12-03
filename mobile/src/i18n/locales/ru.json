@@ -109,11 +109,15 @@
     "legacyLoginDevOnly": "Dev: телефон и пароль",
     "legacyLoginAction": "Войти по телефону и паролю",
     "passwordResetDisabledSubtitle": "Сброс пароля отключён",
-    "passwordResetDisabledBody": "Logivo поддерживает только вход через Telegram. Сбросить пароль нельзя — откройте экран входа и войдите через Telegram.",
+    "passwordResetDisabledBody": "Сброс пароля по SMS отключён. Войдите через Telegram и задайте новый пароль в Профиле → «Пароль для входа».",
     "smsVerification": "SMS подтверждение",
     "verifySuccess": "Код подтвержден",
     "smsSendError": "Ошибка отправки SMS кода",
-    "enterPhoneAndCode": "Пожалуйста, введите номер телефона и код"
+    "enterPhoneAndCode": "Пожалуйста, введите номер телефона и код",
+    "passwordLoginDivider": "или войдите по паролю",
+    "passwordSetInProfileHint": "Пароля ещё нет? Войдите через Telegram и задайте его в Профиле → «Пароль для входа».",
+    "passwordResetViaTelegramHint": "Забыли пароль? Так же: войдите через Telegram и задайте новый в Профиле.",
+    "resendSmsCode": "Отправить код ещё раз"
   },
   "dispatcherLists": {
     "searchPlaceholder": "Поиск...",
@@ -679,6 +683,18 @@
       "next": "Далее",
       "back": "Назад",
       "progress": "{{current}} / {{total}}"
+    },
+    "priceHint": {
+      "title": "Обычная цена на этом маршруте",
+      "loading": "Ищем цены по маршруту…",
+      "median": "Медиана: {{value}}",
+      "basisOrders": "Завершённых заказов: {{count}}",
+      "basisAds": "Похожих объявлений: {{count}}",
+      "weightRange": "вес {{range}} кг",
+      "apply": "Подставить",
+      "applied": "Подставлено",
+      "applyA11y": "Подставить цену {{value}}",
+      "appliedToast": "Цена подставлена — её можно изменить"
     }
   },
   "orders": {
@@ -1459,7 +1475,10 @@
     "documentsDeleteConfirm": "Подтвердите удаление документа",
     "documentsDeleted": "Документ удален",
     "documentsDeleteError": "Ошибка удаления документа",
-    "expired": "просрочен"
+    "expired": "просрочен",
+    "loginPassword": "Пароль для входа",
+    "loginPasswordSet": "Задан",
+    "loginPasswordNotSet": "Не задан"
   },
   "notifications": {
     "title": "Уведомления",
@@ -2210,5 +2229,60 @@
     "notePlaceholder": "Введите текст заметки...",
     "returnsClassifyTitle": "Классификация качества возврата",
     "pickPhoto": "Выбрать фото"
+  },
+  "passwordSettings": {
+    "title": "Пароль для входа",
+    "subtitle": "Вход по номеру телефона и паролю",
+    "statusSet": "Пароль задан",
+    "statusNotSet": "Пароль не задан",
+    "setHint": "Сейчас вы входите только через Telegram. Задайте пароль, чтобы входить по номеру телефона — в приложении и в Telegram Mini App.",
+    "changeHint": "Чтобы сменить пароль, введите текущий и новый.",
+    "loginWithPhone": "Логин: {{phone}}",
+    "currentPassword": "Текущий пароль",
+    "currentPasswordPlaceholder": "Введите текущий пароль",
+    "newPassword": "Новый пароль",
+    "confirmPassword": "Повторите новый пароль",
+    "rules": "Не менее {{min}} символов, не только цифры и не слишком простой.",
+    "submitSet": "Задать пароль",
+    "submitChange": "Сменить пароль",
+    "set": "Пароль задан. Теперь можно входить по номеру телефона.",
+    "changed": "Пароль изменён",
+    "forgotCurrentHint": "Забыли текущий пароль? Откройте Logivo в Telegram — там пароль можно сменить без старого.",
+    "errors": {
+      "currentRequired": "Введите текущий пароль",
+      "newRequired": "Введите новый пароль",
+      "tooShort": "Пароль должен содержать минимум {{min}} символов",
+      "tooLong": "Пароль слишком длинный",
+      "numericOnly": "Пароль не может состоять только из цифр",
+      "sameAsCurrent": "Новый пароль совпадает с текущим",
+      "confirmRequired": "Повторите новый пароль",
+      "mismatch": "Пароли не совпадают",
+      "currentInvalid": "Текущий пароль неверный",
+      "weak": "Пароль слишком простой. Придумайте более надёжный.",
+      "rateLimited": "Слишком много попыток. Попробуйте позже.",
+      "saveFailed": "Не удалось сохранить пароль"
+    }
+  },
+  "exportCsv": {
+    "subtitle": "Выгрузка в CSV (открывается в Excel)",
+    "invalidDate": "Дата в формате ГГГГ-ММ-ДД",
+    "invalidRange": "Дата «с» позже даты «по»",
+    "emptyTitle": "Нет данных",
+    "emptyMessage": "За выбранный период записей нет.",
+    "excelNote": "Файл в формате CSV открывается в Excel и Google Таблицах. Выберите, куда отправить или сохранить его.",
+    "columns": {
+      "id": "ID",
+      "order_id": "ID заказа",
+      "driver": "Водитель",
+      "driver_phone": "Телефон водителя",
+      "status": "Статус",
+      "assigned_at": "Назначен",
+      "notes": "Заметки",
+      "update_type": "Тип обновления",
+      "old_value": "Старое значение",
+      "new_value": "Новое значение",
+      "description": "Описание",
+      "created_at": "Дата"
+    }
   }
 }

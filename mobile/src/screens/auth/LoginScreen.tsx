@@ -13,6 +13,8 @@ import { spacing } from '../../theme';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { isValidUzPhone } from '../../utils/phone';
 import { navigateRoot } from '../../utils/navigationHelpers';
+import { useAuthMethods } from '../../hooks/useAuthMethods';
+import { getLoginEntryPoints } from '../../utils/authMethods';
 
 const DEMO_PASSWORD = 'demo12345';
 const DEMO_ACCOUNTS = {
@@ -35,6 +37,12 @@ const LoginScreen = () => {
   const {t} = useTranslation();
   const { colors } = useAppTheme();
   const demoLoginInFlight = useRef(false);
+  const authMethods = useAuthMethods();
+  const entryPoints = getLoginEntryPoints(authMethods);
+  const passwordHints = [
+    entryPoints.showSetPasswordHint ? t('auth.passwordSetInProfileHint') : null,
+    entryPoints.showResetViaTelegramHint ? t('auth.passwordResetViaTelegramHint') : null,
+  ].filter(Boolean).join(' ');
 
   const handleDemoLogin = useCallback(async (role: DemoRole) => {
     if (!__DEV__ || demoLoginInFlight.current) {
@@ -152,12 +160,12 @@ const LoginScreen = () => {
         </View>
       )}
 
-      {__DEV__ ? (
+      {entryPoints.showPasswordForm ? (
         <>
           <View style={styles.dividerRow}>
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <Text style={[styles.legacyTitle, { color: colors.textSecondary }]}>
-              {t('auth.legacyLoginDevOnly')}
+              {t('auth.passwordLoginDivider')}
             </Text>
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
           </View>
@@ -178,7 +186,18 @@ const LoginScreen = () => {
             placeholder={t('auth.password')}
             secureTextEntry
             autoCapitalize="none"
+            onSubmitEditing={handleLegacyLogin}
+            returnKeyType="go"
           />
+
+          {entryPoints.showForgotPassword ? (
+            <Text
+              style={[styles.forgotLink, { color: colors.primary }]}
+              accessibilityRole="link"
+              onPress={() => (navigation as any).navigate('ForgotPassword')}>
+              {t('auth.forgotPassword')}
+            </Text>
+          ) : null}
 
           <Button
             title={t('auth.legacyLoginAction')}
@@ -188,6 +207,12 @@ const LoginScreen = () => {
             variant="outline"
             style={styles.submitButton}
           />
+
+          {passwordHints ? (
+            <Text style={[styles.passwordHint, { color: colors.textSecondary }]}>
+              {passwordHints}
+            </Text>
+          ) : null}
         </>
       ) : null}
 
@@ -229,6 +254,8 @@ const styles = StyleSheet.create({
   divider: { flex: 1, height: StyleSheet.hairlineWidth },
   legacyTitle: { marginHorizontal: spacing.sm, fontSize: 12, textAlign: 'center' },
   submitButton: { marginTop: spacing.md },
+  forgotLink: { alignSelf: 'flex-end', fontSize: 13, fontWeight: '600', marginTop: spacing.xs },
+  passwordHint: { marginTop: spacing.md, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   trackingLinkText: {
     marginTop: spacing.lg,
     fontSize: 14,

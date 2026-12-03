@@ -66,6 +66,8 @@ export interface User {
   suspended_until?: string | null;
   has_expired_documents?: boolean;
   expired_document_count?: number;
+  /** False for accounts created via Telegram until a password is set in Profile. */
+  has_password?: boolean;
   created_at: string;
 }
 
