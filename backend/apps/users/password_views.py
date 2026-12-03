@@ -80,3 +80,112 @@ class ResetPasswordView(APIView):
         user.save(update_fields=['password'])
         cache.delete(rate_key)
         return Response({'message': 'Parol muvaffaqiyatli yangilandi'})
+
+
+# ---------------------------------------------------------------------------
+# Password for accounts that signed up via Telegram, and the list of enabled sign-in methods.
+# ---------------------------------------------------------------------------
+
+from django.contrib.auth.password_validation import validate_password  # noqa: E402
+from django.core.exceptions import ValidationError as DjangoValidationError  # noqa: E402
+from rest_framework import serializers  # noqa: E402
+from rest_framework.permissions import IsAuthenticated  # noqa: E402
+
+SET_PASSWORD_RATE_LIMIT_MAX = 10
+SET_PASSWORD_TELEGRAM_MAX_AGE_SECONDS = 3600
+
+
+class SetPasswordSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128)
+    current_password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    # Fresh Telegram Mini App initData of the same user: lets someone who forgot the password
+    # set a new one from inside the bot without the old one.
+    telegram_init_data = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+
+def _telegram_proof_matches(user, init_data: str) -> bool:
+    from apps.users.telegram_webapp import TelegramAuthError, _json_field, verify_signed_payload
+
+    if not init_data or not user.telegram_id:
+        return False
+    try:
+        fields = verify_signed_payload(
+            init_data,
+            getattr(settings, 'TELEGRAM_BOT_TOKEN', ''),
+            SET_PASSWORD_TELEGRAM_MAX_AGE_SECONDS,
+        )
+        tg_user = _json_field(fields, 'user')
+    except TelegramAuthError:
+        return False
+    return str(tg_user.get('id')) == str(user.telegram_id)
+
+
+class SetPasswordView(APIView):
+    """Set or change the password of the signed-in user (POST /api/auth/set-password/).
+
+    No password yet (Telegram sign-up): the session already proves who the user is.
+    Changing an existing password needs the current one or a fresh Telegram signature,
+    so a leaked access token alone cannot take over the account.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=SetPasswordSerializer, responses={200: {'type': 'object'}})
+    def post(self, request):
+        user = request.user
+        rate_key = f'set_password:{user.pk}'
+        attempts = cache.get(rate_key, 0)
+        if attempts >= SET_PASSWORD_RATE_LIMIT_MAX:
+            return Response(
+                {'error': 'Juda ko\'p urinish. Keyinroq qayta urinib ko\'ring.', 'code': 'rate_limited'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        cache.set(rate_key, attempts + 1, RESET_RATE_LIMIT_SECONDS)
+
+        serializer = SetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        if user.has_usable_password():
+            current = data.get('current_password') or ''
+            proven = (current and user.check_password(current)) or _telegram_proof_matches(
+                user, data.get('telegram_init_data') or ''
+            )
+            if not proven:
+                return Response(
+                    {'error': 'Joriy parol noto\'g\'ri', 'code': 'current_password_invalid'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        try:
+            validate_password(data['password'], user)
+        except DjangoValidationError as exc:
+            return Response(
+                {'error': ' '.join(exc.messages), 'code': 'password_weak'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(data['password'])
+        user.save(update_fields=['password'])
+        cache.delete(rate_key)
+        return Response({'has_password': True}, status=status.HTTP_200_OK)
+
+
+class AuthMethodsView(APIView):
+    """Which sign-in methods this server offers (GET /api/auth/methods/), for the apps' login screens."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses={200: {'type': 'object'}})
+    def get(self, request):
+        telegram_only = getattr(settings, 'TELEGRAM_ONLY_REGISTRATION', True)
+        sms_ready = bool(getattr(settings, 'ESKIZ_EMAIL', '') and getattr(settings, 'ESKIZ_PASSWORD', ''))
+        return Response({
+            'password_login': True,
+            'telegram_webapp': bool(getattr(settings, 'TELEGRAM_BOT_TOKEN', '')),
+            # Password sign-up and SMS reset are only safe when the phone is verified by SMS.
+            'password_registration': not telegram_only and sms_ready,
+            'password_reset_sms': not telegram_only and sms_ready,
+            'set_password': True,
+        })

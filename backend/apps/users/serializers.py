@@ -89,6 +89,8 @@ class UserSerializer(serializers.ModelSerializer):
     subscription = serializers.SerializerMethodField()
     has_expired_documents = serializers.SerializerMethodField()
     expired_document_count = serializers.SerializerMethodField()
+    # Accounts created via Telegram have no password until the user sets one.
+    has_password = serializers.SerializerMethodField()
     
     class Meta:
         model = User
@@ -102,7 +104,7 @@ class UserSerializer(serializers.ModelSerializer):
             'trust_score', 'trust_tier',
             'company_inn', 'is_blocked', 'suspended_until',
             'has_expired_documents', 'expired_document_count',
-            'subscription', 'account', 'created_at',
+            'subscription', 'account', 'created_at', 'has_password',
         ]
         read_only_fields = [
             'id', 'is_verified', 'verification_status', 'created_at', 'is_client', 'is_driver',
@@ -110,8 +112,11 @@ class UserSerializer(serializers.ModelSerializer):
             'complaints_received_count', 'complaints_pending_count', 'company_inn', 'subscription',
             'trust_score', 'trust_tier', 'is_blocked', 'suspended_until',
             'has_expired_documents', 'expired_document_count',
-            'telegram_id', 'telegram_username', 'telegram_photo_url',
+            'telegram_id', 'telegram_username', 'telegram_photo_url', 'has_password',
         ]
+
+    def get_has_password(self, obj) -> bool:
+        return obj.has_usable_password()
     
     def get_average_rating(self, obj):
         from apps.ratings.models import Rating

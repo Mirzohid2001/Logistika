@@ -11,7 +11,7 @@ from .views import (
     DriverDocumentDetailView,
     DriverDocumentMonitoringView,
 )
-from .password_views import ResetPasswordView
+from .password_views import AuthMethodsView, ResetPasswordView, SetPasswordView
 from .company_views import CompanyMembersView, CompanyBootstrapView, CompanyProfileView
 from .payout_views import DriverPayoutRequestListCreateView
 from .analytics_views import AdvancedAnalyticsView
@@ -31,6 +31,8 @@ urlpatterns = [
     path('driver-documents/monitoring/', DriverDocumentMonitoringView.as_view(), name='driver-documents-monitoring'),
     path('analytics/', AdvancedAnalyticsView.as_view(), name='analytics'),
     path('reset-password/', ResetPasswordView.as_view(), name='reset-password'),
+    path('set-password/', SetPasswordView.as_view(), name='set-password'),
+    path('methods/', AuthMethodsView.as_view(), name='auth-methods'),
     path('telegram/start/', TelegramAuthStartView.as_view(), name='telegram-start'),
     path('telegram/callback/', TelegramAuthCallbackView.as_view(), name='telegram-callback'),
     path('telegram/complete/', TelegramAuthCompleteView.as_view(), name='telegram-complete'),
