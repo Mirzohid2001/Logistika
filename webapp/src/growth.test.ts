@@ -15,8 +15,8 @@ describe('share links', () => {
   });
 
   it('uses the env defaults and strips characters Telegram rejects', () => {
-    expect(miniAppLink('ad 5!')).toBe('https://t.me/logivo_bot/app?startapp=ad5');
-    expect(miniAppLink()).toBe('https://t.me/logivo_bot/app');
+    expect(miniAppLink('ad 5!')).toBe('https://t.me/logivo_bot?startapp=ad5');
+    expect(miniAppLink()).toBe('https://t.me/logivo_bot');
   });
 
   it('builds the Telegram share sheet URL', () => {

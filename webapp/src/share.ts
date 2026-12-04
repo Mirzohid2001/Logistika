@@ -13,7 +13,7 @@ export const TELEGRAM_BOT = (env.VITE_TELEGRAM_BOT || 'logivo_bot').replace(/^@/
 
 /** Mini App short name from BotFather (VITE_TELEGRAM_APP_SHORT_NAME); empty → bot's main app. */
 export const TELEGRAM_APP_SHORT_NAME = (
-  env.VITE_TELEGRAM_APP_SHORT_NAME === undefined ? 'app' : env.VITE_TELEGRAM_APP_SHORT_NAME
+  env.VITE_TELEGRAM_APP_SHORT_NAME === undefined ? '' : env.VITE_TELEGRAM_APP_SHORT_NAME
 )
   .trim()
   .replace(/^\/+|\/+$/g, '');

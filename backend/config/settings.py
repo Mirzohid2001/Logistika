@@ -87,7 +87,8 @@ TELEGRAM_NOTIFICATIONS_ENABLED = config('TELEGRAM_NOTIFICATIONS_ENABLED', defaul
 # Public Mini App URL (e.g. https://app.logivo.uz/); hash routes are appended for deep links.
 TELEGRAM_WEBAPP_URL = config('TELEGRAM_WEBAPP_URL', default='')
 TELEGRAM_BOT_USERNAME = config('TELEGRAM_BOT_USERNAME', default='logivo_bot')
-TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='app')
+# '' = the bot's Main Mini App (t.me/<bot>?startapp=…); a BotFather /newapp short name otherwise.
+TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='')
 # Public cargo channel (@name or -100... id). Empty disables channel posting.
 TELEGRAM_CARGO_CHANNEL_ID = config('TELEGRAM_CARGO_CHANNEL_ID', default='')
 # Shared secret Telegram sends with every webhook update (manage.py telegram_setup_bot).
