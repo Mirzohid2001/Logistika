@@ -12,6 +12,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, Sp
 from config.admin import admin_site
 
 from apps.common.health_views import health, ready
+from apps.notifications.bot_webhook import TelegramWebhookView
 
 urlpatterns = [
     path('health/', health, name='health'),
@@ -38,6 +39,7 @@ urlpatterns = [
     path('api/dispatcher/', include('apps.dispatcher.urls')),
     path('api/updater/', include('apps.updater.urls')),
     path('api/notifications/', include('apps.notifications.urls')),
+    path('api/telegram/webhook/', TelegramWebhookView.as_view(), name='telegram-webhook'),
     path('api/subscriptions/', include('apps.subscriptions.urls')),
     path('api/admin/driver-earnings-statistics/', DriverEarningsStatisticsView.as_view(), name='driver-earnings-statistics'),
 ]

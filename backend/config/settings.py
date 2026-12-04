@@ -90,6 +90,8 @@ TELEGRAM_BOT_USERNAME = config('TELEGRAM_BOT_USERNAME', default='logivo_bot')
 TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='app')
 # Public cargo channel (@name or -100... id). Empty disables channel posting.
 TELEGRAM_CARGO_CHANNEL_ID = config('TELEGRAM_CARGO_CHANNEL_ID', default='')
+# Shared secret Telegram sends with every webhook update (manage.py telegram_setup_bot).
+TELEGRAM_WEBHOOK_SECRET = config('TELEGRAM_WEBHOOK_SECRET', default='')
 TELEGRAM_API_BASE_URL = 'https://api.telegram.org'
 TELEGRAM_AUTH_ISSUER = 'https://oauth.telegram.org'
 TELEGRAM_AUTH_AUTHORIZE_URL = 'https://oauth.telegram.org/auth'
