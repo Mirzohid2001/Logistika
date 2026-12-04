@@ -7,7 +7,10 @@ those stay hidden from non-participants in the API as well.
 from __future__ import annotations
 
 import logging
+import re
 from decimal import Decimal
+from html import escape as _html_escape
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import transaction
@@ -40,6 +43,10 @@ def channel_posting_enabled() -> bool:
     return bool(cargo_channel_id()) and bool(bot_token())
 
 
+def escape(text: str) -> str:
+    return _html_escape(text, quote=False)
+
+
 def _format_number(value: Decimal, decimals: int = 0) -> str:
     text = f'{value:,.{decimals}f}'.replace(',', ' ')
     if decimals and '.' in text:
@@ -53,26 +60,81 @@ def _city_name(city) -> str:
     return city.name_uz or city.name_ru or city.name_en or '?'
 
 
+def _flag(city) -> str:
+    """Country flag emoji from the ISO code (UZ → 🇺🇿)."""
+    code = (getattr(getattr(city, 'country', None), 'code', '') or '').upper()
+    if len(code) != 2 or not code.isalpha():
+        return '📍'
+    return ''.join(chr(0x1F1E6 + ord(ch) - ord('A')) for ch in code)
+
+
+def _hashtag(text: str) -> str:
+    word = re.sub(r"[^\w]+", '', (text or '').replace("'", '').replace('ʻ', ''))
+    return f'#{word}' if word else ''
+
+
+BODY_TYPE_LABELS = {
+    'tent': 'Tent', 'reefer': 'Refrijerator', 'tanker': 'Sisterna', 'open': 'Ochiq (bort)', 'van': 'Furgon',
+}
+
+
+def _weight_label(weight) -> str:
+    kg = Decimal(str(weight or 0))
+    if kg <= 0:
+        return ''
+    if kg >= 1000:
+        return f'{_format_number(kg / 1000, 2).replace(".", ",")} t'
+    return f'{_format_number(kg)} kg'
+
+
+def _price_label(advertisement: Advertisement) -> str:
+    if not advertisement.proposed_cost:
+        return 'Kelishiladi'
+    currency = (advertisement.currency or 'UZS').upper()
+    amount = Decimal(str(advertisement.proposed_cost))
+    if currency == 'USD':
+        return f'{_format_number(amount, 2)} $'
+    if currency == 'UZS':
+        return f"{_format_number(amount)} so'm"
+    return f'{_format_number(amount, 2)} {currency}'
+
+
 def build_channel_message(advertisement: Advertisement) -> str:
+    """Telegram HTML post. Only public lane data: never addresses, names or phones."""
+    dep, dest = advertisement.departure_city, advertisement.destination_city
+    dep_name, dest_name = _city_name(dep), _city_name(dest)
     lines = [
-        f'🚚 {_city_name(advertisement.departure_city)} → {_city_name(advertisement.destination_city)}',
+        '🔥 <b>YANGI YUK</b>' if not advertisement.source else '🆕 <b>YANGI YUK</b>',
+        '',
+        f'{_flag(dep)} <b>{escape(dep_name.upper())}</b>  ➜  {_flag(dest)} <b>{escape(dest_name.upper())}</b>',
+        '',
     ]
-    if advertisement.weight:
-        lines.append(f'⚖️ {_format_number(Decimal(str(advertisement.weight)), 2)} kg')
-    if advertisement.proposed_cost:
-        currency = (advertisement.currency or 'UZS').upper()
-        decimals = 2 if currency == 'USD' else 0
-        lines.append(f'💰 {_format_number(Decimal(str(advertisement.proposed_cost)), decimals)} {currency}')
-    else:
-        lines.append('💰 Narx kelishiladi')
     category = CARGO_CATEGORY_LABELS.get(advertisement.cargo_category or 'general', advertisement.cargo_category)
     if category:
-        lines.append(f'📦 {category}')
+        lines.append(f'📦 Yuk: {escape(category)}')
+    weight = _weight_label(advertisement.weight)
+    if weight:
+        lines.append(f'⚖️ Vazni: <b>{weight}</b>')
+    body = BODY_TYPE_LABELS.get(advertisement.required_body_type or '')
+    if body:
+        lines.append(f'🚛 Kuzov: {body}')
+    extras = []
+    if advertisement.requires_adr:
+        extras.append('⚠️ ADR')
+    if advertisement.is_heavy:
+        extras.append("🏋️ Og'ir yuk")
+    if extras:
+        lines.append(' · '.join(extras))
+    lines.append(f'💰 Narxi: <b>{escape(_price_label(advertisement))}</b>')
     lines.append('')
     if advertisement.source:
-        lines.append("Yuk egasining telefoni — Logivo ilovasida 👇")
+        lines.append("📞 Yuk egasining raqami — «Raqamni ko'rish» tugmasida 👇")
     else:
-        lines.append('Batafsil va taklif berish — Logivo ilovasida 👇')
+        lines.append("✍️ Narxingizni taklif qiling — «Taklif berish» tugmasida 👇")
+    tags = ' '.join(t for t in (_hashtag(dep_name), _hashtag(dest_name), _hashtag(body or '')) if t)
+    if tags:
+        lines.append('')
+        lines.append(tags)
     return '\n'.join(lines)
 
 
@@ -82,6 +144,24 @@ def advertisement_link(advertisement_id: int) -> str:
     return startapp_link(f'ad_{advertisement_id}')
 
 
+def build_channel_keyboard(advertisement: Advertisement) -> dict:
+    from apps.notifications.telegram_bot import startapp_link
+
+    link = advertisement_link(advertisement.id)
+    main = "📞 Raqamni ko'rish" if advertisement.source else '✍️ Taklif berish'
+    share_text = f'🚚 {_city_name(advertisement.departure_city)} → {_city_name(advertisement.destination_city)} — yuk bor!'
+    share_url = 'https://t.me/share/url?' + urlencode({'url': link, 'text': share_text})
+    return {
+        'inline_keyboard': [
+            [{'text': main, 'url': link}],
+            [
+                {'text': '🔎 Barcha yuklar', 'url': startapp_link('ads')},
+                {'text': '📤 Ulashish', 'url': share_url},
+            ],
+        ],
+    }
+
+
 def post_advertisement(advertisement_id: int) -> bool:
     """Send the channel post now. Raises TelegramSendError on transient failures."""
     from apps.notifications.telegram_bot import TelegramPermanentError, send_message
@@ -89,17 +169,17 @@ def post_advertisement(advertisement_id: int) -> bool:
     if not channel_posting_enabled():
         return False
     advertisement = (
-        Advertisement.objects.select_related('departure_city', 'destination_city')
+        Advertisement.objects.select_related('departure_city__country', 'destination_city__country')
         .filter(pk=advertisement_id, is_closed=False)
         .first()
     )
     if advertisement is None:
         return False
-    reply_markup = {
-        'inline_keyboard': [[{'text': 'Ochish', 'url': advertisement_link(advertisement.id)}]],
-    }
     try:
-        send_message(cargo_channel_id(), build_channel_message(advertisement), reply_markup)
+        send_message(
+            cargo_channel_id(), build_channel_message(advertisement), build_channel_keyboard(advertisement),
+            parse_mode='HTML',
+        )
     except TelegramPermanentError as exc:
         logger.warning(
             'Cargo channel post rejected',

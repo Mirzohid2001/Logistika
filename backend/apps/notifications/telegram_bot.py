@@ -75,7 +75,7 @@ def build_message_text(title: str, message: str) -> str:
     return text[:MAX_MESSAGE_LENGTH]
 
 
-def send_message(chat_id, text: str, reply_markup: dict | None = None) -> dict:
+def send_message(chat_id, text: str, reply_markup: dict | None = None, parse_mode: str | None = None) -> dict:
     """POST sendMessage. Raises TelegramPermanentError / TelegramSendError on failure."""
     token = bot_token()
     if not token:
@@ -88,6 +88,8 @@ def send_message(chat_id, text: str, reply_markup: dict | None = None) -> dict:
     }
     if reply_markup:
         payload['reply_markup'] = reply_markup
+    if parse_mode:
+        payload['parse_mode'] = parse_mode
     try:
         response = requests.post(f'{base}/bot{token}/sendMessage', json=payload, timeout=REQUEST_TIMEOUT)
     except requests.RequestException as exc:

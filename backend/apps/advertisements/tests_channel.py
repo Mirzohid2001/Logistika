@@ -58,21 +58,39 @@ class CargoChannelPostTest(TestCase):
         self.assertEqual(len(calls), 1)
         payload = calls[0].kwargs['json']
         text = payload['text']
-        self.assertIn('Toshkent → Samarqand', text)
-        self.assertIn('1 500 kg', text)
-        self.assertIn('2 500 000 UZS', text)
+        self.assertIn('🇺🇿 <b>TOSHKENT</b>  ➜  🇺🇿 <b>SAMARQAND</b>', text)
+        self.assertIn('<b>1,5 t</b>', text)
+        self.assertIn("<b>2 500 000 so'm</b>", text)
         self.assertIn('Mebel', text)
+        self.assertIn('#Toshkent #Samarqand', text)
+        self.assertEqual(payload['parse_mode'], 'HTML')
         for private in ('+998901234567', '+998907654321', 'Jamshid', 'Olim', 'Chilonzor', 'Registon'):
             self.assertNotIn(private, text)
-        button = payload['reply_markup']['inline_keyboard'][0][0]
-        self.assertEqual(button['url'], f'https://t.me/logivo_bot/app?startapp=ad_{ad.id}')
+        keyboard = payload['reply_markup']['inline_keyboard']
+        self.assertEqual(keyboard[0][0]['text'], '✍️ Taklif berish')
+        self.assertEqual(keyboard[0][0]['url'], f'https://t.me/logivo_bot/app?startapp=ad_{ad.id}')
+        self.assertTrue(keyboard[1][1]['url'].startswith('https://t.me/share/url?url=https%3A%2F%2Ft.me%2Flogivo_bot'))
+
+    @patch(POST, return_value=ok_response())
+    def test_imported_load_and_html_escaping(self, post):
+        self.city_b.name_uz = 'A<b>'
+        self.city_b.save()
+        self.create_ad(source='telegram', proposed_cost=Decimal('4500'), currency='USD', required_body_type='reefer',
+                       weight=Decimal('0'))
+        payload = self.channel_calls(post)[0].kwargs['json']
+        text = payload['text']
+        self.assertIn('A&lt;B&gt;', text)
+        self.assertIn('<b>4 500 $</b>', text)
+        self.assertIn('Refrijerator', text)
+        self.assertNotIn('Vazni', text)
+        self.assertEqual(payload['reply_markup']['inline_keyboard'][0][0]['text'], "📞 Raqamni ko'rish")
 
     @override_settings(TELEGRAM_WEBAPP_SHORT_NAME='')
     @patch(POST, return_value=ok_response())
     def test_bot_only_link_without_short_name(self, post):
         ad = self.create_ad(proposed_cost=None)
         payload = self.channel_calls(post)[0].kwargs['json']
-        self.assertIn('Narx kelishiladi', payload['text'])
+        self.assertIn('Kelishiladi', payload['text'])
         self.assertEqual(
             payload['reply_markup']['inline_keyboard'][0][0]['url'],
             f'https://t.me/logivo_bot?startapp=ad_{ad.id}',
