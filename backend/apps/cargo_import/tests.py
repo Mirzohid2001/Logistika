@@ -75,10 +75,17 @@ class ParserTests(SimpleTestCase):
         self.assertEqual(find_weight_kg(normalize('3 ta mashina')), Decimal('0'))
         self.assertEqual(find_price(normalize('$1 200')), (Decimal('1200'), 'USD'))
         self.assertEqual(find_price(normalize('kelishamiz')), (None, 'UZS'))
-        self.assertEqual(find_price(normalize('Avans 4.500$')), (Decimal('4500'), 'USD'))
+        self.assertEqual(find_price(normalize('Narxi 4.500$')), (Decimal('4500'), 'USD'))
         self.assertEqual(find_price(normalize('4100 дол пломба')), (Decimal('4100'), 'USD'))
         self.assertEqual(find_price(normalize("narxi 13 800 000 som")), (Decimal('13800000'), 'UZS'))
         self.assertEqual(find_price(normalize('2500.50 usd')), (Decimal('2500.50'), 'USD'))
+
+    def test_advance_and_gps_are_not_the_price(self):
+        self.assertEqual(find_price(normalize('Аванс 5000$ груз готов')), (None, 'UZS'))
+        self.assertEqual(find_price(normalize('Avans: 2000 $\nNarxi 6300 $')), (Decimal('6300'), 'USD'))
+        self.assertEqual(find_price(normalize('4500$ + 300$ GPS, аванс 60%')), (Decimal('4500'), 'USD'))
+        self.assertEqual(find_price(normalize('500$ avans bor')), (None, 'UZS'))
+        self.assertEqual(find_price(normalize('10000$жпс внутри')), (None, 'UZS'))
 
 
 class ImportTests(TestCase):

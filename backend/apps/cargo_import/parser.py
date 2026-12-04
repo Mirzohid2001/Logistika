@@ -252,19 +252,33 @@ def find_weight_kg(norm: str) -> Decimal:
     return Decimal('0')
 
 
+# Sums that are not the freight rate: advance payments and GPS/seal fees.
+SIDE_BEFORE_RE = re.compile(r'(avans|аванс|advance|предоплат|predoplat|oldindan)[^\n]{0,12}$')
+SIDE_AFTER_RE = re.compile(r'^[^\n\d]{0,6}(gps|жпс|глонас|glonas|avans|аванс|advance|предоплат)')
+
+
+def _is_side_payment(norm: str, match: re.Match) -> bool:
+    return bool(SIDE_BEFORE_RE.search(norm[max(0, match.start() - 20):match.start()])
+                or SIDE_AFTER_RE.search(norm[match.end():match.end() + 16]))
+
+
 def find_price(norm: str) -> tuple[Decimal | None, str]:
-    match = USD_RE.search(norm)
-    if match:
+    """The freight rate: the first sum that is not an advance or a GPS fee."""
+    for match in USD_RE.finditer(norm):
+        if _is_side_payment(norm, match):
+            continue
         value = _decimal(match.group(1) or match.group(2))
         if value is not None and Decimal('10') <= value <= Decimal('50000'):
             return value, 'USD'
-    match = MLN_RE.search(norm)
-    if match:
+    for match in MLN_RE.finditer(norm):
+        if _is_side_payment(norm, match):
+            continue
         value = _decimal(match.group(1))
         if value is not None and Decimal('0.1') <= value <= Decimal('500'):
             return (value * 1_000_000).quantize(Decimal('1')), 'UZS'
-    match = SUM_RE.search(norm)
-    if match:
+    for match in SUM_RE.finditer(norm):
+        if _is_side_payment(norm, match):
+            continue
         value = _decimal(match.group(1))
         if value is not None and Decimal('50000') <= value <= Decimal('500000000'):
             return value, 'UZS'
