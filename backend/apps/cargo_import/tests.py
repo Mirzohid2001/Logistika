@@ -75,6 +75,10 @@ class ParserTests(SimpleTestCase):
         self.assertEqual(find_weight_kg(normalize('3 ta mashina')), Decimal('0'))
         self.assertEqual(find_price(normalize('$1 200')), (Decimal('1200'), 'USD'))
         self.assertEqual(find_price(normalize('kelishamiz')), (None, 'UZS'))
+        self.assertEqual(find_price(normalize('Avans 4.500$')), (Decimal('4500'), 'USD'))
+        self.assertEqual(find_price(normalize('4100 дол пломба')), (Decimal('4100'), 'USD'))
+        self.assertEqual(find_price(normalize("narxi 13 800 000 som")), (Decimal('13800000'), 'UZS'))
+        self.assertEqual(find_price(normalize('2500.50 usd')), (Decimal('2500.50'), 'USD'))
 
 
 class ImportTests(TestCase):
@@ -125,6 +129,18 @@ class ImportTests(TestCase):
         import_posts([self.post(10, self.TEXT)], now=self.now)
         self.assertEqual(close_expired_imports(now=self.now + timedelta(hours=47)), 0)
         self.assertEqual(close_expired_imports(now=self.now + timedelta(hours=49)), 1)
+
+    @override_settings(TELEGRAM_CARGO_CHANNEL_ID='-100123', TELEGRAM_BOT_TOKEN='x')
+    def test_only_priced_imports_go_to_the_channel(self):
+        from unittest import mock
+
+        with mock.patch('apps.advertisements.channel.schedule_channel_post') as post,                 self.captureOnCommitCallbacks(execute=True):
+            import_posts([
+                self.post(10, self.TEXT),
+                self.post(11, 'Toshkent - Moskva, tent, narx kelishiladi. +998901114455'),
+            ], now=self.now)
+        priced = Advertisement.objects.get(proposed_cost__isnull=False)
+        post.assert_called_once_with(priced.id)
 
     def test_drivers_see_contact_but_cannot_bid(self):
         import_posts([self.post(10, self.TEXT)], now=self.now)

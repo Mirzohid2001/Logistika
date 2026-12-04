@@ -182,7 +182,7 @@ NUM = r'(\d+(?:[.,]\d+)?)'
 TONS_RE = re.compile(NUM + r'(?:\s*[-/]\s*' + NUM + r')?\s*(?:t|tn|ton|tonna|tonn|тонн[аы]?|тн|т)(?![a-zа-я])')
 KG_RE = re.compile(NUM + r'\s*(?:kg|кг)(?![a-zа-я])')
 
-USD_RE = re.compile(r'(?:\$\s*(\d[\d\s]*(?:[.,]\d+)?)|(\d[\d\s]*(?:[.,]\d+)?)\s*(?:\$|usd|у\.?е|долл|dollar))')
+USD_RE = re.compile(r'(?:\$\s*(\d[\d\s]*(?:[.,]\d+)?)|(\d[\d\s]*(?:[.,]\d+)?)\s*(?:\$|usd|у\.?е|дол|dollar))')
 MLN_RE = re.compile(NUM + r'\s*(?:mln|млн|million|миллион)')
 SUM_RE = re.compile(r"(\d[\d\s]{3,}(?:[.,]\d+)?)\s*(?:so'?m|сум|sum|сўм)(?![a-zа-я])")
 
@@ -214,9 +214,15 @@ class ParsedLoad:
     extra_city_ids: list[int] = field(default_factory=list)
 
 
+THOUSANDS_RE = re.compile(r'\d{1,3}(?:[.,]\d{3})+')
+
+
 def _decimal(raw: str) -> Decimal | None:
     try:
-        return Decimal(raw.replace(' ', '').replace(',', '.'))
+        raw = raw.replace(' ', '').replace(' ', '')
+        if THOUSANDS_RE.fullmatch(raw):   # "4.500" / "13,800" are thousands, not decimals
+            raw = raw.replace('.', '').replace(',', '')
+        return Decimal(raw.replace(',', '.'))
     except (InvalidOperation, AttributeError):
         return None
 
