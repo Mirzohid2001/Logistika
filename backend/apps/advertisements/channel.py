@@ -123,8 +123,6 @@ def schedule_channel_post(advertisement_id: int) -> None:
 def advertisement_cargo_channel_post(sender, instance: Advertisement, created: bool, **kwargs):
     if not created or instance.is_closed or kwargs.get('raw'):
         return
-    if instance.source and not instance.proposed_cost:
-        return  # imported loads go to the channel only with a price
     try:
         if not channel_posting_enabled():
             return
