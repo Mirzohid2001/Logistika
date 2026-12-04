@@ -153,7 +153,7 @@ def import_posts(posts: list[RawPost], *, cities: CityIndex | None = None, now: 
 
         fingerprint = text_fingerprint(post.text)
         url = f'https://t.me/{source.username}/{post.message_id}'
-        load, reason = parse_post(post.text, cities)
+        load, reason = parse_post(post.text, cities, ignore_usernames=(source.username,))
         if load is not None and now - post.posted_at > MAX_POST_AGE:
             load, reason = None, 'too_old'
         status = ImportedCargoPost.STATUS_SKIPPED

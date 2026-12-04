@@ -37,8 +37,11 @@ def uz_latin_to_cyrillic(text: str) -> str:
     return ''.join(out)
 
 
+TURKISH = str.maketrans({'ş': 'sh', 'ç': 'ch', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ü': 'u', 'â': 'a'})
+
+
 def normalize(text: str) -> str:
-    return (text or '').translate(APOSTROPHES).lower().replace('ё', 'е')
+    return (text or '').translate(APOSTROPHES).lower().translate(TURKISH).replace('ё', 'е')
 
 
 WORD_RE = re.compile(r"[a-zа-яўқғҳ][a-zа-яўқғҳ'\-]*", re.IGNORECASE)
@@ -76,6 +79,18 @@ ALIASES = {
     'yekaterinburg': ('ekaterinburg', 'екб', 'ekb'),
     'bukhara': ('buxoro', 'бухоро'),
     'samarkand': ('samarqand', 'самарқанд'),
+    # regions written instead of their centre
+    'nukus': ("qoraqalpog'iston", 'qoraqalpogiston', 'каракалпакстан', 'қорақалпоғистон', 'корақалпоғистон'),
+    'urgench': ('xorazm', 'хорезм', 'хоразм'),
+    'termez': ('surxondaryo', 'сурхандарья', 'сурхондарё'),
+    'karshi': ('qashqadaryo', 'кашкадарья', 'қашқадарё'),
+    'gulistan': ('sirdaryo', 'сырдарья', 'сирдарё'),
+    'ashgabat': ('ashxabod', 'ашхабад', 'ашхобод', 'ashgabad'),
+    'rostov-on-don': ('rostov', 'ростов'),
+    'oral': ('uralsk', 'уральск'),
+    'kocaeli': ('gebze', 'гебзе', 'izmit'),
+    'istanbul': ('esenyurt', 'стамбул', 'istambul'),
+    'tekirdag': ('chorlu', 'çorlu', 'чорлу', 'tekirdaf'),
 }
 
 
@@ -164,7 +179,7 @@ UZ_MOBILE_CODES = {'20', '33', '50', '55', '61', '62', '65', '66', '67', '69', '
                    '75', '76', '77', '78', '79', '88', '90', '91', '93', '94', '95', '97', '98', '99'}
 
 NUM = r'(\d+(?:[.,]\d+)?)'
-TONS_RE = re.compile(NUM + r'(?:\s*-\s*' + NUM + r')?\s*(?:t|tn|tonna|tonn|тонн[аы]?|тн|т)(?![a-zа-я])')
+TONS_RE = re.compile(NUM + r'(?:\s*[-/]\s*' + NUM + r')?\s*(?:t|tn|ton|tonna|tonn|тонн[аы]?|тн|т)(?![a-zа-я])')
 KG_RE = re.compile(NUM + r'\s*(?:kg|кг)(?![a-zа-я])')
 
 USD_RE = re.compile(r'(?:\$\s*(\d[\d\s]*(?:[.,]\d+)?)|(\d[\d\s]*(?:[.,]\d+)?)\s*(?:\$|usd|у\.?е|долл|dollar))')
@@ -257,17 +272,34 @@ def _first_keyword(norm: str, table) -> str:
     return ''
 
 
-def parse_post(text: str, cities: CityIndex) -> tuple[ParsedLoad | None, str]:
-    """(load, '') or (None, reason)."""
+PARENS_RE = re.compile(r'\([^)]*\)')
+
+
+def find_route(text: str, cities: CityIndex) -> list[int]:
+    """Cities of the first route line: the first line naming a known city, plus the next line
+    when the destination is written there. Later lines often belong to other loads."""
+    lines = [PARENS_RE.sub(' ', line) for line in text.splitlines() if line.strip()]
+    for i, line in enumerate(lines):
+        ids = cities.find(line)
+        if not ids:
+            continue
+        if len(ids) < 2 and i + 1 < len(lines):
+            ids += [c for c in cities.find(lines[i + 1]) if c not in ids]
+        return ids
+    return []
+
+
+def parse_post(text: str, cities: CityIndex, ignore_usernames=()) -> tuple[ParsedLoad | None, str]:
+    """(load, '') or (None, reason). ``ignore_usernames``: the source channel's own tag."""
     if not text or len(text) < 15:
         return None, 'too_short'
     norm = normalize(text)
-    city_ids = cities.find(text)
+    city_ids = find_route(text, cities)
     if len(city_ids) < 2:
         return None, 'no_route'
     phone = find_phone(text)
-    username_match = USERNAME_RE.search(text)
-    username = username_match.group(1) if username_match else ''
+    ignored = {u.lower() for u in ignore_usernames}
+    username = next((u for u in USERNAME_RE.findall(text) if u.lower() not in ignored), '')
     if not phone and not username:
         return None, 'no_contact'
     price, currency = find_price(norm)

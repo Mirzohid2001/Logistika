@@ -38,7 +38,7 @@ class Command(BaseCommand):
             names = {s.id: s.username for s in sources}
             ok = 0
             for post in posts:
-                load, reason = parse_post(post.text, cities)
+                load, reason = parse_post(post.text, cities, ignore_usernames=(names[post.source_id],))
                 ok += load is not None
                 summary = (
                     f'{load.departure_city_id}->{load.destination_city_id} {load.weight_kg}kg '

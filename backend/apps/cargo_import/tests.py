@@ -49,6 +49,19 @@ class ParserTests(SimpleTestCase):
         self.assertEqual(load.contact_username, 'yuk_egasi')
         self.assertEqual(load.category, 'food')
 
+    def test_route_comes_from_one_line_not_from_other_loads(self):
+        text = 'Киров 🇺🇿 Тошкент\nГруз тахта\nТашкент - Москва 20т\n+998901234567'
+        self.assertEqual(parse_post(text, INDEX)[1], 'no_route')
+        load, _ = parse_post('Toshkent (Samarqand yoli) 👉\nMoskva\n20 ton\n+998901234567', INDEX)
+        self.assertEqual((load.departure_city_id, load.destination_city_id), (T, M))
+        self.assertEqual(load.weight_kg, Decimal('20000'))
+
+    def test_turkish_spelling_and_channel_tag(self):
+        load, reason = parse_post('Taşkent - Moskva 0-22 ton @YukBorDoim', INDEX, ignore_usernames=('YukBorDoim',))
+        self.assertEqual(reason, 'no_contact')
+        load, _ = parse_post('Taşkent - Moskva @YukBorDoim @shipper_uz', INDEX, ignore_usernames=('yukbordoim',))
+        self.assertEqual((load.departure_city_id, load.contact_username), (T, 'shipper_uz'))
+
     def test_rejections(self):
         self.assertEqual(parse_post('Toshkentda yuk bor, tel 901234567', INDEX)[1], 'no_route')
         self.assertEqual(parse_post('Toshkent - Moskva 20 tonna, yozing', INDEX)[1], 'no_contact')
