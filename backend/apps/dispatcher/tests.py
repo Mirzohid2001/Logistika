@@ -4,7 +4,7 @@ from rest_framework import status
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import datetime, timedelta, timezone as dt_timezone
-from unittest import expectedFailure, mock
+from unittest import mock
 from .models import DispatcherAssignment, DispatcherNote, DispatcherExceptionAction
 from apps.orders.models import Order, OrderStatus
 from apps.advertisements.models import Advertisement
@@ -407,13 +407,8 @@ class DispatcherAPITest(TestCase):
         self.assertEqual(response_my.data['total_assignments'], 1)
         self.assertEqual(response_all.data['total_assignments'], 2)
 
-    # KNOWN BUG (apps/dispatcher/views.py, DispatcherStatisticsView.get):
-    # ``today = timezone.now().date()`` is the UTC date, while the
-    # ``assigned_at__date`` lookups use the local TIME_ZONE (Asia/Tashkent,
-    # UTC+5). Between 00:00 and 05:00 Tashkent time an assignment made "today"
-    # falls outside the [range_start, range_end] window and is not counted.
-    # Fix: use ``timezone.localdate()``. Remove @expectedFailure once fixed.
-    @expectedFailure
+    # Regression: "today" must be the local (Asia/Tashkent) date, not the UTC date —
+    # otherwise assignments made between 00:00 and 05:00 local time were not counted.
     @mock.patch(
         'django.utils.timezone.now',
         # 21:30 UTC on 14 June == 02:30 on 15 June in Tashkent.

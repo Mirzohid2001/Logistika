@@ -37,6 +37,8 @@ export interface OrderSOSAlert {
 }
 
 export interface User {
+  /** False for accounts created via Telegram until a password is set (/auth/set-password/). */
+  has_password?: boolean;
   id: number;
   phone: string;
   first_name: string;
