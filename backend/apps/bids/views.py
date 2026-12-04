@@ -33,6 +33,12 @@ class BidCreateView(APIView):
             if advertisement.is_closed:
                 return Response({'error': 'Advertisement is closed'}, status=status.HTTP_400_BAD_REQUEST)
 
+            if advertisement.source:
+                return Response({
+                    'error': "Bu yuk Telegram kanalidan olingan: yuk egasiga to'g'ridan-to'g'ri qo'ng'iroq qiling.",
+                    'code': 'imported_advertisement',
+                }, status=status.HTTP_400_BAD_REQUEST)
+
             from apps.payments.completion_fees import completion_fee_forbidden_response
 
             fee_blocked = completion_fee_forbidden_response(request.user)

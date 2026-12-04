@@ -129,6 +129,9 @@ export interface Advertisement {
   contact_phone?: string;
   receiver_name?: string;
   receiver_phone?: string;
+  /** 'telegram' = imported from a public cargo channel: no bids, the driver calls the shipper. */
+  source?: string;
+  source_url?: string;
   special_requirements?: string[];
   required_body_type?: string;
   requires_adr?: boolean;

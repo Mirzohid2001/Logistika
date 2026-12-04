@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
+import type { Advertisement } from '../../api/types';
 import AdInfo from '../../components/AdInfo';
 import { ShareAdButton } from '../../components/ShareButton';
 import TrustBadges from '../../components/TrustBadges';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { bidState, fullName, money } from '../../format';
-import { haptic } from '../../telegram';
+import { haptic, openExternal, openTelegramLink } from '../../telegram';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
 import { FavoriteButton } from '../../modules/driverExtras';
@@ -64,7 +65,9 @@ export default function DriverAdDetail() {
       </div>
       <AdInfo ad={ad.data} />
 
-      {ad.data.client_user && (
+      {ad.data.source ? (
+        <ImportedContact ad={ad.data} />
+      ) : ad.data.client_user && (
         <div className="card">
           <div className="muted small">{t('Заказчик')}</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -84,10 +87,10 @@ export default function DriverAdDetail() {
         </div>
       )}
 
-      <div className="section-title">{t('Ваше предложение')}</div>
+      {!ad.data.source && <div className="section-title">{t('Ваше предложение')}</div>}
       <ErrorBox error={error} />
 
-      {myBid && state?.active ? (
+      {ad.data.source ? null : myBid && state?.active ? (
         <div className="card">
           <div className="row between">
             <span className={`badge ${state.tone}`}>{state.label}</span>
@@ -151,6 +154,41 @@ export default function DriverAdDetail() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Loads imported from Telegram channels: the driver deals with the shipper directly. */
+function ImportedContact({ ad }: { ad: Advertisement }) {
+  const phone = ad.contact_phone;
+  const username = ad.contact_name?.startsWith('@') ? ad.contact_name.slice(1) : '';
+  const openChat = (url: string) => {
+    if (!openTelegramLink(url)) openExternal(url);
+  };
+  return (
+    <div className="card">
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <span className="badge">{t('Из Telegram')}</span>
+        <span className="muted small">{t('Груз опубликован в Telegram-канале. Договаривайтесь с владельцем груза напрямую.')}</span>
+      </div>
+      {!phone && !username && <p className="muted small">{t('Контакт доступен после входа.')}</p>}
+      <div className="btn-row">
+        {phone && (
+          <a className="btn" href={`tel:${phone}`}>
+            {t('Позвонить {phone}', { phone })}
+          </a>
+        )}
+        {username && (
+          <button className="btn secondary" onClick={() => openChat(`https://t.me/${username}`)}>
+            {t('Написать в Telegram')}
+          </button>
+        )}
+        {ad.source_url && (
+          <button className="btn secondary" onClick={() => openChat(ad.source_url!)}>
+            {t('Открыть пост')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

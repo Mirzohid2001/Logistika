@@ -8,6 +8,12 @@ const uz: Record<string, string> = {
   'Обычно на этом направлении: {from}–{to} (медиана {median}), по {n} объявлениям': "Bu yo'nalishda odatda: {from}–{to} (mediana {median}), {n} ta e'lon bo'yicha",
   'Подставить {amount}': "{amount} qo'yish",
   'Ссылка для получателя': 'Qabul qiluvchi uchun havola',
+  'Из Telegram': 'Telegramdan',
+  'Груз опубликован в Telegram-канале. Договаривайтесь с владельцем груза напрямую.': "Yuk Telegram kanalida e'lon qilingan. Yuk egasi bilan to'g'ridan-to'g'ri kelishing.",
+  'Контакт доступен после входа.': "Kontakt kirgandan keyin ko'rinadi.",
+  'Позвонить {phone}': "Qo'ng'iroq qilish {phone}",
+  'Написать в Telegram': 'Telegramda yozish',
+  'Открыть пост': 'Postni ochish',
 };
 
 export default uz;

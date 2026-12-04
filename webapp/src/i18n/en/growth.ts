@@ -8,6 +8,12 @@ const en: Record<string, string> = {
   'Обычно на этом направлении: {from}–{to} (медиана {median}), по {n} объявлениям': 'Typical on this lane: {from}–{to} (median {median}), based on {n} listings',
   'Подставить {amount}': 'Use {amount}',
   'Ссылка для получателя': 'Link for the receiver',
+  'Из Telegram': 'From Telegram',
+  'Груз опубликован в Telegram-канале. Договаривайтесь с владельцем груза напрямую.': 'This load was posted in a Telegram channel. Deal with the shipper directly.',
+  'Контакт доступен после входа.': 'Sign in to see the contact.',
+  'Позвонить {phone}': 'Call {phone}',
+  'Написать в Telegram': 'Message on Telegram',
+  'Открыть пост': 'Open post',
 };
 
 export default en;

@@ -54,8 +54,17 @@ class Advertisement(models.Model):
     currency = models.CharField(max_length=3, default='UZS')
     photo = models.ImageField(upload_to='advertisements/', null=True, blank=True)
     is_closed = models.BooleanField(default=False)
+    # '' = posted in Logivo; 'telegram' = imported from a public Telegram cargo channel
+    # (apps.cargo_import). Imported loads take no bids: drivers call the contact directly.
+    SOURCE_TELEGRAM = 'telegram'
+    source = models.CharField(max_length=20, blank=True, default='', db_index=True)
+    source_url = models.URLField(max_length=300, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def is_imported(self) -> bool:
+        return bool(self.source)
 
     class Meta:
         db_table = 'advertisements'

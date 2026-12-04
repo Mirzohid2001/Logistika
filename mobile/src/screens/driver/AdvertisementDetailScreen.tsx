@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
   TextInput,
+  Linking,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -440,7 +441,7 @@ const AdvertisementDetailScreen = () => {
           <Text style={styles.description}>{advertisement.description}</Text>
         )}
 
-        {advertisement.client_user && (
+        {!advertisement.source && advertisement.client_user && (
           <View style={styles.clientReputation}>
             <Text style={styles.clientReputationLabel}>{t('advertisements.clientReputation')}</Text>
             <Text style={styles.clientName}>
@@ -523,6 +524,36 @@ const AdvertisementDetailScreen = () => {
         </View>
       </Card>
 
+      {advertisement.source ? (
+        <Card variant="soft" style={styles.bidCard}>
+          <Text style={styles.bidTitle}>{t('advertisements.importedTitle')}</Text>
+          <Text style={styles.description}>{t('advertisements.importedHint')}</Text>
+          {!!advertisement.contact_phone && (
+            <Button
+              title={t('advertisements.callShipper', { phone: advertisement.contact_phone })}
+              onPress={() => Linking.openURL(`tel:${advertisement.contact_phone}`)}
+              variant="primary"
+              style={styles.bidButton}
+            />
+          )}
+          {advertisement.contact_name?.startsWith('@') && (
+            <Button
+              title={t('advertisements.writeTelegram')}
+              onPress={() => Linking.openURL(`https://t.me/${advertisement.contact_name!.slice(1)}`)}
+              variant="secondary"
+              style={styles.bidButton}
+            />
+          )}
+          {!!advertisement.source_url && (
+            <Button
+              title={t('advertisements.openPost')}
+              onPress={() => Linking.openURL(advertisement.source_url!)}
+              variant="outline"
+              style={styles.acceptButton}
+            />
+          )}
+        </Card>
+      ) : (
       <Card variant="soft" style={styles.bidCard}>
         <LoadFitBadge advertisementId={advertisement.id} />
         <PriceInsightCard
@@ -566,6 +597,7 @@ const AdvertisementDetailScreen = () => {
           style={styles.acceptButton}
         />
       </Card>
+      )}
     </ScrollView>
     </ScreenBackground>
   );

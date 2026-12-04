@@ -22,7 +22,7 @@ export function RouteLine({ ad }: { ad: Pick<Advertisement, 'departure_city' | '
 export default function AdCard({ ad, extra }: { ad: Advertisement; extra?: React.ReactNode }) {
   const { user } = useAuth();
   // Trust marks describe the counterpart — not shown on the client's own cargo.
-  const counterpart = ad.client_user && ad.client_user.id !== user?.id ? ad.client_user : null;
+  const counterpart = !ad.source && ad.client_user && ad.client_user.id !== user?.id ? ad.client_user : null;
   return (
     <Link to={`/ads/${ad.id}`} className="card link">
       <div className="card-head">
@@ -33,6 +33,7 @@ export default function AdCard({ ad, extra }: { ad: Advertisement; extra?: React
         <div className="price">{money(ad.proposed_cost, ad.currency)}</div>
       </div>
       <div className="meta">
+        {ad.source === 'telegram' && <span className="badge">{t('Из Telegram')}</span>}
         <span>
           <Icon name="weight" size={14} />
           {weight(ad.weight)}

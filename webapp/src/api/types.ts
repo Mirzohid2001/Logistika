@@ -110,8 +110,11 @@ export interface Advertisement {
   destination_city: Place | null;
   is_closed: boolean;
   client_user?: PublicUser;
+  /** 'telegram' = imported from a public cargo channel: no bids, call the contact directly. */
+  source?: string;
   created_at: string;
   // detail only
+  source_url?: string;
   client?: number;
   description?: string;
   volume_m3?: Num | null;

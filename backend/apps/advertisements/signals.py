@@ -26,6 +26,8 @@ def advertisement_saved_search_alerts(sender, instance: Advertisement, created: 
                 'Saved search alert failed',
                 extra={'event': 'saved_search_alert_failed'},
             )
+        if instance.source:
+            return  # imported loads: no personal offers to drivers (volume would turn into spam)
         try:
             schedule_driver_load_offers(advertisement_id)
         except Exception:

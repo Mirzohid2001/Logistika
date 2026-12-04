@@ -92,6 +92,11 @@ TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='app')
 TELEGRAM_CARGO_CHANNEL_ID = config('TELEGRAM_CARGO_CHANNEL_ID', default='')
 # Shared secret Telegram sends with every webhook update (manage.py telegram_setup_bot).
 TELEGRAM_WEBHOOK_SECRET = config('TELEGRAM_WEBHOOK_SECRET', default='')
+
+# Loads imported from public Telegram cargo channels (apps.cargo_import).
+CARGO_IMPORT_ENABLED = config('CARGO_IMPORT_ENABLED', default=False, cast=bool)
+CARGO_IMPORT_TTL_HOURS = config('CARGO_IMPORT_TTL_HOURS', default=48, cast=int)
+CARGO_IMPORT_CLIENT_PHONE = config('CARGO_IMPORT_CLIENT_PHONE', default='+998000000001')
 TELEGRAM_API_BASE_URL = 'https://api.telegram.org'
 TELEGRAM_AUTH_ISSUER = 'https://oauth.telegram.org'
 TELEGRAM_AUTH_AUTHORIZE_URL = 'https://oauth.telegram.org/auth'
@@ -177,6 +182,7 @@ INSTALLED_APPS = [
     'apps.updater',
     'apps.notifications',
     'apps.subscriptions',
+    'apps.cargo_import',
 ]
 
 MIDDLEWARE = [
@@ -481,6 +487,14 @@ CELERY_BEAT_SCHEDULE = {
     'check-driver-document-expiry': {
         'task': 'apps.users.tasks.check_driver_document_expiry',
         'schedule': 86400.0,
+    },
+    'import-cargo-channels': {
+        'task': 'apps.cargo_import.tasks.import_cargo_channels',
+        'schedule': float(config('CARGO_IMPORT_POLL_SECONDS', default=180, cast=int)),
+    },
+    'close-expired-cargo-imports': {
+        'task': 'apps.cargo_import.tasks.close_expired_cargo_imports',
+        'schedule': 1800.0,
     },
 }
 

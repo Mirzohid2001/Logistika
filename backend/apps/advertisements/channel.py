@@ -69,7 +69,10 @@ def build_channel_message(advertisement: Advertisement) -> str:
     if category:
         lines.append(f'📦 {category}')
     lines.append('')
-    lines.append('Batafsil va taklif berish — Logivo ilovasida 👇')
+    if advertisement.source:
+        lines.append("Yuk egasining telefoni — Logivo ilovasida 👇")
+    else:
+        lines.append('Batafsil va taklif berish — Logivo ilovasida 👇')
     return '\n'.join(lines)
 
 

@@ -17,6 +17,7 @@ export function weight(value: Num | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   const kg = Number(value);
   if (!Number.isFinite(kg)) return String(value);
+  if (kg === 0) return '—'; // imported Telegram loads often have no weight
   return kg >= 1000
     ? t('{value} т', { value: (kg / 1000).toLocaleString(NUMBER_LOCALE, { maximumFractionDigits: 2 }) })
     : t('{value} кг', { value: kg.toLocaleString(NUMBER_LOCALE) });
