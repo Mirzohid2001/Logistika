@@ -250,8 +250,9 @@ def settle_order_cancellation(order: Order, *, actor: str) -> dict:
 
     # Prepaid transport funds are held separately from the non-refundable fixed
     # commissions. A cancellation returns only the transport amount to the client.
-    from apps.payments.balances import release_order_funds
+    from apps.payments.balances import refund_commissions_on_cancellation, release_order_funds
 
+    refund_commissions_on_cancellation(order, actor=actor)
     prepaid_refund = release_order_funds(order, reason=f'Order cancelled by {actor}')
     if prepaid_refund > ZERO:
         return {
