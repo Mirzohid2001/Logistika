@@ -205,7 +205,10 @@ const AdvertisementDetailScreen = () => {
         return;
       }
       const errorMessage = error.response?.data?.error || t('advertisements.bidError');
-      if (errorMessage?.toLowerCase?.().includes('already have an active bid')) {
+      if (
+        error.response?.data?.code === 'active_bid_exists' ||
+        errorMessage?.toLowerCase?.().includes('already have an active bid')
+      ) {
         Alert.alert(t('advertisements.activeBidExistsTitle'), t('advertisements.activeBidExistsMessage'), [
           { text: t('common.close'), style: 'cancel' },
           { text: t('advertisements.goToMyBids'), onPress: () => navigateRoleStack(navigation as any, 'DriverStack', 'MyBids') },
