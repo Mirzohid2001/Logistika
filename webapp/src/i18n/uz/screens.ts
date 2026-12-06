@@ -148,7 +148,7 @@ const uz: Record<string, string> = {
     "Pasport, haydovchilik guvohnomasi, texpasport. JPG yoki PNG, bir martada {n} tagacha rasm.",
   'Новые фото отправят аккаунт на повторную проверку — до её окончания ставки будут недоступны.':
     "Yangi rasmlar akkauntni qayta tekshiruvga yuboradi — u tugaguncha taklif berib bo'lmaydi.",
-  'Выбрать другие': "Boshqasini tanlash",
+  'Добавить ещё': "Yana qo'shish",
   'Выбрать фото': "Rasm tanlash",
   'Отправка…': "Yuborilmoqda…",
   'Отправить ({n})': "Yuborish ({n})",

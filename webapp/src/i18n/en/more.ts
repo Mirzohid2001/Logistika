@@ -49,7 +49,7 @@ const en: Record<string, string> = {
   'Вы отказались от заказа': 'You declined the order',
   'Выберите два города': 'Select two cities',
   'Выбрать': 'Select',
-  'Выбрать другие': 'Select others',
+  'Добавить ещё': 'Add more',
   'Выбрать другой тариф': 'Choose a different plan',
   'Выбрать фото': 'Choose photo',
   'Вывод средств': 'Withdrawal',

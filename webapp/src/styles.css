@@ -715,6 +715,12 @@ button.card.notif {
 /* ===================== wallet, vehicles, documents ===================== */
 .thumbs { display: flex; gap: var(--sp-2); overflow-x: auto; margin-bottom: var(--sp-1); }
 .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-sm); flex: none; }
+.thumb { position: relative; flex: none; }
+.thumb-remove {
+  position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+}
 .vehicle-photo { width: 64px; height: 64px; border-radius: var(--r-md); object-fit: cover; flex: none; align-self: flex-start; }
 .vehicle-photo.placeholder { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
 .item-row { align-items: flex-start; }

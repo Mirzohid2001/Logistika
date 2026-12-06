@@ -67,11 +67,22 @@ export default function Documents() {
   if (!user) return null;
   const status = VERIFICATION[user.verification_status] ?? VERIFICATION.not_submitted;
 
+  // Telegram's Android WebView ignores `multiple` and returns one file per pick,
+  // so each pick adds to the selection instead of replacing it.
   const pick = (list: FileList | null) => {
-    if (!list) return;
-    const picked = Array.from(list).slice(0, MAX_PER_UPLOAD);
-    if (list.length > MAX_PER_UPLOAD) toast(t('За раз можно отправить до {n} фото', { n: MAX_PER_UPLOAD }));
-    setFiles(picked);
+    if (!list || list.length === 0) return;
+    const merged = [...files];
+    for (const f of Array.from(list)) {
+      if (!merged.some((m) => m.name === f.name && m.size === f.size)) merged.push(f);
+    }
+    if (merged.length > MAX_PER_UPLOAD) toast(t('За раз можно отправить до {n} фото', { n: MAX_PER_UPLOAD }));
+    setFiles(merged.slice(0, MAX_PER_UPLOAD));
+    setUploadError(null);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const unpick = (index: number) => {
+    setFiles(files.filter((_, i) => i !== index));
     setUploadError(null);
   };
 
@@ -155,15 +166,30 @@ export default function Documents() {
         />
         {files.length > 0 && (
           <div className="thumbs">
-            {files.map((f) => (
-              <img key={f.name + f.size} src={URL.createObjectURL(f)} alt={f.name} />
+            {files.map((f, i) => (
+              <div className="thumb" key={f.name + f.size}>
+                <img src={URL.createObjectURL(f)} alt={f.name} />
+                <button
+                  type="button"
+                  className="thumb-remove"
+                  aria-label={t('Удалить')}
+                  onClick={() => unpick(i)}
+                  disabled={uploading}
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
         )}
         <ErrorBox error={uploadError} />
         <div className="btn-row">
-          <button className="btn secondary" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {files.length ? t('Выбрать другие') : t('Выбрать фото')}
+          <button
+            className="btn secondary"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading || files.length >= MAX_PER_UPLOAD}
+          >
+            {files.length ? t('Добавить ещё') : t('Выбрать фото')}
           </button>
           {files.length > 0 && (
             <button className="btn" onClick={upload} disabled={uploading}>
