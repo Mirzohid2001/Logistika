@@ -84,7 +84,7 @@ export function getApiBaseUrl(): string {
   if (!isProductionUrlConfigured(url)) {
     throw new Error(
       'Release build: src/config/production.ts ichida PRODUCTION_API_BASE_URL ni sozlang ' +
-        '(masalan https://api.logistika.uz/api) yoki appConfig.ts da PROD_API_BASE_URL override qiling',
+        '(masalan https://api.logivo.uz/api) yoki appConfig.ts da PROD_API_BASE_URL override qiling',
     );
   }
   return url;
