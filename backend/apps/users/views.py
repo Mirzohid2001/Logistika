@@ -18,6 +18,7 @@ from apps.common.exceptions import (
     ExternalServiceError,
 )
 from apps.common.openapi import EmptySerializer
+from apps.common.services import password_sms_enabled
 from .models import User, DriverDocument
 from .serializers import (
     UserSerializer,
@@ -59,6 +60,11 @@ class RegisterView(APIView):
                     'code': 'telegram_registration_required',
                 },
                 status=status.HTTP_410_GONE,
+            )
+        if not password_sms_enabled():
+            return Response(
+                {'error': "SMS orqali ro'yxatdan o'tish mavjud emas", 'code': 'sms_auth_unavailable'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         try:
             serializer = UserRegisterSerializer(data=request.data)

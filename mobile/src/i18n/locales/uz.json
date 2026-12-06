@@ -36,6 +36,14 @@
     "all": "Barchasi"
   },
   "auth": {
+    "passwordRegisterAction": "Telefon orqali ro'yxatdan o'tish",
+    "registrationMethodsSubtitle": "Telefon yoki Telegram orqali ro'yxatdan o'ting",
+    "loginMethodsSubtitle": "Telefon yoki Telegram orqali kiring",
+    "backToTelegramRegistration": "Telegram orqali ro'yxatdan o'tishga qaytish",
+    "registerSmsSentTo": "Kodni {{phone}} raqamiga yubordik",
+    "changePhone": "Telefon raqamini o'zgartirish",
+    "registerInvalidSmsCode": "Kod noto'g'ri yoki muddati tugagan. Yangi kod so'rashingiz mumkin.",
+    "registerSmsUnavailable": "Hozir SMS yuborib bo'lmaydi. Keyinroq urinib ko'ring yoki Telegram orqali ro'yxatdan o'ting.",
     "login": "Kirish",
     "register": "Ro'yxatdan o'tish",
     "phone": "Telefon raqami",

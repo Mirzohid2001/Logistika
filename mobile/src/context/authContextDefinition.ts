@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { User } from '../types';
+import type { PasswordRegistrationInput, User } from '../types';
 import type { MarketplaceRole } from '../utils/marketplaceRole';
 
 export interface AuthContextType {
@@ -12,6 +12,7 @@ export interface AuthContextType {
   canSwitchMarketplaceRole: boolean;
   setActiveMarketplaceRole: (role: MarketplaceRole) => Promise<void>;
   login: (phone: string, password: string) => Promise<void>;
+  register: (data: PasswordRegistrationInput) => Promise<void>;
   completeTelegramAuth: (ticket: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: User) => void;

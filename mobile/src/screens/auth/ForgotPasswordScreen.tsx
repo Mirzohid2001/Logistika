@@ -69,7 +69,7 @@ const ForgotPasswordScreen = () => {
     }
     setSendingCode(true);
     try {
-      await authService.sendSMSCode(phone);
+      await authService.sendSMSCode(phone, 'reset_password');
       setCodeSent(true);
       toastService.success(t('auth.smsSent'));
     } catch (error: any) {

@@ -17,7 +17,7 @@ python manage.py runserver
 
 Настройки читаются из переменных окружения. Для локальной базы укажите `POSTGRES_*`, для фоновых задач и WebSocket — `REDIS_URL`, `CELERY_BROKER_URL` и `CELERY_RESULT_BACKEND`.
 
-## Telegram-only регистрация
+## Вход и регистрация через Telegram
 
 Проект использует официальный Telegram OIDC, поэтому нужен собственный бот:
 
@@ -27,7 +27,6 @@ python manage.py runserver
 4. Заполните `.env`:
 
 ```dotenv
-TELEGRAM_ONLY_REGISTRATION=True
 TELEGRAM_AUTH_CLIENT_ID=123456789
 TELEGRAM_AUTH_CLIENT_SECRET=replace-with-web-login-secret
 TELEGRAM_AUTH_REDIRECT_URI=https://api.example.com/api/auth/telegram/callback/
@@ -41,10 +40,19 @@ Endpoints:
 - `POST /api/auth/telegram/start/` — создаёт state, nonce, PKCE и возвращает authorization URL.
 - `GET /api/auth/telegram/callback/` — серверный OIDC callback от Telegram.
 - `POST /api/auth/telegram/complete/` — однократно обменивает mobile ticket на JWT и профиль.
-- `POST /api/auth/login/` — legacy-вход существующего пользователя по телефону/паролю.
+- `POST /api/auth/login/` — вход существующего пользователя по телефону и паролю.
 - `POST /api/auth/refresh/`, `GET|PUT /api/auth/me/` — JWT session и профиль.
 
-Для нового аккаунта Telegram должен вернуть подтверждённый узбекский номер `+998`. Existing account связывается по Telegram ID либо подтверждённому номеру. Повторное использование state/ticket и подмена nonce блокируются.
+Для нового аккаунта Telegram должен вернуть подтверждённый узбекский номер `+998`. Существующий аккаунт связывается по Telegram ID либо подтверждённому номеру. Повторное использование state/ticket и подмена nonce блокируются.
+
+## Регистрация по номеру и паролю
+
+Для регистрации по узбекскому номеру `+998` заполните `ESKIZ_EMAIL` и `ESKIZ_PASSWORD` в серверном `.env`. Аккаунт Eskiz должен доставлять код с отправителя `4546` по используемому шаблону. Держите `SMS_VERIFICATION_REQUIRED=True` и `TELEGRAM_ONLY_REGISTRATION=False`. Чтобы оставить регистрацию только через Telegram, установите `TELEGRAM_ONLY_REGISTRATION=True`.
+
+- `GET /api/auth/methods/` показывает, какие способы ввода доступны на сервере.
+- `POST /api/auth/send-sms-code/` отправляет код на номер `phone`. Передайте `purpose=register` при регистрации или `purpose=reset_password` при восстановлении пароля.
+- `POST /api/auth/register/` проверяет одноразовый `sms_code` и создаёт аккаунт. Для клиента нужен ИНН компании.
+- `POST /api/auth/reset-password/` проверяет отдельный одноразовый код восстановления.
 
 ## Безопасность и media
 

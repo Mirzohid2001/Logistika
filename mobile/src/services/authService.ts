@@ -1,6 +1,6 @@
 import { apiService } from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse } from '../types';
+import { AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse, PasswordRegistrationInput } from '../types';
 import { deviceService } from './deviceService';
 import { normalizePhone } from '../utils/phone';
 import { secureTokenStorage } from './secureTokenStorage';
@@ -27,24 +27,18 @@ export const authService = {
     return response;
   },
 
-  async sendSMSCode(phone: string): Promise<{ message: string }> {
-    return apiService.post('/auth/send-sms-code/', { phone: normalizePhone(phone) });
+  async sendSMSCode(
+    phone: string,
+    purpose: 'register' | 'reset_password' = 'register',
+  ): Promise<{ message: string }> {
+    return apiService.post('/auth/send-sms-code/', { phone: normalizePhone(phone), purpose });
   },
 
   async verifySMS(phone: string, code: string): Promise<{ message: string }> {
-    return apiService.post('/auth/verify-sms/', { phone: normalizePhone(phone), code });
+    return apiService.post('/auth/verify-sms/', { phone: normalizePhone(phone), code, purpose: 'register' });
   },
 
-  async register(data: {
-    phone: string;
-    password: string;
-    password_confirm: string;
-    first_name: string;
-    last_name: string;
-    is_driver: boolean;
-    sms_code?: string;
-    company_inn?: string;
-  }): Promise<AuthResponse> {
+  async register(data: PasswordRegistrationInput): Promise<AuthResponse> {
     const device_id = await deviceService.getDeviceId();
     const response = await apiService.post<AuthResponse>('/auth/register/', {
       ...data,

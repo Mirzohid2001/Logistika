@@ -65,12 +65,10 @@ SUBSCRIPTION_TRIAL_ONE_ACCOUNT_PER_DEVICE = config(
 SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER = config(
     'SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER', default=True, cast=bool
 )
-SMS_VERIFICATION_REQUIRED = config('SMS_VERIFICATION_REQUIRED', default=False, cast=bool)
+SMS_VERIFICATION_REQUIRED = config('SMS_VERIFICATION_REQUIRED', default=True, cast=bool)
 
-# Telegram is the only public registration provider. Existing password accounts
-# can still sign in while they are progressively linked to Telegram by the
-# verified phone_number claim returned by Telegram OIDC.
-TELEGRAM_ONLY_REGISTRATION = config('TELEGRAM_ONLY_REGISTRATION', default=True, cast=bool)
+# Password registration also requires SMS verification and Eskiz configuration.
+TELEGRAM_ONLY_REGISTRATION = config('TELEGRAM_ONLY_REGISTRATION', default=False, cast=bool)
 TELEGRAM_AUTH_CLIENT_ID = config('TELEGRAM_AUTH_CLIENT_ID', default='')
 TELEGRAM_AUTH_CLIENT_SECRET = config('TELEGRAM_AUTH_CLIENT_SECRET', default='')
 TELEGRAM_AUTH_REDIRECT_URI = config('TELEGRAM_AUTH_REDIRECT_URI', default='')

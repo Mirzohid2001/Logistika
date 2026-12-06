@@ -36,6 +36,14 @@
     "all": "All"
   },
   "auth": {
+    "passwordRegisterAction": "Sign up by phone",
+    "registrationMethodsSubtitle": "Sign up by phone or with Telegram",
+    "loginMethodsSubtitle": "Sign in by phone or with Telegram",
+    "backToTelegramRegistration": "Back to Telegram sign-up",
+    "registerSmsSentTo": "We sent a code to {{phone}}",
+    "changePhone": "Change phone number",
+    "registerInvalidSmsCode": "The code is invalid or has expired. You can request a new one.",
+    "registerSmsUnavailable": "SMS is currently unavailable. Try again later or sign up with Telegram.",
     "login": "Sign in",
     "register": "Sign up",
     "phone": "Phone number",

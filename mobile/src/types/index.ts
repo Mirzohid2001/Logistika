@@ -100,6 +100,17 @@ export interface SubscriptionPurchaseResponse {
   status: UserSubscriptionStatus;
 }
 
+export interface PasswordRegistrationInput {
+  phone: string;
+  password: string;
+  password_confirm: string;
+  first_name: string;
+  last_name: string;
+  is_driver: boolean;
+  sms_code: string;
+  company_inn?: string;
+}
+
 export interface AuthResponse {
   access: string;
   refresh: string;

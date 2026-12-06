@@ -36,6 +36,14 @@
     "all": "Все"
   },
   "auth": {
+    "passwordRegisterAction": "Зарегистрироваться по телефону",
+    "registrationMethodsSubtitle": "Выберите регистрацию по телефону или через Telegram",
+    "loginMethodsSubtitle": "Войдите по телефону или через Telegram",
+    "backToTelegramRegistration": "Вернуться к регистрации через Telegram",
+    "registerSmsSentTo": "Мы отправили код на номер {{phone}}",
+    "changePhone": "Изменить номер",
+    "registerInvalidSmsCode": "Код неверный или истёк. Можно запросить новый.",
+    "registerSmsUnavailable": "SMS сейчас недоступны. Попробуйте позже или зарегистрируйтесь через Telegram.",
     "login": "Вход",
     "register": "Регистрация",
     "phone": "Номер телефона",

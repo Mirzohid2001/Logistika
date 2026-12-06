@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.common.services import SMS_PURPOSE_REGISTER, save_sms_code
 from apps.users.models import User
 from apps.users.referrals import attach_referrer, ensure_referral_code, normalize_code
 from apps.users.tests_telegram_auth import TELEGRAM_TEST_SETTINGS
@@ -167,7 +168,9 @@ class OidcReferralTest(TestCase):
 
 @override_settings(
     TELEGRAM_ONLY_REGISTRATION=False,
-    SMS_VERIFICATION_REQUIRED=False,
+    SMS_VERIFICATION_REQUIRED=True,
+    ESKIZ_EMAIL='sms@example.test',
+    ESKIZ_PASSWORD='test-password',
     SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER=False,
     SUBSCRIPTIONS_ENFORCED=False,
 )
@@ -176,8 +179,9 @@ class ClassicRegisterReferralTest(TestCase):
         cache.clear()
         referrer = User.objects.create_user(phone='+998901117040', password='x')
         code = ensure_referral_code(referrer)
+        save_sms_code('+998901117041', '123456', SMS_PURPOSE_REGISTER)
         response = APIClient().post('/api/auth/register/', {
-            'phone': '+998901117041', 'first_name': 'A', 'last_name': 'B',
+            'phone': '+998901117041', 'first_name': 'A', 'last_name': 'B', 'sms_code': '123456',
             'password': 'pass12345!', 'password_confirm': 'pass12345!', 'is_driver': True,
             'device_id': 'classic-device-ref-1', 'referral_code': code,
         }, format='json')

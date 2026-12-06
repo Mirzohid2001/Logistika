@@ -101,7 +101,7 @@ const LoginScreen = () => {
     }
   };
 
-  const handleLegacyLogin = async () => {
+  const handlePasswordLogin = async () => {
     if (!phone || !password) {
       toastService.error(t('auth.fillAllFields'));
       return;
@@ -116,7 +116,7 @@ const LoginScreen = () => {
       await login(phone, password);
     } catch (error: any) {
       const appError = errorService.parseError(error);
-      errorService.logError(appError, { screen: 'LoginScreen', provider: 'legacy' });
+      errorService.logError(appError, { screen: 'LoginScreen', provider: 'password' });
       toastService.error(errorService.getUserFriendlyMessage(appError));
     } finally {
       setLoading(false);
@@ -124,7 +124,9 @@ const LoginScreen = () => {
   };
 
   return (
-    <AuthLayout title={t('auth.login')} subtitle={t('auth.telegramLoginSubtitle')}>
+    <AuthLayout
+      title={t('auth.login')}
+      subtitle={t(entryPoints.showPasswordForm ? 'auth.loginMethodsSubtitle' : 'auth.telegramLoginSubtitle')}>
       <Button
         title={t('auth.telegramLogin')}
         onPress={handleTelegramLogin}
@@ -186,7 +188,7 @@ const LoginScreen = () => {
             placeholder={t('auth.password')}
             secureTextEntry
             autoCapitalize="none"
-            onSubmitEditing={handleLegacyLogin}
+            onSubmitEditing={handlePasswordLogin}
             returnKeyType="go"
           />
 
@@ -201,7 +203,7 @@ const LoginScreen = () => {
 
           <Button
             title={t('auth.legacyLoginAction')}
-            onPress={handleLegacyLogin}
+            onPress={handlePasswordLogin}
             loading={loading}
             disabled={telegramLoading}
             variant="outline"

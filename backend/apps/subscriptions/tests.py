@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.common.services import SMS_PURPOSE_REGISTER, save_sms_code
 from apps.payments.models import Payment
 
 from .models import SubscriptionPlan, UserSubscription
@@ -32,7 +33,9 @@ def auth_client(client: APIClient, user) -> APIClient:
 @override_settings(
     SUBSCRIPTIONS_ENFORCED=True,
     PAYMENTS_ALLOW_MOCK=True,
-    SMS_VERIFICATION_REQUIRED=False,
+    SMS_VERIFICATION_REQUIRED=True,
+    ESKIZ_EMAIL='sms@example.test',
+    ESKIZ_PASSWORD='test-password',
     TELEGRAM_ONLY_REGISTRATION=False,
     SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER=True,
 )
@@ -119,10 +122,12 @@ class SubscriptionAccessTest(TestCase):
         self.assertGreaterEqual(response.data['subscription']['trial']['remaining'], 1)
 
     def test_register_sets_mutually_exclusive_roles(self):
+        save_sms_code('998901240200', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             '/api/auth/register/',
             {
                 'phone': '998901240200',
+                'sms_code': '123456',
                 'password': 'testpass123',
                 'password_confirm': 'testpass123',
                 'first_name': 'New',
@@ -220,7 +225,9 @@ class SubscriptionAccessTest(TestCase):
 @override_settings(
     SUBSCRIPTIONS_ENFORCED=True,
     SUBSCRIPTION_FREE_TRIAL_USES=3,
-    SMS_VERIFICATION_REQUIRED=False,
+    SMS_VERIFICATION_REQUIRED=True,
+    ESKIZ_EMAIL='sms@example.test',
+    ESKIZ_PASSWORD='test-password',
     TELEGRAM_ONLY_REGISTRATION=False,
     SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER=True,
     REST_FRAMEWORK={
@@ -318,10 +325,12 @@ class TrialSystemTest(TestCase):
         self.assertFalse(MarketplaceTrialAccount.objects.filter(user=self.user_a).exists())
 
     def test_register_without_device_id_rejected_when_required(self):
+        save_sms_code('998901240099', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             '/api/auth/register/',
             {
                 'phone': '998901240099',
+                'sms_code': '123456',
                 'password': 'testpass123',
                 'password_confirm': 'testpass123',
                 'first_name': 'No',
@@ -336,7 +345,9 @@ class TrialSystemTest(TestCase):
 
 @override_settings(
     SUBSCRIPTIONS_ENFORCED=False,
-    SMS_VERIFICATION_REQUIRED=False,
+    SMS_VERIFICATION_REQUIRED=True,
+    ESKIZ_EMAIL='sms@example.test',
+    ESKIZ_PASSWORD='test-password',
     TELEGRAM_ONLY_REGISTRATION=False,
     SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER=True,
 )
@@ -388,10 +399,12 @@ class SubscriptionDisabledTest(TestCase):
         self.assertEqual(account.uses_remaining, remaining_before)
 
     def test_register_without_device_id_allowed_when_disabled(self):
+        save_sms_code('998901250099', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             '/api/auth/register/',
             {
                 'phone': '998901250099',
+                'sms_code': '123456',
                 'password': 'testpass123',
                 'password_confirm': 'testpass123',
                 'first_name': 'No',

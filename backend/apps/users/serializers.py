@@ -220,9 +220,9 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserRegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
-    password_confirm = serializers.CharField(write_only=True)
-    sms_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128, trim_whitespace=False)
+    password_confirm = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+    sms_code = serializers.RegexField(regex=r'^[0-9]{6}$', write_only=True)
     device_id = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=128)
     company_inn = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=14)
 
@@ -247,8 +247,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return phone
 
     def validate(self, attrs):
-        from django.conf import settings
-        from apps.common.services import is_phone_sms_verified, verify_sms_code
+        from apps.common.services import SMS_PURPOSE_REGISTER, verify_sms_code
         from .inn import inn_already_registered, normalize_company_inn, validate_company_inn
 
         if attrs['password'] != attrs['password_confirm']:
@@ -274,20 +273,6 @@ class UserRegisterSerializer(serializers.ModelSerializer):
                 })
             attrs['company_inn'] = inn
 
-        phone = attrs.get('phone', '')
-        sms_required = getattr(settings, 'SMS_VERIFICATION_REQUIRED', True)
-        if sms_required:
-            sms_code = (attrs.get('sms_code') or '').strip()
-            if not sms_code:
-                raise serializers.ValidationError({
-                    'sms_code': 'Telefon raqamni SMS orqali tasdiqlang',
-                })
-            if not verify_sms_code(phone, sms_code) and not is_phone_sms_verified(phone):
-                raise serializers.ValidationError({'sms_code': 'Noto\'g\'ri yoki muddati o\'tgan kod'})
-            attrs['_phone_verified'] = True
-        else:
-            attrs['_phone_verified'] = True
-
         from apps.subscriptions.trial import device_id_required_on_register, normalize_device_id
 
         device_id = normalize_device_id(attrs.get('device_id'))
@@ -298,14 +283,15 @@ class UserRegisterSerializer(serializers.ModelSerializer):
                 })
         attrs['device_id'] = device_id
 
+        if not verify_sms_code(attrs['phone'], attrs['sms_code'], SMS_PURPOSE_REGISTER):
+            raise serializers.ValidationError({'sms_code': "Noto'g'ri yoki muddati o'tgan kod"})
         return attrs
 
     def create(self, validated_data):
         from .roles import normalize_registration_roles
         from apps.subscriptions.trial import initialize_marketplace_trial
 
-        phone_verified = validated_data.pop('_phone_verified', False)
-        sms_code = validated_data.pop('sms_code', None)
+        validated_data.pop('sms_code')
         device_id = (validated_data.pop('device_id', None) or '').strip() or None
         validated_data.pop('password_confirm')
         password = validated_data.pop('password')
@@ -315,7 +301,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         user = User.objects.create(**validated_data, company_inn=company_inn if not is_driver else None)
         user.set_password(password)
         # SMS tasdiqlangan mijozlar uchun; haydovchilar admin verifikatsiyasini kutadi.
-        if phone_verified and user.is_client and not user.is_driver:
+        if user.is_client and not user.is_driver:
             user.is_verified = True
         user.save()
         initialize_marketplace_trial(user, device_id=device_id)

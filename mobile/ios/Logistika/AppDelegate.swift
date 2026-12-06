@@ -5,7 +5,9 @@ import FirebaseCore
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, RCTBridgeDelegate {
 
-  var window: UIWindow?
+  // Legacy Firebase Messaging reads UIApplicationDelegate.window at launch.
+  @objc weak var window: UIWindow?
+  private(set) var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   func application(
     _ application: UIApplication,
@@ -16,15 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, RCTBridgeDelegate {
       FirebaseApp.configure()
     }
 
-    let bridge = RCTBridge(delegate: self, launchOptions: launchOptions)
-    let rootView = RCTRootView(bridge: bridge!, moduleName: "Logivo", initialProperties: nil)
-
-    self.window = UIWindow(frame: UIScreen.main.bounds)
-    let rootViewController = UIViewController()
-    rootViewController.view = rootView
-    self.window?.rootViewController = rootViewController
-    self.window?.makeKeyAndVisible()
-
+    self.launchOptions = launchOptions
     return true
   }
 
@@ -49,5 +43,59 @@ class AppDelegate: UIResponder, UIApplicationDelegate, RCTBridgeDelegate {
     }
     return URL(string: "http://localhost:8081/index.bundle?platform=ios&dev=true")!
     #endif
+  }
+}
+
+@objc(LogivoSceneDelegate)
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+
+    var launchOptions = appDelegate.launchOptions ?? [:]
+    if let context = connectionOptions.urlContexts.first {
+      launchOptions[.url] = context.url
+      launchOptions[.sourceApplication] = context.options.sourceApplication
+      launchOptions[.annotation] = context.options.annotation
+    }
+    if let activity = connectionOptions.userActivities.first(where: {
+      $0.activityType == NSUserActivityTypeBrowsingWeb && $0.webpageURL != nil
+    }) {
+      launchOptions[.userActivityDictionary] = [
+        UIApplication.LaunchOptionsKey.userActivityType.rawValue: activity.activityType,
+        "UIApplicationLaunchOptionsUserActivityKey": activity,
+      ]
+    }
+
+    guard let bridge = RCTBridge(delegate: appDelegate, launchOptions: launchOptions) else { return }
+    let rootViewController = UIViewController()
+    rootViewController.view = RCTRootView(bridge: bridge, moduleName: "Logivo", initialProperties: nil)
+
+    let window = UIWindow(windowScene: windowScene)
+    window.rootViewController = rootViewController
+    self.window = window
+    appDelegate.window = window
+    window.makeKeyAndVisible()
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    for context in URLContexts {
+      var options: [UIApplication.OpenURLOptionsKey: Any] = [.openInPlace: context.options.openInPlace]
+      options[.sourceApplication] = context.options.sourceApplication
+      options[.annotation] = context.options.annotation
+      _ = RCTLinkingManager.application(UIApplication.shared, open: context.url, options: options)
+    }
+  }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+          userActivity.webpageURL != nil else { return }
+    _ = RCTLinkingManager.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
   }
 }

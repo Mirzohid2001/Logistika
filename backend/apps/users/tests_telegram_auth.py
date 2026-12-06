@@ -139,8 +139,13 @@ class TelegramAuthFlowTest(TestCase):
 
 
 class PasswordResetFailClosedTest(TestCase):
-    @override_settings(TELEGRAM_ONLY_REGISTRATION=False, SMS_VERIFICATION_REQUIRED=False)
-    def test_sms_code_is_required_even_when_legacy_registration_sms_flag_is_off(self):
+    @override_settings(
+        TELEGRAM_ONLY_REGISTRATION=False,
+        SMS_VERIFICATION_REQUIRED=False,
+        ESKIZ_EMAIL='sms@example.test',
+        ESKIZ_PASSWORD='test-password',
+    )
+    def test_password_reset_unavailable_when_sms_verification_is_off(self):
         response = APIClient().post(
             '/api/auth/reset-password/',
             {
@@ -150,8 +155,8 @@ class PasswordResetFailClosedTest(TestCase):
             },
             format='json',
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('SMS', response.data['error'])
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data['code'], 'sms_auth_unavailable')
 
 
 @override_settings(**TELEGRAM_TEST_SETTINGS)

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 
-from apps.common.services import verify_sms_code
+from apps.common.services import SMS_PURPOSE_RESET_PASSWORD, password_sms_enabled, verify_sms_code
 from apps.common.openapi import PasswordResetRequestSerializer
 from apps.users.phone import is_valid_uz_phone, normalize_phone, phone_lookup_variants
 
@@ -32,6 +32,11 @@ class ResetPasswordView(APIView):
                     'code': 'telegram_auth_required',
                 },
                 status=status.HTTP_410_GONE,
+            )
+        if not password_sms_enabled():
+            return Response(
+                {'error': "SMS orqali parolni tiklash mavjud emas", 'code': 'sms_auth_unavailable'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
         phone = normalize_phone(request.data.get('phone'))
@@ -65,7 +70,7 @@ class ResetPasswordView(APIView):
         # phone ownership under any configuration.
         if not sms_code:
             return Response({'error': 'SMS kod talab qilinadi'}, status=status.HTTP_400_BAD_REQUEST)
-        if not verify_sms_code(phone, sms_code):
+        if not verify_sms_code(phone, sms_code, SMS_PURPOSE_RESET_PASSWORD):
             return Response({'error': 'Noto\'g\'ri yoki muddati o\'tgan SMS kod'}, status=status.HTTP_400_BAD_REQUEST)
 
         user = (
@@ -179,13 +184,12 @@ class AuthMethodsView(APIView):
 
     @extend_schema(responses={200: {'type': 'object'}})
     def get(self, request):
-        telegram_only = getattr(settings, 'TELEGRAM_ONLY_REGISTRATION', True)
-        sms_ready = bool(getattr(settings, 'ESKIZ_EMAIL', '') and getattr(settings, 'ESKIZ_PASSWORD', ''))
+        sms_enabled = password_sms_enabled()
         return Response({
             'password_login': True,
             'telegram_webapp': bool(getattr(settings, 'TELEGRAM_BOT_TOKEN', '')),
             # Password sign-up and SMS reset are only safe when the phone is verified by SMS.
-            'password_registration': not telegram_only and sms_ready,
-            'password_reset_sms': not telegram_only and sms_ready,
+            'password_registration': sms_enabled,
+            'password_reset_sms': sms_enabled,
             'set_password': True,
         })

@@ -161,6 +161,7 @@ dmypy.json
 *.jpg
 *.jpeg
 *.png
+!/mobile/ios/Logistika/Images.xcassets/AppIcon.appiconset/Logivo.png
 *.gif
 *.pdf
 *.xlsx

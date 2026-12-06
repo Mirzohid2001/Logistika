@@ -7,6 +7,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 from django.utils import timezone
+from apps.common.services import SMS_PURPOSE_REGISTER, save_sms_code
 from apps.users.views import RegisterView
 
 User = get_user_model()
@@ -33,7 +34,9 @@ class UserModelTest(TestCase):
 
 
 @override_settings(
-    SMS_VERIFICATION_REQUIRED=False,
+    SMS_VERIFICATION_REQUIRED=True,
+    ESKIZ_EMAIL='sms@example.test',
+    ESKIZ_PASSWORD='test-password',
     TELEGRAM_ONLY_REGISTRATION=False,
     SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER=True,
     REST_FRAMEWORK={
@@ -59,6 +62,7 @@ class UserAPITest(TestCase):
             'phone': '998901234567',
             'password': 'testpass123',
             'password_confirm': 'testpass123',
+            'sms_code': '123456',
             'first_name': 'Test',
             'last_name': 'User',
             'is_driver': False,
@@ -69,6 +73,7 @@ class UserAPITest(TestCase):
         return data
 
     def test_register_user(self):
+        save_sms_code('998901231001', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             self.register_url,
             self._client_register_payload(phone='998901231001', company_inn='111111111', device_id='dev-inn-001'),
@@ -87,10 +92,12 @@ class UserAPITest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_driver_register_not_auto_verified(self):
+        save_sms_code('998901231010', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             self.register_url,
             {
                 'phone': '998901231010',
+                'sms_code': '123456',
                 'password': 'testpass123',
                 'password_confirm': 'testpass123',
                 'first_name': 'Driver',
@@ -105,7 +112,8 @@ class UserAPITest(TestCase):
         self.assertTrue(user.is_driver)
         self.assertFalse(user.is_verified)
 
-    def test_client_register_auto_verified_without_sms(self):
+    def test_client_register_auto_verified_with_sms(self):
+        save_sms_code('998901231011', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             self.register_url,
             self._client_register_payload(phone='998901231011', company_inn='333333333', device_id='dev-inn-011'),
@@ -131,6 +139,7 @@ class UserAPITest(TestCase):
 
     def test_duplicate_inn_rejected(self):
         inn = '222222222'
+        save_sms_code('998901231003', '123456', SMS_PURPOSE_REGISTER)
         response = self.client.post(
             self.register_url,
             self._client_register_payload(phone='998901231003', company_inn=inn, device_id='dev-inn-003'),
@@ -150,6 +159,7 @@ class UserAPITest(TestCase):
             'phone': '998901234567',
             'password': 'testpass123',
             'password_confirm': 'wrongpass',
+            'sms_code': '123456',
             'first_name': 'Test',
             'last_name': 'User'
         }
