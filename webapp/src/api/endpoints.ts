@@ -211,26 +211,27 @@ export interface VehicleInput {
   has_adr: boolean;
   is_reefer: boolean;
   is_heavy_haul: boolean;
-  photo?: File | null;
+  /** New angles to upload (several at once). */
+  photos?: File[];
+  /** Ids of existing photos to delete (edit only). */
+  removePhotos?: number[];
+}
+
+function vehicleBody({ photos = [], removePhotos = [], ...fields }: VehicleInput) {
+  if (photos.length === 0 && removePhotos.length === 0) return fields;
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
+  photos.forEach((f) => form.append('photos', f));
+  removePhotos.forEach((id) => form.append('remove_photos', String(id)));
+  return form;
 }
 
 export const Vehicles = {
   list: () => api<Vehicle[]>('/users/vehicles/'),
   get: (id: number | string) => api<Vehicle>(`/users/vehicles/${id}/`),
-  create: ({ photo, ...fields }: VehicleInput) => {
-    if (!photo) return api<Vehicle>('/users/vehicles/', { method: 'POST', body: fields });
-    const form = new FormData();
-    Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
-    form.append('photo', photo);
-    return api<Vehicle>('/users/vehicles/', { method: 'POST', body: form });
-  },
-  update: (id: number | string, { photo, ...fields }: VehicleInput) => {
-    if (!photo) return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: fields });
-    const form = new FormData();
-    Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
-    form.append('photo', photo);
-    return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: form });
-  },
+  create: (input: VehicleInput) => api<Vehicle>('/users/vehicles/', { method: 'POST', body: vehicleBody(input) }),
+  update: (id: number | string, input: VehicleInput) =>
+    api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: vehicleBody(input) }),
   remove: (id: number) => api(`/users/vehicles/${id}/`, { method: 'DELETE' }),
 };
 

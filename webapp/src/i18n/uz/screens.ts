@@ -87,6 +87,11 @@ const uz: Record<string, string> = {
   'Ждём, согласится ли водитель на вашу цену.': "Haydovchi narxingizga rozi bo'lishini kutyapmiz.",
   'Удалить груз': "Yukni o'chirish",
 
+  'У машины может быть до {n} фото': "Mashinada {n} tagacha rasm bo'lishi mumkin",
+  'Фото машины': 'Mashina rasmlari',
+  'Спереди, сбоку, сзади и кузов. До {n} фото.': 'Old, yon, orqa tomondan va kuzov. {n} tagacha rasm.',
+  'Добавить ещё фото ({n}/{max})': "Yana rasm qo'shish ({n}/{max})",
+  '{n} фото': '{n} ta rasm',
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',

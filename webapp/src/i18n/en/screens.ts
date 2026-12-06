@@ -66,6 +66,11 @@ const en: Record<string, string> = {
   'Редактировать груз': 'Edit cargo',
   'Сохранить изменения': 'Save changes',
 
+  'У машины может быть до {n} фото': 'A vehicle can have up to {n} photos',
+  'Фото машины': 'Vehicle photos',
+  'Спереди, сбоку, сзади и кузов. До {n} фото.': 'Front, side, back and the body. Up to {n} photos.',
+  'Добавить ещё фото ({n}/{max})': 'Add more photos ({n}/{max})',
+  '{n} фото': '{n} photos',
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',

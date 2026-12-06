@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 
 from apps.common.admin_mixins import OperatorMixin
 from apps.common.admin_review import (
@@ -14,7 +14,15 @@ from apps.common.admin_review import (
     VerificationStatusFilter,
 )
 from config.admin import admin_site
-from .models import Vehicle
+from .models import Vehicle, VehiclePhoto
+
+
+class VehiclePhotoInline(admin.TabularInline):
+    model = VehiclePhoto
+    extra = 0
+    fields = ['image', 'position']
+    verbose_name = 'Фото'
+    verbose_name_plural = 'Фото машины (ракурсы)'
 
 
 @admin.register(Vehicle, site=admin_site)
@@ -23,6 +31,7 @@ class VehicleAdmin(OperatorMixin, admin.ModelAdmin):
     list_filter = [VerificationStatusFilter, 'body_type', 'created_at', 'make']
     search_fields = ['number', 'make', 'model', 'user__phone', 'user__first_name', 'user__last_name']
     list_select_related = ['user']
+    inlines = [VehiclePhotoInline]
     actions = ['approve_vehicles', 'reject_vehicles']
     readonly_fields = [
         'created_at', 'updated_at', 'verification_status_display', 'photo_display',
@@ -39,13 +48,16 @@ class VehicleAdmin(OperatorMixin, admin.ModelAdmin):
         ('Texnik xususiyatlar', {
             'fields': ('body_type', 'load_capacity', 'cargo_volume', 'has_adr', 'is_reefer', 'is_heavy_haul')
         }),
-        ('Rasm', {
-            'fields': ('photo',)
-        }),
         ('Vaqt', {
             'fields': ('created_at', 'updated_at')
         }),
     )
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        from .serializers import sync_cover_photo
+
+        sync_cover_photo(form.instance)
 
     @admin.display(description='Проверка', ordering='verification_status')
     def verification_badge(self, obj):
@@ -63,12 +75,21 @@ class VehicleAdmin(OperatorMixin, admin.ModelAdmin):
 
     @admin.display(description='Фото машины')
     def photo_display(self, obj):
-        if obj and obj.photo:
-            return format_html(
-                '<a href="{0}" target="_blank" rel="noopener"><img src="{0}" style="max-width:240px;max-height:240px;border-radius:6px" /></a>',
-                obj.photo.url,
-            )
-        return format_html('<span style="color:#999">{}</span>', 'Фото нет')
+        if not obj or not obj.pk:
+            return '—'
+        photos = list(obj.photos.all())
+        urls = [p.image.url for p in photos] or ([obj.photo.url] if obj.photo else [])
+        if not urls:
+            return format_html('<span style="color:#999">{}</span>', 'Фото нет')
+        return format_html(
+            '<div style="display:flex;flex-wrap:wrap;gap:8px">{}</div>',
+            format_html_join(
+                '',
+                '<a href="{0}" target="_blank" rel="noopener"><img src="{0}" alt="" style="width:180px;height:180px;'
+                'object-fit:cover;border:1px solid #ccc;border-radius:6px"></a>',
+                ((url,) for url in urls),
+            ),
+        )
 
     @admin.display(description='Документы машины')
     def document_photos_display(self, obj):

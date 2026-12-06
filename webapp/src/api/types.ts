@@ -236,6 +236,8 @@ export interface Vehicle {
   model: string;
   number: string;
   photo: string | null;
+  /** All angles; the first one is also ``photo``. Missing on older API versions. */
+  photos?: { id: number; url: string }[];
   cargo_volume: Num;
   load_capacity: Num;
   body_type: string | null;

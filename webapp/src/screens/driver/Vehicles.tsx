@@ -23,8 +23,17 @@ const EMPTY: VehicleInput = {
   has_adr: false,
   is_reefer: false,
   is_heavy_haul: false,
-  photo: null,
+  photos: [],
+  removePhotos: [],
 };
+
+const MAX_PHOTOS = 8;
+
+/** Existing angles of a vehicle; older API responses only have the cover. */
+function vehiclePhotos(v: Vehicle): { id: number | null; url: string }[] {
+  if (v.photos && v.photos.length) return v.photos;
+  return v.photo ? [{ id: null, url: v.photo }] : [];
+}
 
 function fromVehicle(v: Vehicle): VehicleInput {
   return {
@@ -37,7 +46,8 @@ function fromVehicle(v: Vehicle): VehicleInput {
     has_adr: v.has_adr,
     is_reefer: v.is_reefer,
     is_heavy_haul: v.is_heavy_haul,
-    photo: null,
+    photos: [],
+    removePhotos: [],
   };
 }
 
@@ -56,6 +66,25 @@ export default function Vehicles() {
   }, [editingId, list.data]);
 
   const set = <K extends keyof VehicleInput>(k: K, v: VehicleInput[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const editing = typeof editingId === 'number' ? list.data?.find((x) => x.id === editingId) : undefined;
+  const removed = form.removePhotos ?? [];
+  const kept = editing ? vehiclePhotos(editing).filter((p) => p.id === null || !removed.includes(p.id)) : [];
+  const added = form.photos ?? [];
+  const photoCount = kept.length + added.length;
+
+  // Telegram's Android WebView returns one file per pick, so picks add up.
+  const pickPhotos = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const merged = [...added];
+    for (const f of Array.from(files)) {
+      if (!merged.some((m) => m.name === f.name && m.size === f.size)) merged.push(f);
+    }
+    const room = MAX_PHOTOS - kept.length;
+    if (merged.length > room) toast(t('У машины может быть до {n} фото', { n: MAX_PHOTOS }));
+    set('photos', merged.slice(0, Math.max(room, 0)));
+    if (photoRef.current) photoRef.current.value = '';
+  };
   const valid =
     form.make.trim() && form.model.trim() && form.number.trim() && Number(form.cargo_volume) > 0 && Number(form.load_capacity) > 0;
 
@@ -138,6 +167,9 @@ export default function Vehicles() {
                   {v.has_adr ? ' · ADR' : ''}
                   {v.is_reefer ? ` · ${t('реф')}` : ''}
                 </div>
+                {vehiclePhotos(v).length > 1 && (
+                  <div className="muted small">{t('{n} фото', { n: vehiclePhotos(v).length })}</div>
+                )}
                 <span className={`badge ${st.tone}`}>{st.label}</span>
               </div>
               <button className="btn icon ghost" aria-label={t('Изменить')} onClick={() => startEdit(v)}>
@@ -210,15 +242,59 @@ export default function Vehicles() {
             <input type="checkbox" checked={form.is_heavy_haul} onChange={(e) => set('is_heavy_haul', e.target.checked)} />
             {t('Тяжеловоз')}
           </label>
+          <div className="field" style={{ marginTop: 8 }}>
+            <span>{t('Фото машины')}</span>
+            <div className="muted small">
+              {t('Спереди, сбоку, сзади и кузов. До {n} фото.', { n: MAX_PHOTOS })}
+            </div>
+          </div>
           <input
             ref={photoRef}
             type="file"
             accept="image/jpeg,image/png,image/webp"
+            multiple
             hidden
-            onChange={(e) => set('photo', e.target.files?.[0] ?? null)}
+            onChange={(e) => pickPhotos(e.target.files)}
           />
-          <button className="btn secondary block" style={{ marginTop: 8 }} onClick={() => photoRef.current?.click()}>
-            {form.photo ? t('Фото: {name}', { name: form.photo.name }) : t('Добавить фото машины')}
+          {photoCount > 0 && (
+            <div className="thumbs">
+              {kept.map((p) => (
+                <div className="thumb" key={`old-${p.id ?? p.url}`}>
+                  <img src={p.url} alt="" />
+                  {p.id !== null && (
+                    <button
+                      type="button"
+                      className="thumb-remove"
+                      aria-label={t('Удалить')}
+                      onClick={() => set('removePhotos', [...removed, p.id as number])}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+              {added.map((f, i) => (
+                <div className="thumb" key={`new-${f.name}-${f.size}`}>
+                  <img src={URL.createObjectURL(f)} alt={f.name} />
+                  <button
+                    type="button"
+                    className="thumb-remove"
+                    aria-label={t('Удалить')}
+                    onClick={() => set('photos', added.filter((_, j) => j !== i))}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button
+            className="btn secondary block"
+            style={{ marginTop: 8 }}
+            onClick={() => photoRef.current?.click()}
+            disabled={photoCount >= MAX_PHOTOS}
+          >
+            {photoCount ? t('Добавить ещё фото ({n}/{max})', { n: photoCount, max: MAX_PHOTOS }) : t('Добавить фото машины')}
           </button>
           <ErrorBox error={error} />
           <div className="btn-row">
