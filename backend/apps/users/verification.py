@@ -73,12 +73,12 @@ def mark_driver_verification_approved(user: User, *, notify: bool = True) -> Non
         notify_driver_verification_decision(user, approved=True)
 
 
-def mark_driver_verification_rejected(user: User, *, notify: bool = True) -> None:
+def mark_driver_verification_rejected(user: User, *, notify: bool = True, reason: str = '') -> None:
     user.verification_status = VERIFICATION_REJECTED
     sync_user_verified_flag(user)
     user.save(update_fields=['verification_status', 'is_verified', 'updated_at'])
     if notify:
-        notify_driver_verification_decision(user, approved=False)
+        notify_driver_verification_decision(user, approved=False, reason=reason)
 
 
 def mark_driver_verification_pending(user: User, *, notify: bool = True, save_fields: list[str] | None = None) -> None:
@@ -105,7 +105,28 @@ def mark_vehicle_verification_pending(vehicle, *, notify: bool = True, save_fiel
         notify_vehicle_verification_submitted(vehicle)
 
 
-def notify_driver_verification_decision(driver: User, *, approved: bool) -> None:
+def mark_vehicle_verification_approved(vehicle, *, notify: bool = True) -> None:
+    vehicle.verification_status = VERIFICATION_APPROVED
+    vehicle.is_verified = True
+    vehicle.save(update_fields=['verification_status', 'is_verified', 'updated_at'])
+    if notify:
+        notify_vehicle_verification_decision(vehicle, approved=True)
+
+
+def mark_vehicle_verification_rejected(vehicle, *, notify: bool = True, reason: str = '') -> None:
+    vehicle.verification_status = VERIFICATION_REJECTED
+    vehicle.is_verified = False
+    vehicle.save(update_fields=['verification_status', 'is_verified', 'updated_at'])
+    if notify:
+        notify_vehicle_verification_decision(vehicle, approved=False, reason=reason)
+
+
+def _with_reason(message: str, reason: str) -> str:
+    reason = (reason or '').strip()
+    return f'{message} Sabab: {reason}' if reason else message
+
+
+def notify_driver_verification_decision(driver: User, *, approved: bool, reason: str = '') -> None:
     from apps.notifications.services import create_notification
 
     if approved:
@@ -121,12 +142,12 @@ def notify_driver_verification_decision(driver: User, *, approved: bool) -> None
             user=driver,
             notification_type='driver_verification_rejected',
             title='Hujjatlar rad etildi',
-            message='Hujjatlaringiz rad etildi. To\'g\'ri hujjatlarni qayta yuklang.',
+            message=_with_reason('Hujjatlaringiz rad etildi. To\'g\'ri hujjatlarni qayta yuklang.', reason),
             send_push=True,
         )
 
 
-def notify_vehicle_verification_decision(vehicle, *, approved: bool) -> None:
+def notify_vehicle_verification_decision(vehicle, *, approved: bool, reason: str = '') -> None:
     from apps.notifications.services import create_notification
 
     driver = vehicle.user
@@ -144,7 +165,7 @@ def notify_vehicle_verification_decision(vehicle, *, approved: bool) -> None:
             user=driver,
             notification_type='vehicle_verification_rejected',
             title='Transport rad etildi',
-            message=f'{label} rad etildi. Hujjatlarni yangilab qayta yuboring.',
+            message=_with_reason(f'{label} rad etildi. Hujjatlarni yangilab qayta yuboring.', reason),
             send_push=True,
         )
 

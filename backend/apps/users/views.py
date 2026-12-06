@@ -249,6 +249,11 @@ class UserUploadDocumentsView(APIView):
             )
 
         current_documents = request.user.document_photos if isinstance(request.user.document_photos, list) else []
+        # After a rejection the new photos replace the rejected set, so a driver who
+        # re-uploads never runs into the per-account limit because of old photos.
+        replaced_documents = []
+        if request.user.is_driver and request.user.verification_status == 'rejected':
+            replaced_documents, current_documents = current_documents, []
         if len(current_documents) + len(document_photos) > 10:
             return Response(
                 {'error': 'Akkaunt uchun eng ko\'pi 10 ta hujjat saqlash mumkin'},
@@ -283,7 +288,14 @@ class UserUploadDocumentsView(APIView):
             )
         else:
             request.user.save(update_fields=['document_photos', 'updated_at'])
-        
+
+        for old_path in replaced_documents:
+            if isinstance(old_path, str) and not old_path.startswith(('http://', 'https://')):
+                try:
+                    default_storage.delete(old_path)
+                except Exception:
+                    logger.warning('Could not delete replaced document %s', old_path)
+
         serializer = UserSerializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
