@@ -152,3 +152,51 @@ class PasswordResetFailClosedTest(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('SMS', response.data['error'])
+
+
+@override_settings(**TELEGRAM_TEST_SETTINGS)
+class TelegramIdTokenValidationTest(TestCase):
+    """The JWKS is fetched with requests (Telegram gzips it; urllib/PyJWKClient choked on that)."""
+
+    def setUp(self):
+        cache.clear()
+
+    def _token_and_jwks(self, nonce='n-1'):
+        import json
+        import time
+
+        import jwt
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
+        jwk.update({'kid': 'oidc-1', 'alg': 'RS256', 'use': 'sig'})
+        now = int(time.time())
+        token = jwt.encode(
+            {'iss': 'https://oauth.telegram.org', 'aud': '123456789', 'sub': '42',
+             'iat': now, 'exp': now + 300, 'nonce': nonce},
+            private_key, algorithm='RS256', headers={'kid': 'oidc-1'},
+        )
+        return token, {'keys': [{'kid': 'oidc-eddsa-1', 'kty': 'OKP', 'crv': 'Ed25519', 'x': 'AA'}, jwk]}
+
+    @patch('apps.users.telegram_views.requests.get')
+    def test_validates_token_with_jwks_from_requests(self, mock_get):
+        from apps.users.telegram_views import _validate_id_token
+
+        token, jwks = self._token_and_jwks()
+        mock_get.return_value.json.return_value = jwks
+        mock_get.return_value.raise_for_status.return_value = None
+
+        claims = _validate_id_token(token, 'n-1')
+        self.assertEqual(claims['sub'], '42')
+        _validate_id_token(token, 'n-1')
+        self.assertEqual(mock_get.call_count, 1)  # cached
+
+    @patch('apps.users.telegram_views.requests.get')
+    def test_wrong_nonce_is_rejected(self, mock_get):
+        from apps.users.telegram_views import TelegramAuthError, _validate_id_token
+
+        token, jwks = self._token_and_jwks(nonce='other')
+        mock_get.return_value.json.return_value = jwks
+        with self.assertRaises(TelegramAuthError):
+            _validate_id_token(token, 'n-1')
