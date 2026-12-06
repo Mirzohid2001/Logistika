@@ -67,6 +67,22 @@ const en: Record<string, string> = {
   'Сохранить изменения': 'Save changes',
 
   // FindCargo
+  'Обновить': 'Refresh',
+  'Сбросить фильтры': 'Reset filters',
+  'Пока нет новых грузов': 'No new cargo yet',
+  'Текущий рейс': 'Current trip',
+  'И ещё {n} в «Заказах»': '{n} more in Orders',
+  'Документы на проверке': 'Documents under review',
+  'Обычно до суток. Грузы уже можно смотреть.': 'Usually within a day. You can already browse cargo.',
+  'Документы отклонены': 'Documents rejected',
+  'Загрузите чёткие фото заново': 'Upload clear photos again',
+  'Документы проверены': 'Documents verified',
+  'Загрузите документы': 'Upload documents',
+  'Паспорт и водительское удостоверение': "Passport and driver's license",
+  'Чтобы делать ставки': 'To place bids',
+  'Машина добавлена': 'Vehicle added',
+  'Добавьте машину': 'Add a vehicle',
+  'Госномер, тип кузова и грузоподъёмность': 'Plate number, body type and capacity',
   'Поиск грузов': 'Find cargo',
   'Ставки доступны после проверки документов и автомобиля. Статус — в {link}.':
     'Bidding available after document and vehicle verification. Status — in {link}.',

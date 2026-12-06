@@ -754,3 +754,17 @@ button.avatar {
 /* Filter row (city selects above chips) */
 .page > .two { margin-bottom: var(--sp-1); }
 .page > .two + .chips { margin-top: var(--sp-2); }
+
+/* ===================== driver home ===================== */
+.active-trip { border-color: var(--accent); }
+.active-trip .route { margin-top: var(--sp-2); }
+.setup-steps { display: flex; flex-direction: column; gap: var(--sp-2); }
+.setup-step { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; color: inherit; text-decoration: none; }
+.setup-step.todo { color: var(--text); }
+.setup-step .step-label { display: block; font-weight: 600; }
+.setup-step .step-hint { display: block; }
+.step-mark {
+  width: 24px; height: 24px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid var(--hint);
+}
+.step-mark.done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }

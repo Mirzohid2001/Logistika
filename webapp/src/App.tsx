@@ -8,7 +8,6 @@ const MyAds = lazy(() => import('./screens/client/MyAds'));
 const CreateAd = lazy(() => import('./screens/client/CreateAd'));
 const ClientAdDetail = lazy(() => import('./screens/client/ClientAdDetail'));
 const BrowseAds = lazy(() => import('./screens/client/BrowseAds'));
-const DriverDashboard = lazy(() => import('./screens/driver/DriverDashboard'));
 const FindCargo = lazy(() => import('./screens/driver/FindCargo'));
 const DriverAdDetail = lazy(() => import('./screens/driver/DriverAdDetail'));
 const MyBids = lazy(() => import('./screens/driver/MyBids'));
@@ -150,8 +149,8 @@ function Shell({ isDriver }: { isDriver: boolean }) {
       <Routes>
         {isDriver ? (
           <>
-            <Route path="/" element={<DriverDashboard />} />
-            <Route path="/find" element={<FindCargo />} />
+            <Route path="/" element={<FindCargo />} />
+            <Route path="/find" element={<Navigate to="/" replace />} />
             <Route path="/ads/:id" element={<DriverAdDetail />} />
             <Route path="/bids" element={<MyBids />} />
             <Route path="/documents" element={<Documents />} />
@@ -186,8 +185,7 @@ function Shell({ isDriver }: { isDriver: boolean }) {
       <nav className="tabbar">
         {isDriver ? (
           <>
-            <Tab to="/" icon="home" label={t('Главная')} />
-            <Tab to="/find" icon="search" label={t('Грузы')} />
+            <Tab to="/" icon="search" label={t('Грузы')} />
             <Tab to="/bids" icon="tag" label={t('Ставки')} />
           </>
         ) : (

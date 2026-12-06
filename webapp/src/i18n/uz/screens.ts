@@ -88,6 +88,22 @@ const uz: Record<string, string> = {
   'Удалить груз': "Yukni o'chirish",
 
   // FindCargo
+  'Обновить': 'Yangilash',
+  'Сбросить фильтры': 'Filtrlarni tozalash',
+  'Пока нет новых грузов': "Hozircha yangi yuklar yo'q",
+  'Текущий рейс': 'Joriy reys',
+  'И ещё {n} в «Заказах»': '«Buyurtmalar»da yana {n} ta',
+  'Документы на проверке': 'Hujjatlar tekshiruvda',
+  'Обычно до суток. Грузы уже можно смотреть.': "Odatda bir kungacha. Yuklarni hozir ham ko'rish mumkin.",
+  'Документы отклонены': 'Hujjatlar rad etildi',
+  'Загрузите чёткие фото заново': 'Aniq rasmlarni qayta yuklang',
+  'Документы проверены': 'Hujjatlar tasdiqlangan',
+  'Загрузите документы': 'Hujjatlarni yuklang',
+  'Паспорт и водительское удостоверение': 'Pasport va haydovchilik guvohnomasi',
+  'Чтобы делать ставки': 'Taklif berish uchun',
+  'Машина добавлена': "Mashina qo'shilgan",
+  'Добавьте машину': "Mashina qo'shing",
+  'Госномер, тип кузова и грузоподъёмность': "Davlat raqami, kuzov turi va yuk ko'tarish quvvati",
   'Поиск грузов': "Yuk qidirish",
   'Ставки доступны после проверки документов и автомобиля. Статус — в {link}.':
     "Takliflar hujjatlar va mashina tekshirilgandan so'ng ochiladi. Holatni {link} ko'ring.",
