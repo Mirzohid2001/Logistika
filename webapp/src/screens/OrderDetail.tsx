@@ -9,6 +9,7 @@ import SOSAlertPanel from '../components/SOSAlertPanel';
 import SOSButton from '../components/SOSButton';
 import TrackingSharePanel from '../components/TrackingSharePanel';
 import TrackMap from '../components/TrackMap';
+import RouteNav from '../components/RouteNav';
 import TrustBadges from '../components/TrustBadges';
 import { reorderFromOrder } from '../api/growth';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
@@ -153,7 +154,8 @@ export default function OrderDetail() {
   const act = (action: string, message: string, confirmText?: string, body: unknown = {}) =>
     run(() => Orders.action(order.id, action, body), message, confirmText);
   const moving = code === 'in_progress' || code === 'in_transit';
-  const showMap = moving || code === 'completed';
+  // The driver needs A→B on the map as soon as the order is theirs, not only once moving.
+  const showMap = moving || code === 'completed' || code === 'approved_by_client';
 
   const openChat = async () => {
     setOpeningChat(true);
@@ -269,8 +271,11 @@ export default function OrderDetail() {
 
       {showMap && (
         <div className="section-block">
-          <div className="section-title">{moving ? t('Где груз') : t('Трек поездки')}</div>
+          <div className="section-title">
+            {moving ? t('Где груз') : code === 'completed' ? t('Трек поездки') : t('Маршрут')}
+          </div>
           <TrackMap order={order} live={moving} liveFix={liveFix} />
+          {isDriver && code !== 'completed' && <RouteNav stops={order.route_stops} />}
           {moving && (
             <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
               <Icon name="pin" size={16} /> {t('Полная карта')}

@@ -31,6 +31,15 @@ function driverIcon(heading?: number | null) {
   });
 }
 
+function stopIcon(letter: string, color: string) {
+  return L.divIcon({
+    className: 'stop-marker',
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:${color};color:#fff;font:700 13px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${letter}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
+}
+
 /** Interpolate marker position briefly for smoother live motion. */
 function easeMarker(marker: L.Marker, to: L.LatLngExpression, ms = 280) {
   const from = marker.getLatLng();
@@ -60,6 +69,7 @@ export default function TrackMap({
   const layer = useRef<L.LayerGroup | null>(null);
   const driverMarker = useRef<L.Marker | null>(null);
   const fitted = useRef(false);
+  const fittedStops = useRef('');
   const follow = useRef(true);
   const liveFixRef = useRef(liveFix);
   liveFixRef.current = liveFix;
@@ -111,31 +121,34 @@ export default function TrackMap({
   useEffect(() => {
     const m = map.current;
     const group = layer.current;
-    if (!m || !group || !points) return;
+    if (!m || !group) return;
     group.clearLayers();
     const bounds: L.LatLngExpression[] = [];
 
-    for (const stop of order.route_stops ?? []) {
-      if (stop.lat == null || stop.lng == null) continue;
-      const ll: L.LatLngExpression = [Number(stop.lat), Number(stop.lng)];
+    // Pickup/delivery show right away — they must not wait for the GPS history.
+    const stops = (order.route_stops ?? [])
+      .filter((s) => s.lat != null && s.lng != null)
+      .sort((a, b) => a.sequence - b.sequence);
+    const stopLine = stops.map((s) => [Number(s.lat), Number(s.lng)] as L.LatLngTuple);
+    if (stopLine.length > 1) {
+      L.polyline(stopLine, { color: '#5B6B7A', weight: 3, opacity: 0.7, dashArray: '6 8' }).addTo(group);
+    }
+    stops.forEach((stop, i) => {
+      const ll = stopLine[i];
       bounds.push(ll);
-      L.circleMarker(ll, {
-        radius: 7,
-        color: '#fff',
-        weight: 2,
-        fillColor: stop.stop_type === 'pickup' ? '#2E7D32' : '#C62828',
-        fillOpacity: 1,
-      })
+      const pickup = stop.stop_type === 'pickup';
+      L.marker(ll, { icon: stopIcon(String.fromCharCode(65 + i), pickup ? '#2E7D32' : '#C62828'), zIndexOffset: 400 })
         .bindTooltip(
-          stop.stop_type === 'pickup'
+          pickup
             ? t('Погрузка: {address}', { address: stop.address })
             : t('Выгрузка: {address}', { address: stop.address }),
         )
         .addTo(group);
-    }
+    });
+    const stopsKey = stopLine.map((p) => p.join(',')).join(';');
 
     // API returns newest first.
-    const path = [...points].reverse().map((p) => [Number(p.lat), Number(p.lng)] as L.LatLngTuple);
+    const path = [...(points ?? [])].reverse().map((p) => [Number(p.lat), Number(p.lng)] as L.LatLngTuple);
     if (path.length) {
       L.polyline(path, { color: '#18C5C8', weight: 4, opacity: 0.85 }).addTo(group);
       bounds.push(...path);
@@ -156,10 +169,15 @@ export default function TrackMap({
       }
     }
 
-    if (!fitted.current && bounds.length) {
+    // Fit once, and again when the stops first appear, so both A and B stay on screen
+    // even if a live fix already zoomed the map onto the driver.
+    const fix = liveFixRef.current;
+    if (fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lng)) bounds.push([fix.lat, fix.lng]);
+    if (bounds.length && (!fitted.current || (stopsKey && fittedStops.current !== stopsKey))) {
       fitted.current = true;
+      fittedStops.current = stopsKey;
       if (bounds.length === 1) m.setView(bounds[0], 12);
-      else m.fitBounds(L.latLngBounds(bounds), { padding: [24, 24] });
+      else m.fitBounds(L.latLngBounds(bounds), { padding: [28, 28] });
     }
   }, [points, order.route_stops]);
 

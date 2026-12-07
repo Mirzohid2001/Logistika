@@ -73,6 +73,10 @@ const en: Record<string, string> = {
   '{n} фото': '{n} photos',
   'Не закрывайте Logivo во время рейса: если Telegram свернуть надолго, GPS остановится.':
     'Keep Logivo open during the trip: if Telegram stays minimized for long, GPS stops.',
+  'Едем на погрузку': 'Heading to pickup',
+  'Едем на выгрузку': 'Heading to drop-off',
+  'Яндекс Карты': 'Yandex Maps',
+  'Google Maps': 'Google Maps',
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',
