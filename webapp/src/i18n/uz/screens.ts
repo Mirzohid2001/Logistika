@@ -119,6 +119,7 @@ const uz: Record<string, string> = {
   "Водитель везёт груз": "Haydovchi yukni olib ketmoqda",
   "Водитель скоро выедет на погрузку.": "Haydovchi tez orada yuklashga yo'lga chiqadi.",
   "Репутация": "Obro'",
+  "Ставки откроются после завершения текущего рейса.": "Joriy reys tugagach, taklif berish ochiladi.",
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Ads, Bids } from '../../api/endpoints';
+import { Ads, Bids, Orders } from '../../api/endpoints';
 import type { Advertisement } from '../../api/types';
 import AdInfo, { AdHero } from '../../components/AdInfo';
 import { ShareAdButton } from '../../components/ShareButton';
@@ -19,6 +19,8 @@ export default function DriverAdDetail() {
   const ad = useAsync(() => Ads.get(id!), [id]);
   // Bids for this cargo only (avoid fetching the driver's entire bid history).
   const adBids = useAsync(() => Bids.forAd(id!), [id]);
+  // The API refuses bids while the driver has an unfinished order: say so up front.
+  const activeOrders = useAsync(() => Orders.list('active'), []);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -55,6 +57,13 @@ export default function DriverAdDetail() {
 
   const price = ad.data.proposed_cost;
   const blocked = user?.account?.driver_verification_required;
+  const currentTrip = (activeOrders.data?.results ?? []).find((o) => user && o.driver?.id === user.id);
+  const tripLock = currentTrip && (
+    <div className="notice">
+      {t('Ставки откроются после завершения текущего рейса.')}{' '}
+      <Link to={`/orders/${currentTrip.id}`}>{t('Заказ №{id}', { id: currentTrip.id })}</Link>
+    </div>
+  );
 
   return (
     <div className="page">
@@ -74,7 +83,7 @@ export default function DriverAdDetail() {
             <span className="price">{money(myBid.current_amount, myBid.currency)}</span>
           </div>
           <div className="btn-row">
-            {myBid.can_agree_to_counter_by_driver && (
+            {myBid.can_agree_to_counter_by_driver && !currentTrip && (
               <button className="btn" disabled={busy} onClick={() => act(() => Bids.agree(myBid.id), t('Вы согласились с ценой'))}>
                 {t('Согласиться')}
               </button>
@@ -87,9 +96,12 @@ export default function DriverAdDetail() {
               {t('Отозвать')}
             </button>
           </div>
+          {myBid.can_agree_to_counter_by_driver && tripLock && <div className="mt-3">{tripLock}</div>}
         </div>
       ) : ad.data.is_closed ? (
         <div className="card muted">{t('Груз уже закрыт.')}</div>
+      ) : tripLock ? (
+        tripLock
       ) : blocked ? (
         <div className="notice">
           {t('Ставки доступны после проверки документов.')} <Link to="/profile">{t('Подробнее')}</Link>

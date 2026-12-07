@@ -98,6 +98,7 @@ const en: Record<string, string> = {
   "Водитель везёт груз": "Driver delivering the cargo",
   "Водитель скоро выедет на погрузку.": "The driver will head to pickup soon.",
   "Репутация": "Reputation",
+  "Ставки откроются после завершения текущего рейса.": "Bidding opens once your current trip is finished.",
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',
