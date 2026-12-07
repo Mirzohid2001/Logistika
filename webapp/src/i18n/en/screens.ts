@@ -87,6 +87,7 @@ const en: Record<string, string> = {
   "Нажмите 📎 → Геопозиция": "Tap 📎 → Location",
   "Выберите «Транслировать геопозицию» на 8 часов": "Choose “Share my live location” for 8 hours",
   "Открыть чат с ботом": "Open the bot chat",
+  "Mini App закроется и откроется чат. Заказ можно снова открыть кнопкой в чате.": "The Mini App will close and the chat will open. Reopen the order with the button in the chat.",
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',

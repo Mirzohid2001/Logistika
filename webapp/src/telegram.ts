@@ -129,6 +129,25 @@ export function openTelegramLink(url: string): boolean {
   }
 }
 
+/**
+ * Go to the bot's own chat. The Mini App is opened from that chat, so
+ * openTelegramLink to it does nothing visible: Telegram keeps the Mini App on
+ * top. Closing the Mini App right after reveals the chat underneath.
+ */
+export function openOwnBotChat(url: string): void {
+  if (!insideTelegram || !tg) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  try {
+    tg.disableClosingConfirmation();
+  } catch {
+    /* older clients */
+  }
+  openTelegramLink(url);
+  window.setTimeout(() => tg?.close(), 300);
+}
+
 /** Ask before closing while a trip is active (Bot API 6.2+). */
 export function enableClosingConfirmation() {
   try {

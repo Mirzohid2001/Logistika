@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-const openTelegramLink = vi.hoisted(() => vi.fn(() => true));
+const openOwnBotChat = vi.hoisted(() => vi.fn());
 vi.mock('../telegram', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../telegram')>()),
-  openTelegramLink,
+  openOwnBotChat,
   haptic: vi.fn(),
 }));
 
@@ -18,7 +18,7 @@ describe('TelegramLiveShare', () => {
   it('explains how to share live location and opens the bot', () => {
     render(<TelegramLiveShare order={order('in_progress')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Открыть чат с ботом' }));
-    expect(openTelegramLink).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/t\.me\//));
+    expect(openOwnBotChat).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/t\.me\//));
   });
 
   it('shows that sharing is on', () => {

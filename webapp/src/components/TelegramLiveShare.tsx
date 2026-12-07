@@ -1,7 +1,7 @@
 import type { Order } from '../api/types';
 import { formatTime, t } from '../i18n';
 import { TELEGRAM_BOT } from '../share';
-import { haptic, openExternal, openTelegramLink } from '../telegram';
+import { haptic, openOwnBotChat } from '../telegram';
 
 const TRACKED = new Set(['approved_by_client', 'in_progress', 'in_transit']);
 
@@ -29,8 +29,7 @@ export default function TelegramLiveShare({ order }: { order: Order }) {
 
   const openBot = () => {
     haptic('light');
-    const url = `https://t.me/${TELEGRAM_BOT}`;
-    if (!openTelegramLink(url)) openExternal(url);
+    openOwnBotChat(`https://t.me/${TELEGRAM_BOT}`);
   };
 
   return (
@@ -47,6 +46,7 @@ export default function TelegramLiveShare({ order }: { order: Order }) {
       <button type="button" className="btn block" onClick={openBot}>
         {t('Открыть чат с ботом')}
       </button>
+      <p className="small muted mt-2 mb-0">{t('Mini App закроется и откроется чат. Заказ можно снова открыть кнопкой в чате.')}</p>
     </div>
   );
 }
