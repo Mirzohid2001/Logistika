@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import type { Advertisement } from '../../api/types';
-import AdInfo from '../../components/AdInfo';
+import AdInfo, { AdHero } from '../../components/AdInfo';
 import { ShareAdButton } from '../../components/ShareButton';
 import TrustBadges from '../../components/TrustBadges';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
@@ -63,30 +63,7 @@ export default function DriverAdDetail() {
         <ShareAdButton ad={ad.data} />
         <FavoriteButton adId={ad.data.id} />
       </div>
-      <AdInfo ad={ad.data} />
-
-      {ad.data.source ? (
-        <ImportedContact ad={ad.data} />
-      ) : ad.data.client_user && (
-        <div className="card">
-          <div className="muted small">{t('Заказчик')}</div>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            <b>{fullName(ad.data.client_user)}</b>
-            <TrustBadges user={ad.data.client_user} />
-          </div>
-          <div className="muted small">
-            {ad.data.client_user.average_rating ? (
-              <span className="inline-icon">
-                <Icon name="star" size={13} filled />
-                {`${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`}
-              </span>
-            ) : (
-              t('Нет оценок')
-            )}
-          </div>
-        </div>
-      )}
-
+      <AdHero ad={ad.data} />
       {!ad.data.source && <div className="section-title">{t('Ваше предложение')}</div>}
       <ErrorBox error={error} />
 
@@ -154,6 +131,31 @@ export default function DriverAdDetail() {
           </div>
         </div>
       )}
+
+      {ad.data.source ? (
+        <ImportedContact ad={ad.data} />
+      ) : ad.data.client_user && (
+        <div className="card">
+          <div className="muted small">{t('Заказчик')}</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            <b>{fullName(ad.data.client_user)}</b>
+            <TrustBadges user={ad.data.client_user} />
+          </div>
+          <div className="muted small">
+            {ad.data.client_user.average_rating ? (
+              <span className="inline-icon">
+                <Icon name="star" size={13} filled />
+                {`${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`}
+              </span>
+            ) : (
+              t('Нет оценок')
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="section-title">{t('Детали груза')}</div>
+      <AdInfo ad={ad.data} withRoute={false} />
     </div>
   );
 }

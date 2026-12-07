@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import type { Bid } from '../../api/types';
-import AdInfo from '../../components/AdInfo';
+import AdInfo, { AdHero } from '../../components/AdInfo';
 import { ShareAdButton } from '../../components/ShareButton';
 import TrustBadges from '../../components/TrustBadges';
 import { findCompletedOrderForAd, reorderFromOrder } from '../../api/growth';
@@ -118,7 +118,7 @@ export default function ClientAdDetail() {
       <div className="page">
         <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
         {shareRow}
-        <AdInfo ad={ad.data} />
+        <AdHero ad={ad.data} badge={ad.data.is_closed ? <span className="badge">{t('Груз закрыт.')}</span> : null} />
         {ad.data.client_user && (
           <div className="card" style={{ marginTop: 10 }}>
             <div className="muted small">{t('Клиент')}</div>
@@ -133,7 +133,8 @@ export default function ClientAdDetail() {
             )}
           </div>
         )}
-        {ad.data.is_closed && <div className="notice">{t('Груз закрыт.')}</div>}
+        <div className="section-title">{t('Детали груза')}</div>
+        <AdInfo ad={ad.data} withRoute={false} />
       </div>
     );
   }
@@ -146,18 +147,27 @@ export default function ClientAdDetail() {
     <div className="page">
       <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
       {shareRow}
-      <AdInfo ad={ad.data} />
-
-      {ad.data.is_closed && sourceOrder.data && (
-        <button
-          className="btn secondary block mt-3"
-          disabled={repeating}
-          onClick={() => repeat(sourceOrder.data!.id)}
-        >
-          <Icon name="refresh" size={18} />
-          {repeating ? t('Создаём…') : t('Повторить груз')}
-        </button>
-      )}
+      <AdHero
+        ad={ad.data}
+        badge={
+          ad.data.is_closed ? (
+            <span className="badge">{t('Груз закрыт.')}</span>
+          ) : active.length > 0 ? (
+            <span className="badge success">{t('Предложений: {n}', { n: active.length })}</span>
+          ) : null
+        }
+      >
+        {ad.data.is_closed && sourceOrder.data && (
+          <button
+            className="btn secondary block mt-3"
+            disabled={repeating}
+            onClick={() => repeat(sourceOrder.data!.id)}
+          >
+            <Icon name="refresh" size={18} />
+            {repeating ? t('Создаём…') : t('Повторить груз')}
+          </button>
+        )}
+      </AdHero>
 
       <div className="section-title">{t('Предложения водителей')} {active.length > 0 && `· ${active.length}`}</div>
       <ErrorBox error={error ?? bids.error} />
@@ -246,6 +256,9 @@ export default function ClientAdDetail() {
           );
         })
       )}
+
+      <div className="section-title">{t('Детали груза')}</div>
+      <AdInfo ad={ad.data} withRoute={false} />
 
       {!ad.data.is_closed && (
         <div className="btn-row" style={{ marginTop: 20 }}>

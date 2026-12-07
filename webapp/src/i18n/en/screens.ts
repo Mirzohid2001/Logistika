@@ -92,6 +92,12 @@ const en: Record<string, string> = {
   "~{h} ч": "~{h} h",
   "GPS в приложении": "In-app GPS",
   "Отказаться от заказа": "Decline the order",
+  "Детали груза": "Cargo details",
+  "Предложений: {n}": "Offers: {n}",
+  "Водитель едет на погрузку": "Driver heading to pickup",
+  "Водитель везёт груз": "Driver delivering the cargo",
+  "Водитель скоро выедет на погрузку.": "The driver will head to pickup soon.",
+  "Репутация": "Reputation",
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',

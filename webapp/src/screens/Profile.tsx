@@ -171,7 +171,6 @@ export default function Profile() {
         </div>
       </div>
 
-      <TrustScoreCard trust_score={user.trust_score} trust_tier={user.trust_tier} />
 
       {canSwitchRole && (
         <>
@@ -274,6 +273,9 @@ export default function Profile() {
       </div>
       </>
       )}
+
+      <div className="section-title">{t('Репутация')}</div>
+      <TrustScoreCard trust_score={user.trust_score} trust_tier={user.trust_tier} />
 
       <div className="section-title">{t('Оформление')}</div>
       <div className="menu">

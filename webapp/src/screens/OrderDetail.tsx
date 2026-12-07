@@ -292,7 +292,7 @@ export default function OrderDetail() {
         )}
 
         <div className="section-title">{t('Груз')}</div>
-        <AdInfo ad={order.advertisement} />
+        <AdInfo ad={order.advertisement} withRoute={false} />
 
         <div className="section-block stack">
           {(code === 'pending' || code === 'approved_by_client' || moving) && (
@@ -336,94 +336,44 @@ export default function OrderDetail() {
         />
       )}
 
-      <div className="card">
-        <div className="row between">
-          <span className={`badge ${st.tone}`}>{st.label}</span>
-          <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
-        </div>
-        <dl className="kv card-divider">
-          <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
-          <dd>
-            {fullName(other)}
-            {other && (
-              <span style={{ marginLeft: 6 }}>
-                <TrustBadges user={other} />
-              </span>
+      {(() => {
+        // Client: where the cargo is and what to decide now first; details below.
+        const stop = activeRouteStop(order.route_stops);
+        const eta = order.estimated_eta_minutes;
+        return (
+          <div className="card trip-card">
+            <div className="row between">
+              <span className={`badge ${st.tone}`}>{st.label}</span>
+              <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
+            </div>
+            <div className="mt-2">
+              <RouteLine ad={order.advertisement} />
+            </div>
+            {stop && moving && (
+              <div className="trip-next">
+                <span className={`trip-dot ${stop.stop_type === 'pickup' ? 'pickup' : 'dropoff'}`} />
+                <div className="grow">
+                  <div className="muted small">
+                    {stop.stop_type === 'pickup' ? t('Водитель едет на погрузку') : t('Водитель везёт груз')}
+                    {eta != null ? ` · ${formatEta(eta)}` : ''}
+                  </div>
+                  <b>{stop.address || '—'}</b>
+                </div>
+              </div>
             )}
-          </dd>
-          {other?.phone && (
-            <>
-              <dt>{t('Телефон')}</dt>
-              <dd>
-                <a href={`tel:${other.phone}`}>{other.phone}</a>
-              </dd>
-            </>
-          )}
-          <dt>{t('Создан')}</dt>
-          <dd>{date(order.created_at, true)}</dd>
-          {order.started_at && (
-            <>
-              <dt>{t('Начат')}</dt>
-              <dd>{date(order.started_at, true)}</dd>
-            </>
-          )}
-          {order.estimated_eta_minutes != null && (code === 'in_progress' || code === 'in_transit') && (
-            <>
-              <dt>{t('Прибытие через')}</dt>
-              <dd>{formatEta(order.estimated_eta_minutes)}</dd>
-            </>
-          )}
-        </dl>
-        {other && (
-          <div className="btn-row">
-            <button className="btn secondary" disabled={openingChat} onClick={openChat}>
-              <Icon name="chat" size={18} />
-              {t('Написать')}
-            </button>
-            {other.phone && (
-              <a className="btn secondary" href={`tel:${other.phone}`}>
-                <Icon name="phone" size={18} />
-                {t('Позвонить')}
-              </a>
+            <ErrorBox error={error} />
+            <ClientActions order={order} busy={busy} act={act} part="main" />
+            {code === 'completed' && user && order.client?.id === user.id && (
+              <div className="mt-3">
+                <RepeatCargo orderId={order.id} />
+              </div>
             )}
           </div>
-        )}
-      </div>
-
-      <ErrorBox error={error} />
-
-      <div className="section-block stack">
-        <ClientActions order={order} busy={busy} act={act} />
-
-        {!isDriver && code === 'completed' && user && order.client?.id === user.id && (
-          <RepeatCargo orderId={order.id} />
-        )}
-
-        {moving && (
-          <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />
-        )}
-
-        {(code === 'pending' || code === 'approved_by_client' || moving) && (
-          <OrderQr orderId={order.id} mode={isDriver ? 'verify' : 'approve'} />
-        )}
-
-        {isDriver && moving && !order.active_sos && (
-          <SOSButton orderId={order.id} onSent={refresh} />
-        )}
-      </div>
-
-      {code === 'completed' && other && user && (
-        <>
-          <div className="section-title">{t('Отзыв')}</div>
-          <RateOrder orderId={order.id} me={user.id} other={other} />
-        </>
-      )}
+        );
+      })()}
 
       {showMap && (
         <div className="section-block">
-          <div className="section-title">
-            {moving ? t('Где груз') : code === 'completed' ? t('Трек поездки') : t('Маршрут')}
-          </div>
           <TrackMap order={order} live={moving} liveFix={liveFix} />
           {moving && (
             <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
@@ -431,6 +381,27 @@ export default function OrderDetail() {
             </Link>
           )}
         </div>
+      )}
+
+      {other && (
+        <div className="section-block">
+          <div className="section-title">{t('Водитель')}</div>
+          <div className="card">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <b>{fullName(other)}</b>
+              <TrustBadges user={other} />
+            </div>
+            {other.phone && <div className="muted small">{other.phone}</div>}
+            {contactButtons}
+          </div>
+        </div>
+      )}
+
+      {code === 'completed' && other && user && (
+        <>
+          <div className="section-title">{t('Отзыв')}</div>
+          <RateOrder orderId={order.id} me={user.id} other={other} />
+        </>
       )}
 
       {order.return_quality ? (
@@ -470,15 +441,6 @@ export default function OrderDetail() {
                   <b>{s.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}</b>{' '}
                   <span className="muted small">· {STOP_STATUS[s.status ?? 'pending']}</span>
                   <div className="small">{s.address}</div>
-                  {isDriver && s.status === 'arrived' && s.id && (
-                    <button
-                      className="btn secondary sm mt-2"
-                      disabled={busy}
-                      onClick={() => run(() => Orders.completeStop(order.id, s.id!), t('Точка выполнена'))}
-                    >
-                      {s.stop_type === 'pickup' ? t('Груз погружен') : t('Точка выполнена')}
-                    </button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -487,12 +449,32 @@ export default function OrderDetail() {
       )}
 
       <div className="section-title">{t('Груз')}</div>
-      <AdInfo ad={order.advertisement} />
+      <AdInfo ad={order.advertisement} withRoute={false} />
+
+      <div className="section-block stack">
+        {(code === 'pending' || code === 'approved_by_client' || moving) && (
+          <OrderQr orderId={order.id} mode="approve" />
+        )}
+        {moving && <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />}
+        <div className="card">
+          <dl className="kv">
+            <dt>{t('Создан')}</dt>
+            <dd>{date(order.created_at, true)}</dd>
+            {order.started_at && (
+              <>
+                <dt>{t('Начат')}</dt>
+                <dd>{date(order.started_at, true)}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+        <ClientActions order={order} busy={busy} act={act} part="danger" />
+      </div>
 
       {other && code !== 'new' && code !== 'pending' && (
         <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block mt-4">
           <Icon name="flag" size={18} />
-          {isDriver ? t('Пожаловаться на клиента') : t('Пожаловаться на водителя')}
+          {t('Пожаловаться на водителя')}
         </Link>
       )}
     </div>
@@ -532,11 +514,34 @@ function RepeatCargo({ orderId }: { orderId: number }) {
   );
 }
 
-function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act: Act }) {
+function ClientActions({ order, busy, act, part }: { order: Order; busy: boolean; act: Act; part: 'main' | 'danger' }) {
   const code = order.status.code;
   const podReady = Boolean(order.proof_of_delivery);
+  if (part === 'danger') {
+    if (code === 'approved_by_client')
+      return (
+        <button
+          className="btn ghost danger block"
+          disabled={busy}
+          onClick={() => act('decline', t('Заказ отменён'), t('Отменить заказ до начала перевозки?'))}
+        >
+          {t('Отменить заказ')}
+        </button>
+      );
+    if (code === 'in_progress' || code === 'in_transit')
+      return (
+        <button
+          className="btn ghost danger block"
+          disabled={busy}
+          onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Условия возврата — в правилах платформы.'))}
+        >
+          {t('Отменить заказ')}
+        </button>
+      );
+    return null;
+  }
   return (
-    <>
+    <div className="stack-sm mt-3">
       {code === 'pending' && (
         <div className="btn-row">
           <button className="btn" disabled={busy} onClick={() => act('approve', t('Заказ подтверждён'))}>
@@ -551,20 +556,10 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           </button>
         </div>
       )}
-      {code === 'approved_by_client' && (
-        <div className="btn-row">
-          <button
-            className="btn danger"
-            disabled={busy}
-            onClick={() => act('decline', t('Заказ отменён'), t('Отменить заказ до начала перевозки?'))}
-          >
-            {t('Отменить заказ')}
-          </button>
-        </div>
-      )}
+      {code === 'approved_by_client' && <div className="notice">{t('Водитель скоро выедет на погрузку.')}</div>}
       {code === 'in_transit' && podReady && !order.client_delivery_confirmed && (
-        <div className="card">
-          <p className="mt-0">{t('Водитель отметил доставку. Груз получен?')}</p>
+        <div>
+          <p className="mt-0"><b>{t('Водитель отметил доставку. Груз получен?')}</b></p>
           <div className="btn-row">
             <button
               className="btn"
@@ -583,18 +578,7 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           </div>
         </div>
       )}
-      {(code === 'in_progress' || code === 'in_transit') && (
-        <div className="btn-row">
-          <button
-            className="btn ghost"
-            disabled={busy}
-            onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Условия возврата — в правилах платформы.'))}
-          >
-            {t('Отменить заказ')}
-          </button>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 

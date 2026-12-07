@@ -113,6 +113,12 @@ const uz: Record<string, string> = {
   "~{h} ч": "~{h} soat",
   "GPS в приложении": "Ilovadagi GPS",
   "Отказаться от заказа": "Buyurtmadan voz kechish",
+  "Детали груза": "Yuk tafsilotlari",
+  "Предложений: {n}": "Takliflar: {n}",
+  "Водитель едет на погрузку": "Haydovchi yuklashga ketmoqda",
+  "Водитель везёт груз": "Haydovchi yukni olib ketmoqda",
+  "Водитель скоро выедет на погрузку.": "Haydovchi tez orada yuklashga yo'lga chiqadi.",
+  "Репутация": "Obro'",
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',
