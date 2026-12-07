@@ -92,6 +92,8 @@ const uz: Record<string, string> = {
   'Спереди, сбоку, сзади и кузов. До {n} фото.': 'Old, yon, orqa tomondan va kuzov. {n} tagacha rasm.',
   'Добавить ещё фото ({n}/{max})': "Yana rasm qo'shish ({n}/{max})",
   '{n} фото': '{n} ta rasm',
+  'Не закрывайте Logivo во время рейса: если Telegram свернуть надолго, GPS остановится.':
+    "Reys davomida Logivoni yopmang: Telegram uzoq yig'ilib tursa, GPS to'xtaydi.",
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',

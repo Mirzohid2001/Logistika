@@ -15,7 +15,7 @@ import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui
 import Icon from '../components/Icon';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { confirmDialog, haptic } from '../telegram';
-import { openNativeDriverOrder } from '../nativeApp';
+import { nativeHandoffAvailable, openNativeDriverOrder } from '../nativeApp';
 import { useAuth } from '../auth';
 import { formatTime, t, tMap } from '../i18n';
 import { openOrderTrackingChannel } from '../realtime/orderTracking';
@@ -561,10 +561,13 @@ function DriverActions({
           {sharing && (
             <div className="stack-sm mt-3">
               <p className="notice mb-0">
-                {atRisk
-                  ? t('Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.')
-                  : t('Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.')}
+                {!nativeHandoffAvailable()
+                  ? t('Не закрывайте Logivo во время рейса: если Telegram свернуть надолго, GPS остановится.')
+                  : atRisk
+                    ? t('Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.')
+                    : t('Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.')}
               </p>
+              {nativeHandoffAvailable() && (
               <button
                 type="button"
                 className="btn block"
@@ -575,6 +578,7 @@ function DriverActions({
               >
                 {t('Открыть Logivo app (фон GPS)')}
               </button>
+              )}
             </div>
           )}
           {code === 'in_progress' && (

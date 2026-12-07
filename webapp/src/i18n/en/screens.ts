@@ -71,6 +71,8 @@ const en: Record<string, string> = {
   'Спереди, сбоку, сзади и кузов. До {n} фото.': 'Front, side, back and the body. Up to {n} photos.',
   'Добавить ещё фото ({n}/{max})': 'Add more photos ({n}/{max})',
   '{n} фото': '{n} photos',
+  'Не закрывайте Logivo во время рейса: если Telegram свернуть надолго, GPS остановится.':
+    'Keep Logivo open during the trip: if Telegram stays minimized for long, GPS stops.',
   // FindCargo
   'Обновить': 'Refresh',
   'Сбросить фильтры': 'Reset filters',
