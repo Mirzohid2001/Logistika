@@ -781,3 +781,14 @@ button.avatar {
   display: grid; place-items: center; border: 2px solid var(--hint);
 }
 .step-mark.done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+/* Driver order screen: the trip at a glance (OrderDetail driver view). */
+.trip-card .route { font-size: var(--fs-lg); }
+.trip-next {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-top: 12px; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+.trip-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; border: 2px solid #fff; }
+.trip-dot.pickup { background: #22A979; }
+.trip-dot.dropoff { background: #F2A65A; }

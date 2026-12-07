@@ -109,6 +109,10 @@ const uz: Record<string, string> = {
   "Выберите «Транслировать геопозицию» на 8 часов": "«Jonli joylashuvni ulashish»ni 8 soatga tanlang",
   "Открыть чат с ботом": "Bot chatini ochish",
   "Mini App закроется и откроется чат. Заказ можно снова открыть кнопкой в чате.": "Mini App yopiladi va chat ochiladi. Buyurtmani chatdagi tugma orqali qayta ochishingiz mumkin.",
+  "~{h} ч {m} мин": "~{h} soat {m} daq",
+  "~{h} ч": "~{h} soat",
+  "GPS в приложении": "Ilovadagi GPS",
+  "Отказаться от заказа": "Buyurtmadan voz kechish",
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',
