@@ -10,6 +10,7 @@ import SOSButton from '../components/SOSButton';
 import TrackingSharePanel from '../components/TrackingSharePanel';
 import TrackMap from '../components/TrackMap';
 import RouteNav from '../components/RouteNav';
+import TelegramLiveShare from '../components/TelegramLiveShare';
 import TrustBadges from '../components/TrustBadges';
 import { reorderFromOrder } from '../api/growth';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
@@ -276,6 +277,7 @@ export default function OrderDetail() {
           </div>
           <TrackMap order={order} live={moving} liveFix={liveFix} />
           {isDriver && code !== 'completed' && <RouteNav order={order} />}
+          {isDriver && <TelegramLiveShare order={order} />}
           {moving && (
             <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
               <Icon name="pin" size={16} /> {t('Полная карта')}

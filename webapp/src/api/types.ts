@@ -178,6 +178,8 @@ export interface Order {
     photo?: string | null;
   } | null;
   tracking_share?: { token?: string | null; public_url?: string | null } | null;
+  /** Driver shares Telegram live location with the bot (backend telegram_live.py). */
+  telegram_live_location?: { active: boolean; until?: string | null; last_at?: string | null } | null;
 }
 
 /** Live driver fix from WS `location_update` (or seeded from order fields). */

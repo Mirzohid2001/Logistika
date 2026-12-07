@@ -9,6 +9,7 @@ descriptions with ``manage.py telegram_setup_bot``.
 from __future__ import annotations
 
 import hmac
+import logging
 import re
 from urllib.parse import urlencode
 
@@ -18,6 +19,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .telegram_bot import webapp_url
+
+logger = logging.getLogger(__name__)
 
 REFERRAL_RE = re.compile(r'^ref[_-]([A-Za-z0-9_-]{3,64})$', re.IGNORECASE)
 
@@ -123,6 +126,17 @@ class TelegramWebhookView(APIView):
         if not secret or not hmac.compare_digest(given.encode(), secret.encode()):
             return Response(status=403)
         update = request.data if isinstance(request.data, dict) else {}
-        message = update.get('message')
-        reply = welcome_reply(message) if isinstance(message, dict) else None
+        message = update.get('message') if isinstance(update.get('message'), dict) else None
+        edited = update.get('edited_message') if isinstance(update.get('edited_message'), dict) else None
+        if (message and message.get('location')) or (edited and edited.get('location')):
+            # A driver sharing (live) location: tracking, never the welcome text.
+            from apps.orders.telegram_live import handle_location_update
+
+            try:
+                reply = handle_location_update(update, language_of((message or edited).get('from')))
+            except Exception:
+                logger.exception('Telegram location update failed', extra={'event': 'tg_live_location_failed'})
+                reply = None
+            return Response(reply or {})
+        reply = welcome_reply(message) if message else None
         return Response(reply or {})

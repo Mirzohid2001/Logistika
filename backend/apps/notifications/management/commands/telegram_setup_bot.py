@@ -41,7 +41,8 @@ class Command(BaseCommand):
             'setWebhook',
             url=f'{base_url.rstrip("/")}/api/telegram/webhook/',
             secret_token=secret,
-            allowed_updates=['message'],
+            # edited_message carries every later point of a driver's live location.
+            allowed_updates=['message', 'edited_message'],
             drop_pending_updates=False,
         )
         if skip_descriptions:
