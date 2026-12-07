@@ -467,6 +467,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'apps.orders.tasks.check_stopped_drivers',
         'schedule': 300.0,
     },
+    'remind-drivers-live-location': {
+        'task': 'apps.orders.tasks.remind_drivers_live_location',
+        'schedule': 900.0,
+    },
     'generate-daily-operations-report': {
         'task': 'apps.orders.tasks.generate_daily_operations_report',
         'schedule': 86400.0,

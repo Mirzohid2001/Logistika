@@ -21,6 +21,14 @@ except ImportError:
 
 
 @task_decorator
+def remind_drivers_live_location():
+    """Ask drivers on a trip to share Telegram live location when we cannot see them."""
+    from .telegram_live import remind_trips_without_location
+
+    return remind_trips_without_location()
+
+
+@task_decorator
 def update_active_order_locations():
     active_orders = orders_eligible_for_tracking()
     

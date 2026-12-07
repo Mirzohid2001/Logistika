@@ -106,3 +106,69 @@ class TelegramLiveLocationTests(TestCase):
     def test_location_never_gets_the_welcome_text(self):
         data = self.post(location_update(41.3111, 69.2797, telegram_id=999)).json()
         self.assertNotIn('text', data)
+
+
+QUEUE = 'apps.notifications.telegram_bot.queue_user_notification'
+
+
+@override_settings(TELEGRAM_WEBHOOK_SECRET=SECRET, TELEGRAM_WEBAPP_URL='https://app.logivo.uz/')
+class TelegramLiveRemindersTests(TelegramLiveLocationTests):
+    """Bot reminders to share live location (Telegram never lets a bot start it)."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        from unittest.mock import patch
+
+        patcher = patch(QUEUE, return_value=True)
+        self.queue = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def texts(self):
+        return [call.args[2] for call in self.queue.call_args_list]
+
+    def set_status(self, code):
+        self.order.status = OrderStatus.objects.get(code=code)
+        self.order.save()
+
+    def test_assigned_order_reminds_once(self):
+        self.set_status('approved_by_client')
+        self.order.save()
+        texts = self.texts()
+        self.assertEqual(len(texts), 1)
+        self.assertIn(f'Заказ №{self.order.id} ваш', texts[0])
+        self.assertIn('Транслировать геопозицию', texts[0])
+
+    def test_trip_start_reminds_unless_already_sharing(self):
+        self.set_status('in_transit')
+        self.assertEqual(len(self.texts()), 1)
+        self.assertIn('трансляция геопозиции не включена', self.texts()[0])
+
+        cache.clear()
+        self.queue.reset_mock()
+        self.post(location_update(41.3, 69.2))
+        self.queue.reset_mock()
+        self.set_status('in_progress')
+        self.assertEqual(self.texts(), [])
+
+    def test_stopping_the_share_mid_trip_reminds(self):
+        self.post(location_update(41.3, 69.2))
+        cache.delete(f'tg_live_nag:{self.order.id}')
+        self.queue.reset_mock()
+        self.post(location_update(41.3, 69.2, edited=True, live_period=None))
+        self.assertEqual(len(self.texts()), 1)
+        self.assertIn('остановилась', self.texts()[0])
+
+    def test_periodic_reminder_skips_visible_drivers_and_throttles(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.orders.telegram_live import remind_trips_without_location
+
+        Order.objects.filter(pk=self.order.pk).update(driver_last_seen_at=timezone.now())
+        self.assertEqual(remind_trips_without_location(), 0)
+
+        Order.objects.filter(pk=self.order.pk).update(driver_last_seen_at=timezone.now() - timedelta(hours=1))
+        self.assertEqual(remind_trips_without_location(), 1)
+        self.assertEqual(remind_trips_without_location(), 0)  # once an hour at most

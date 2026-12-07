@@ -180,8 +180,103 @@ def handle_location_update(update: dict, lang: str = 'ru') -> dict | None:
             return None
         return {'method': 'sendMessage', 'chat_id': chat_id, 'text': REPLIES['no_order'][lang]}
 
+    was_sharing = _sharing_now(order)
     _remember(order, fix)
+    if was_sharing and not fix.is_live:
+        remind_sharing_stopped(order)
     if not _push_fix(order, driver, fix) or fix.edited:
         return None
     kind = 'live' if fix.is_live else 'single'
     return {'method': 'sendMessage', 'chat_id': chat_id, 'text': REPLIES[kind][lang].format(order=order.id)}
+
+
+# --- Reminders -------------------------------------------------------------
+# Telegram never lets a bot start live location for the user, so the bot
+# reminds the driver at the moments it matters. Users have no language field
+# yet, so reminders are bilingual like other bot texts for drivers.
+
+HOW_TO = (
+    "📎 → Joylashuv → «Jonli joylashuvni ulashish» → 8 soat\n"
+    "📎 → Геопозиция → «Транслировать геопозицию» → 8 часов"
+)
+REMINDERS = {
+    'assigned': (
+        "🚚 №{order} buyurtma sizniki! Yo'lga chiqishdan oldin shu chatda jonli joylashuvni yoqing — "
+        "navigatorda ham mijoz sizni ko'radi.\n"
+        "🚚 Заказ №{order} ваш! Перед выездом включите в этом чате трансляцию геопозиции — "
+        "клиент будет видеть вас и в навигаторе."
+    ),
+    'trip': (
+        "📍 №{order} reys boshlandi, lekin jonli joylashuv yoqilmagan. Mijoz sizni ko'rmayapti.\n"
+        "📍 Рейс №{order} начался, но трансляция геопозиции не включена. Клиент вас не видит."
+    ),
+    'stopped': (
+        "⚠️ №{order} reys davom etmoqda, jonli joylashuv to'xtadi. Iltimos, qayta yoqing.\n"
+        "⚠️ Рейс №{order} ещё идёт, а трансляция геопозиции остановилась. Включите её снова."
+    ),
+}
+# One trip reminder per hour at most, whatever triggered it.
+NAG_TTL = 60 * 60
+ASSIGNED_TTL = 7 * 24 * 60 * 60
+# GPS from any source (Mini App in front, mobile app) this recent means the
+# client already sees the driver: no need to ask for live location.
+FRESH_FIX_SECONDS = 10 * 60
+
+
+def _send_reminder(order: Order, kind: str) -> bool:
+    from apps.notifications.telegram_bot import queue_user_notification
+
+    driver = order.driver
+    if driver is None or not getattr(driver, 'telegram_id', None):
+        return False
+    text = f'{REMINDERS[kind].format(order=order.id)}\n\n{HOW_TO}'
+    return queue_user_notification(driver, '', text, order_id=order.id)
+
+
+def _sharing_now(order: Order) -> bool:
+    status = live_status(order.id)
+    return bool(status and status.get('active'))
+
+
+def remind_on_status(order: Order) -> None:
+    """Called on every Order save; sends at most once per order and status."""
+    if not order.driver_id:
+        return
+    code = getattr(order.status, 'code', '')
+    if code == 'approved_by_client':
+        if cache.add(f'tg_live_remind:{order.id}:assigned', 1, ASSIGNED_TTL):
+            _send_reminder(order, 'assigned')
+    elif code in ('in_progress', 'in_transit'):
+        if _sharing_now(order) or not cache.add(f'tg_live_remind:{order.id}:trip', 1, ASSIGNED_TTL):
+            return
+        if cache.add(f'tg_live_nag:{order.id}', 1, NAG_TTL):
+            _send_reminder(order, 'trip')
+
+
+def remind_sharing_stopped(order: Order) -> None:
+    if getattr(order.status, 'code', '') not in ('in_progress', 'in_transit'):
+        return
+    if cache.add(f'tg_live_nag:{order.id}', 1, NAG_TTL):
+        _send_reminder(order, 'stopped')
+
+
+def remind_trips_without_location(now: datetime | None = None) -> int:
+    """Periodic: active trips whose driver is invisible and not sharing."""
+    from django.utils import timezone
+
+    now = now or timezone.now()
+    fresh_since = now - timedelta(seconds=FRESH_FIX_SECONDS)
+    sent = 0
+    orders = (
+        Order.objects.filter(status__code__in=('in_progress', 'in_transit'), driver__telegram_id__isnull=False)
+        .select_related('status', 'driver')
+    )
+    for order in orders:
+        if order.driver_last_seen_at and order.driver_last_seen_at >= fresh_since:
+            continue
+        if _sharing_now(order):
+            continue
+        if cache.add(f'tg_live_nag:{order.id}', 1, NAG_TTL):
+            kind = 'stopped' if live_status(order.id) else 'trip'
+            sent += int(_send_reminder(order, kind))
+    return sent
