@@ -5,6 +5,26 @@ import { Orders } from '../api/endpoints';
 import type { LiveFix, Order, TrackPoint } from '../api/types';
 import { formatDate, t } from '../i18n';
 import { appendLiveTrackPoint, mergeLocationTracks } from '../realtime/trackingUpdates';
+import {
+  activeRouteStop,
+  driverNavPhase,
+  nearestProgressOnRoute,
+  phaseLabel,
+  plannedRoute,
+  sortedStops,
+  splitRouteByProgress,
+  stopPoint,
+  type LatLng,
+} from '../realtime/routeGeometry';
+
+// Mobile theme colours (mobile/src/theme/colors.ts, LogistikaPolyline, RoutePin).
+const COLORS = {
+  primary: '#18C5C8',
+  traveled: '#A8B4C4',
+  pickup: '#22A979',
+  dropoff: '#F2A65A',
+  done: '#51656E',
+};
 
 /** History poll — WS drives the live marker; REST fills the polyline. */
 const HISTORY_POLL_MS = 30_000;
@@ -69,7 +89,8 @@ export default function TrackMap({
   const layer = useRef<L.LayerGroup | null>(null);
   const driverMarker = useRef<L.Marker | null>(null);
   const fitted = useRef(false);
-  const fittedStops = useRef('');
+  const fittedRoute = useRef('');
+  const [following, setFollowing] = useState(true);
   const follow = useRef(true);
   const liveFixRef = useRef(liveFix);
   liveFixRef.current = liveFix;
@@ -109,6 +130,7 @@ export default function TrackMap({
     layer.current = L.layerGroup().addTo(map.current);
     map.current.on('dragstart', () => {
       follow.current = false;
+      setFollowing(false);
     });
     return () => {
       map.current?.remove();
@@ -117,69 +139,97 @@ export default function TrackMap({
     };
   }, []);
 
-  // Stops + historical polyline (driver marker is managed separately for live updates).
+  // Route + stops, drawn the way the mobile driver map does (OrderTrackingScreen):
+  // planned route split into traveled (grey) and remaining (brand colour), numbered
+  // stop pins with the current one highlighted, and the raw GPS track only when
+  // there is no planned route. The driver marker is managed separately below.
   useEffect(() => {
     const m = map.current;
     const group = layer.current;
     if (!m || !group) return;
     group.clearLayers();
-    const bounds: L.LatLngExpression[] = [];
 
-    // Pickup/delivery show right away — they must not wait for the GPS history.
-    const stops = (order.route_stops ?? [])
-      .filter((s) => s.lat != null && s.lng != null)
-      .sort((a, b) => a.sequence - b.sequence);
-    const stopLine = stops.map((s) => [Number(s.lat), Number(s.lng)] as L.LatLngTuple);
-    if (stopLine.length > 1) {
-      L.polyline(stopLine, { color: '#5B6B7A', weight: 3, opacity: 0.7, dashArray: '6 8' }).addTo(group);
+    const planned = plannedRoute(order);
+    // API returns newest first.
+    const track = [...(points ?? [])].reverse().map((p) => [Number(p.lat), Number(p.lng)] as LatLng);
+    const fix = liveFixRef.current;
+    const driver: LatLng | null =
+      fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lng)
+        ? [fix.lat, fix.lng]
+        : track.length
+          ? track[track.length - 1]
+          : null;
+
+    const split = splitRouteByProgress(planned, driver && planned.length > 1 ? nearestProgressOnRoute(planned, driver) : 0);
+    if (split.traveled.length > 1) {
+      L.polyline(split.traveled, { color: COLORS.traveled, weight: 6.5, opacity: 0.62 }).addTo(group);
     }
-    stops.forEach((stop, i) => {
-      const ll = stopLine[i];
-      bounds.push(ll);
-      const pickup = stop.stop_type === 'pickup';
-      L.marker(ll, { icon: stopIcon(String.fromCharCode(65 + i), pickup ? '#2E7D32' : '#C62828'), zIndexOffset: 400 })
-        .bindTooltip(
-          pickup
+    if (split.remaining.length > 1) {
+      L.polyline(split.remaining, { color: '#fff', weight: 11, opacity: 1 }).addTo(group);
+      L.polyline(split.remaining, { color: COLORS.primary, weight: 7, opacity: 1 }).addTo(group);
+    }
+
+    const active = activeRouteStop(order.route_stops);
+    const phase = driverNavPhase(order.status.code);
+    const activePoint = active ? stopPoint(active) : null;
+    if (split.remaining.length < 2 && driver && activePoint) {
+      L.polyline([driver, activePoint], {
+        color: phase === 'to_destination' ? COLORS.dropoff : COLORS.primary,
+        weight: 7,
+      }).addTo(group);
+    }
+    if (planned.length < 2 && track.length > 1) {
+      L.polyline(track, { color: COLORS.primary, weight: 5.5, opacity: 0.95 }).addTo(group);
+    }
+
+    sortedStops(order.route_stops).forEach((stop, i) => {
+      const ll = stopPoint(stop);
+      if (!ll) return;
+      const isActive = active != null && active.sequence === stop.sequence;
+      const color =
+        stop.status === 'completed'
+          ? COLORS.done
+          : isActive
+            ? COLORS.primary
+            : stop.stop_type === 'pickup'
+              ? COLORS.pickup
+              : COLORS.dropoff;
+      const marker = L.marker(ll, { icon: stopIcon(String(i + 1), color), zIndexOffset: isActive ? 450 : 400 });
+      if (isActive) {
+        marker.bindTooltip(t('Текущая точка'), { permanent: true, direction: 'top', offset: [0, -14] });
+      } else {
+        marker.bindTooltip(
+          stop.stop_type === 'pickup'
             ? t('Погрузка: {address}', { address: stop.address })
             : t('Выгрузка: {address}', { address: stop.address }),
-        )
-        .addTo(group);
-    });
-    const stopsKey = stopLine.map((p) => p.join(',')).join(';');
-
-    // API returns newest first.
-    const path = [...(points ?? [])].reverse().map((p) => [Number(p.lat), Number(p.lng)] as L.LatLngTuple);
-    if (path.length) {
-      L.polyline(path, { color: '#18C5C8', weight: 4, opacity: 0.85 }).addTo(group);
-      bounds.push(...path);
-      const head = path[path.length - 1];
-      // Prefer live WS fix for marker; otherwise follow the newest history point.
-      const fix = liveFixRef.current;
-      const markerAt: L.LatLngExpression =
-        fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lng) ? [fix.lat, fix.lng] : head;
-      if (!driverMarker.current) {
-        driverMarker.current = L.marker(markerAt, {
-          icon: driverIcon(fix?.heading),
-          zIndexOffset: 500,
-        })
-          .bindTooltip(t('Водитель'))
-          .addTo(m);
-      } else if (!fix) {
-        driverMarker.current.setLatLng(head);
+        );
       }
+      marker.addTo(group);
+    });
+
+    if (track.length && !driverMarker.current) {
+      driverMarker.current = L.marker(driver ?? track[track.length - 1], {
+        icon: driverIcon(fix?.heading),
+        zIndexOffset: 500,
+      })
+        .bindTooltip(t('Водитель'))
+        .addTo(m);
+    } else if (driverMarker.current && !fix && track.length) {
+      driverMarker.current.setLatLng(track[track.length - 1]);
     }
 
-    // Fit once, and again when the stops first appear, so both A and B stay on screen
-    // even if a live fix already zoomed the map onto the driver.
-    const fix = liveFixRef.current;
-    if (fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lng)) bounds.push([fix.lat, fix.lng]);
-    if (bounds.length && (!fitted.current || (stopsKey && fittedStops.current !== stopsKey))) {
+    // Mobile mapRegion: the whole route plus the driver. Refit when the route first
+    // appears, so a live fix that zoomed onto the driver never hides A and B.
+    const bounds: LatLng[] = planned.length ? [...planned] : [...track];
+    if (driver) bounds.push(driver);
+    const routeKey = planned.map((p) => p.join(',')).join(';');
+    if (bounds.length && (!fitted.current || (routeKey && fittedRoute.current !== routeKey))) {
       fitted.current = true;
-      fittedStops.current = stopsKey;
+      fittedRoute.current = routeKey;
       if (bounds.length === 1) m.setView(bounds[0], 12);
-      else m.fitBounds(L.latLngBounds(bounds), { padding: [28, 28] });
+      else m.fitBounds(L.latLngBounds(bounds), { padding: [36, 36] });
     }
-  }, [points, order.route_stops]);
+  }, [points, order, liveFix?.lat, liveFix?.lng]);
 
   // Live marker — updates on every WS fix without redrawing the track.
   useEffect(() => {
@@ -206,9 +256,27 @@ export default function TrackMap({
   const latestAt = liveFix?.at ?? points?.[0]?.timestamp;
   const hasDriver = Boolean(liveFix) || Boolean(points?.[0]);
 
+  const phase = phaseLabel(order);
+  const recenter = () => {
+    const m = map.current;
+    const at = driverMarker.current?.getLatLng();
+    if (!m || !at) return;
+    follow.current = true;
+    setFollowing(true);
+    m.setView(at, Math.max(m.getZoom(), 13), { animate: true });
+  };
+
   return (
     <div className="card map-card">
-      <div ref={box} className="map" />
+      <div className="map-wrap">
+        <div ref={box} className="map" />
+        {phase && <span className="map-phase">{phase}</span>}
+        {!following && hasDriver && (
+          <button type="button" className="map-recenter" onClick={recenter}>
+            {t('Ко мне')}
+          </button>
+        )}
+      </div>
       <div className="row between small" style={{ padding: '10px 2px 0' }}>
         <span className="muted">
           {points === null && !liveFix

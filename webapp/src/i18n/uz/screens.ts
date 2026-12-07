@@ -94,10 +94,11 @@ const uz: Record<string, string> = {
   '{n} фото': '{n} ta rasm',
   'Не закрывайте Logivo во время рейса: если Telegram свернуть надолго, GPS остановится.':
     "Reys davomida Logivoni yopmang: Telegram uzoq yig'ilib tursa, GPS to'xtaydi.",
-  'Едем на погрузку': 'Yuklash joyiga boramiz',
-  'Едем на выгрузку': 'Tushirish joyiga boramiz',
-  'Яндекс Карты': 'Yandex Xaritalar',
-  'Google Maps': 'Google Maps',
+  'К погрузке': 'Yuklashga',
+  'К назначению': 'Yetkazishga',
+  'Текущая точка': 'Joriy nuqta',
+  'Навигация': 'Navigatsiya',
+  'Ко мне': 'Menga qayt',
   // FindCargo
   'Обновить': 'Yangilash',
   'Сбросить фильтры': 'Filtrlarni tozalash',

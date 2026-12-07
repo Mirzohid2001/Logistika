@@ -275,7 +275,7 @@ export default function OrderDetail() {
             {moving ? t('Где груз') : code === 'completed' ? t('Трек поездки') : t('Маршрут')}
           </div>
           <TrackMap order={order} live={moving} liveFix={liveFix} />
-          {isDriver && code !== 'completed' && <RouteNav stops={order.route_stops} />}
+          {isDriver && code !== 'completed' && <RouteNav order={order} />}
           {moving && (
             <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
               <Icon name="pin" size={16} /> {t('Полная карта')}
