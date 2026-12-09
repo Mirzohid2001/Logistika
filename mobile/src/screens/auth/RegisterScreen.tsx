@@ -13,17 +13,37 @@ import { errorService } from '../../services/errorService';
 import { toastService } from '../../services/toastService';
 import { spacing } from '../../theme';
 import { useAppTheme } from '../../theme/useAppTheme';
+import { TELEGRAM_MOBILE_AUTH_ENABLED } from '../../config/auth';
 
 const RegisterScreen = () => {
   const [isDriver, setIsDriver] = useState(false);
   const [companyInn, setCompanyInn] = useState('');
   const [loading, setLoading] = useState(false);
-  const [usePassword, setUsePassword] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
+  const [usePhone, setUsePhone] = useState(false);
   const navigation = useNavigation();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const passwordAvailable = useAuthMethods()?.password_registration === true;
-  const showPassword = passwordAvailable && usePassword;
+  const methods = useAuthMethods();
+  const smsAvailable = methods?.password_registration === true;
+  const usernameAvailable = !TELEGRAM_MOBILE_AUTH_ENABLED && methods?.username_registration === true;
+  const canSwitchToPhone = smsAvailable && (TELEGRAM_MOBILE_AUTH_ENABLED || usernameAvailable);
+  const showPhone = smsAvailable && (usePhone || !canSwitchToPhone);
+  const showUsername = usernameAvailable && !showPhone;
+  const showTelegram = TELEGRAM_MOBILE_AUTH_ENABLED && !showPhone;
+  const showRegistrationFields = showPhone || showUsername || showTelegram;
+  const methodLabel = showPhone
+    ? TELEGRAM_MOBILE_AUTH_ENABLED ? 'auth.backToTelegramRegistration' : 'auth.usernameRegisterAction'
+    : 'auth.passwordRegisterAction';
+
+  let subtitle = 'auth.registrationUnavailable';
+  if (showUsername) {
+    subtitle = 'auth.usernameRegistrationSubtitle';
+  } else if (TELEGRAM_MOBILE_AUTH_ENABLED) {
+    subtitle = smsAvailable ? 'auth.registrationMethodsSubtitle' : 'auth.telegramRegisterSubtitle';
+  } else if (showPhone) {
+    subtitle = 'auth.phoneRegistrationSubtitle';
+  }
 
   const handleRegister = async () => {
     const inn = companyInn.replace(/\D/g, '');
@@ -55,17 +75,18 @@ const RegisterScreen = () => {
   };
 
   return (
-    <AuthLayout
-      title={t('auth.register')}
-      subtitle={t(passwordAvailable ? 'auth.registrationMethodsSubtitle' : 'auth.telegramRegisterSubtitle')}>
-      <AuthRoleSelector
-        isDriver={isDriver}
-        onChange={setIsDriver}
-        clientLabel={t('profile.client')}
-        driverLabel={t('profile.driver')}
-      />
+    <AuthLayout title={t('auth.register')} subtitle={t(subtitle)}>
+      {showRegistrationFields && (
+        <AuthRoleSelector
+          isDriver={isDriver}
+          onChange={setIsDriver}
+          clientLabel={t('profile.client')}
+          driverLabel={t('profile.driver')}
+          disabled={loading || formBusy}
+        />
+      )}
 
-      {!isDriver && (
+      {showRegistrationFields && !isDriver && (
         <Input
           label={t('auth.companyInn')}
           value={companyInn}
@@ -74,12 +95,20 @@ const RegisterScreen = () => {
           keyboardType="number-pad"
           maxLength={9}
           autoCapitalize="none"
+          editable={!loading && !formBusy}
         />
       )}
 
-      {showPassword ? (
-        <PasswordRegistrationForm isDriver={isDriver} companyInn={companyInn} />
-      ) : (
+      {(showPhone || showUsername) && (
+        <PasswordRegistrationForm
+          key={showPhone ? 'phone' : 'username'}
+          mode={showPhone ? 'phone' : 'username'}
+          isDriver={isDriver}
+          companyInn={companyInn}
+          onBusyChange={setFormBusy}
+        />
+      )}
+      {showTelegram && (
         <>
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
             {t('auth.telegramRegisterHint')}
@@ -94,11 +123,11 @@ const RegisterScreen = () => {
         </>
       )}
 
-      {passwordAvailable && (
+      {canSwitchToPhone && (
         <Button
-          title={t(showPassword ? 'auth.backToTelegramRegistration' : 'auth.passwordRegisterAction')}
-          onPress={() => setUsePassword(!showPassword)}
-          disabled={loading}
+          title={t(methodLabel)}
+          onPress={() => setUsePhone(!showPhone)}
+          disabled={loading || formBusy}
           variant="outline"
           style={styles.methodButton}
         />

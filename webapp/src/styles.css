@@ -734,6 +734,15 @@ button.card.notif {
   display: grid; place-items: center; border: 0; border-radius: 50%;
   background: rgba(0, 0, 0, .6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
 }
+.document-thumb { position: relative; flex: none; }
+.document-thumb img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-sm); }
+.document-thumb .document-thumb-remove {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  color: #fff;
+  background: rgb(0 0 0 / 75%);
+}
 .vehicle-photo { width: 64px; height: 64px; border-radius: var(--r-md); object-fit: cover; flex: none; align-self: flex-start; }
 .vehicle-photo.placeholder { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
 .item-row { align-items: flex-start; }

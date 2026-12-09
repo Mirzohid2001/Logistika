@@ -16,6 +16,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.advertisements.models import Advertisement
+from apps.common.moderation import objectionable_text
 from apps.locations.models import City
 
 from .models import CargoImportAccount, CargoImportSource, ImportedCargoPost
@@ -154,6 +155,8 @@ def import_posts(posts: list[RawPost], *, cities: CityIndex | None = None, now: 
         fingerprint = text_fingerprint(post.text)
         url = f'https://t.me/{source.username}/{post.message_id}'
         load, reason = parse_post(post.text, cities, ignore_usernames=(source.username,))
+        if load is not None and objectionable_text(post.text):
+            load, reason = None, 'objectionable_content'
         if load is not None and now - post.posted_at > MAX_POST_AGE:
             load, reason = None, 'too_old'
         status = ImportedCargoPost.STATUS_SKIPPED

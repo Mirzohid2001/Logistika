@@ -37,6 +37,7 @@ import { reverseGeocodeAddress, geocodeAddress, cityFallbackCoordinate } from '.
 import Geolocation from 'react-native-geolocation-service';
 import { getMediaUrl } from '../../services/api';
 import { promptMarketplaceGateError } from '../../utils/marketplaceGate';
+import { getApiErrorCode } from '../../utils/apiErrorCode';
 
 const COORDS_IN_ADDRESS_RE = /\((-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)\s*$/;
 
@@ -1041,6 +1042,10 @@ const CreateAdvertisementScreen = () => {
           navigation: navigation as any,
         })
       ) {
+        return;
+      }
+      if (getApiErrorCode(error) === 'objectionable_content') {
+        Alert.alert(t('common.error'), t('moderation.rejectedText'));
         return;
       }
       const responseData = error?.response?.data;

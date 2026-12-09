@@ -8,6 +8,7 @@ import {
   Alert,
   Image,
   RefreshControl,
+  Linking,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { launchImageLibrary, ImagePickerResponse } from 'react-native-image-picker';
@@ -34,6 +35,7 @@ import { useChatBadge } from '../context/ChatBadgeContext';
 import { useThemePreference } from '../context/ThemeContext';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { ProfileMenuSection, ProfileMenuItem } from '../components/profile/ProfileMenu';
+import { DeleteAccountLink } from '../components/profile/DeleteAccountLink';
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
@@ -50,6 +52,12 @@ const ProfileScreen = () => {
   const [email, setEmail] = useState(user?.email || '');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [inlineBanner, setInlineBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const openLogivoPage = (page: 'privacy' | 'support') => {
+    void Linking.openURL(`https://logivo.uz/${page}/`).catch(() => {
+      toastService.error(t('authLayout.linkOpenFailed'));
+    });
+  };
 
   const getPrimaryRole = () => {
     if (!user) {return null;}
@@ -224,7 +232,13 @@ const ProfileScreen = () => {
         <Text style={styles.name}>
           {user.first_name} {user.last_name}
         </Text>
-        <Text style={styles.phone}>{user.phone}</Text>
+        {(user.username || user.phone) ? (
+          <Text
+            style={styles.phone}
+            accessibilityLabel={user.username ? t('auth.profileUsername', {username: user.username}) : undefined}>
+            {user.username || user.phone}
+          </Text>
+        ) : null}
         {user.is_client && user.company_inn && (
           <Text style={styles.email}>
             {t('auth.companyInn')}: {user.company_inn}
@@ -689,6 +703,20 @@ const ProfileScreen = () => {
 
       <ProfileMenuSection title={t('profile.menuSections.legal')}>
         <ProfileMenuItem
+          icon="help-outline"
+          iconColor={colors.primary}
+          iconBackground={colors.primaryGlow}
+          label={t('authLayout.support')}
+          onPress={() => openLogivoPage('support')}
+        />
+        <ProfileMenuItem
+          icon="privacy-tip"
+          iconColor={colors.textSecondary}
+          iconBackground={colors.backgroundTertiary}
+          label={t('authLayout.privacyPolicy')}
+          onPress={() => openLogivoPage('privacy')}
+        />
+        <ProfileMenuItem
           icon="article"
           iconColor={colors.textSecondary}
           iconBackground={colors.backgroundTertiary}
@@ -729,6 +757,7 @@ const ProfileScreen = () => {
         )}
       </ProfileMenuSection>
 
+      {!user?.account?.is_staff && <DeleteAccountLink />}
       <Button
         title={t('profile.logout')}
         onPress={handleLogout}

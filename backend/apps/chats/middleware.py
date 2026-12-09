@@ -35,7 +35,7 @@ class JWTAuthMiddleware(BaseMiddleware):
     @database_sync_to_async
     def get_user(self, user_id):
         try:
-            return User.objects.get(id=user_id)
+            return User.objects.get(pk=user_id, is_active=True, is_blocked=False)
         except User.DoesNotExist:
             return None
 

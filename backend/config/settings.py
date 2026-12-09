@@ -66,6 +66,7 @@ SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER = config(
     'SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER', default=True, cast=bool
 )
 SMS_VERIFICATION_REQUIRED = config('SMS_VERIFICATION_REQUIRED', default=True, cast=bool)
+USERNAME_REGISTRATION_ENABLED = config('USERNAME_REGISTRATION_ENABLED', default=False, cast=bool)
 
 # Password registration also requires SMS verification and Eskiz configuration.
 TELEGRAM_ONLY_REGISTRATION = config('TELEGRAM_ONLY_REGISTRATION', default=False, cast=bool)
@@ -331,6 +332,7 @@ AUTH_USER_MODEL = 'users.User'
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
+    'apps.users.auth_backends.LoginNameBackend',
 ]
 
 REST_FRAMEWORK = {

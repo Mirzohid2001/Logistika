@@ -3,15 +3,18 @@ import logging
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.contrib.auth import get_user_model
+from apps.common.moderation import pair_blocked
 from apps.subscriptions.services import (
     subscriptions_enforced,
     user_has_marketplace_access,
     user_requires_subscription,
 )
 from apps.users.permissions import can_access_chat
+from apps.users.enforcement import user_is_marketplace_banned
 
 from .models import Chat, Message
 from .serializers import MessageSerializer
+from .ws_auth import account_ws_group, is_active_ws_account
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -36,6 +39,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
+        self.account_group_name = account_ws_group(self.user.pk)
+        await self.channel_layer.group_add(self.account_group_name, self.channel_name)
+        if not await is_active_ws_account(self.user.pk):
+            await self.close()
+            return
         await self.accept()
 
         await self.channel_layer.group_send(
@@ -46,7 +54,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }
         )
 
+    async def account_deleted(self, event):
+        await self.close()
+
     async def disconnect(self, close_code):
+        if hasattr(self, 'account_group_name'):
+            await self.channel_layer.group_discard(self.account_group_name, self.channel_name)
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.channel_name
@@ -91,13 +104,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def chat_message(self, event):
         message_data = event['message']
+        if await self.user_blocks_contact(message_data.get('sender', {}).get('id')):
+            return
         await self.send(text_data=json.dumps({
             'type': 'new_message',
             'message': message_data,
         }))
 
     async def typing_indicator(self, event):
-        if event['user_id'] != self.user.id:
+        if event['user_id'] != self.user.id and not await self.user_blocks_contact(event['user_id']):
             await self.send(text_data=json.dumps({
                 'type': 'typing',
                 'user_id': event['user_id'],
@@ -106,7 +121,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }))
 
     async def user_online(self, event):
-        if event['user_id'] != self.user.id:
+        if event['user_id'] != self.user.id and not await self.user_blocks_contact(event['user_id']):
             await self.send(text_data=json.dumps({
                 'type': 'user_status',
                 'user_id': event['user_id'],
@@ -114,7 +129,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }))
 
     async def user_offline(self, event):
-        if event['user_id'] != self.user.id:
+        if event['user_id'] != self.user.id and not await self.user_blocks_contact(event['user_id']):
             await self.send(text_data=json.dumps({
                 'type': 'user_status',
                 'user_id': event['user_id'],
@@ -122,12 +137,16 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }))
 
     @database_sync_to_async
+    def user_blocks_contact(self, other_id):
+        return bool(other_id and self.user.id != other_id and pair_blocked(self.user.id, other_id))
+
+    @database_sync_to_async
     def can_join_chat(self) -> bool:
         try:
             chat = Chat.objects.get(pk=self.chat_id)
         except Chat.DoesNotExist:
             return False
-        if not can_access_chat(self.user, chat):
+        if user_is_marketplace_banned(self.user) or not can_access_chat(self.user, chat):
             return False
         if subscriptions_enforced() and user_requires_subscription(self.user):
             if not user_has_marketplace_access(self.user):

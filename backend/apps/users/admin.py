@@ -16,7 +16,7 @@ from apps.common.admin_review import (
     VerificationStatusFilter,
 )
 from config.admin import admin_site
-from .models import User, DriverDocument, DeviceFcmToken, Company
+from .models import AccountDeletionRequest, User, DriverDocument, DeviceFcmToken, Company
 
 REVIEW_FIELDSET = (
     'Проверка документов',
@@ -234,3 +234,29 @@ class CompanyAdmin(admin.ModelAdmin):
     list_display = ['inn', 'name', 'director_name', 'phone', 'mfo']
     search_fields = ['inn', 'name', 'director_name', 'bank_account']
     readonly_fields = ['created_at', 'updated_at']
+
+
+
+@admin.register(AccountDeletionRequest, site=admin_site)
+class AccountDeletionRequestAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'requested_at', 'blockers', 'account_removed_at', 'completed_at')
+    list_filter = ('requested_at', 'account_removed_at', 'completed_at')
+    readonly_fields = ('user', 'requested_at', 'blockers', 'account_removed_at', 'completed_at')
+    fields = readonly_fields
+    actions = ('retry_deletion',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(
+        permissions=['change'],
+        description='Retry selected account deletions after resolving any listed blockers',
+    )
+    def retry_deletion(self, request, queryset):
+        from .account_deletion import retry_account_deletion
+
+        completed = sum(retry_account_deletion(item).completed_at is not None for item in queryset)
+        self.message_user(request, f'Completed account deletions: {completed}')

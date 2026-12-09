@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { AppHeader } from '../../components/AppHeader';
+import { ReportContentButton } from '../../components/ReportContentButton';
 import { SkeletonCard } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { ScreenBackground } from '../../components/ScreenBackground';
@@ -399,6 +400,9 @@ const AdvertisementDetailScreen = () => {
     <ScreenBackground>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <AppHeader variant="hero" title={advertisement.title || t('advertisements.advertisementDetail')} />
+      {user && advertisement.client_user?.id !== user.id && (
+        <ReportContentButton kind="listing" targetId={advertisement.id} />
+      )}
       <DriverVerificationBanner />
       {photoUri && (
         <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />

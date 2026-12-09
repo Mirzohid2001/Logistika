@@ -35,6 +35,7 @@ urlpatterns = [
     path('api/content/', include('apps.content.urls')),
     path('api/payments/', include('apps.payments.urls')),
     path('api/chats/', include('apps.chats.urls')),
+    path('api/moderation/', include('apps.common.moderation_urls')),
     path('api/ratings/', include('apps.ratings.urls')),
     path('api/dispatcher/', include('apps.dispatcher.urls')),
     path('api/updater/', include('apps.updater.urls')),

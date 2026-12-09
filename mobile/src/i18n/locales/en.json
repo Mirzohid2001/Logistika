@@ -36,6 +36,21 @@
     "all": "All"
   },
   "auth": {
+    "username": "Username",
+    "usernameOrPhone": "Username or phone number",
+    "usernameLoginSubtitle": "Sign in with your username or phone number and password.",
+    "usernameRegistrationSubtitle": "Choose a username and password for your Logivo account.",
+    "usernameRegisterAction": "Sign up with a username",
+    "usernameFormat": "Use 4–24 characters, starting with a Latin letter. Use Latin letters, digits, periods, underscores or hyphens.",
+    "usernameAlreadyRegistered": "That username is already taken. Choose another.",
+    "invalidPasswordIdentifier": "Enter a valid username or Uzbekistan phone number.",
+    "registrationUnavailable": "Registration is currently unavailable. Try again later.",
+    "passwordHelpSubtitle": "Get help signing in to your Logivo account.",
+    "usernameRecoveryBody": "Contact Logivo support for help accessing your account.",
+    "profileUsername": "Username {{username}}",
+    "phoneLoginSubtitle": "Sign in with your phone number and password.",
+    "phoneRegistrationSubtitle": "Create a Logivo account using an SMS code.",
+    "smsResetUnavailable": "SMS password reset is temporarily unavailable. You can reach Logivo through Support.",
     "passwordRegisterAction": "Sign up by phone",
     "registrationMethodsSubtitle": "Sign up by phone or with Telegram",
     "loginMethodsSubtitle": "Sign in by phone or with Telegram",
@@ -373,6 +388,21 @@
     "noNewsMessage": "No news available yet",
     "loadError": "Could not load news article"
   },
+  "moderation": {
+    "report": "Report content",
+    "reportMessage": "Report message",
+    "reportConfirm": "Send this content to Logivo for review?",
+    "reportSent": "Report sent to Logivo.",
+    "reportError": "Could not send the report. Try again.",
+    "messageReportHint": "Touch and hold a received message, then choose Report message.",
+    "blockUser": "Block user",
+    "unblockUser": "Unblock user",
+    "blockConfirm": "Neither of you will be able to send new messages to the other. You can still view the order.",
+    "unblockConfirm": "Do you want to remove your block on this user?",
+    "blockError": "Could not update the block. Try again.",
+    "chatBlocked": "Messaging is disabled in this conversation.",
+    "rejectedText": "Remove the offensive language and try again."
+  },
   "uploadDocuments": {
     "title": "Upload documents",
     "description": "Please upload the following documents:",
@@ -382,13 +412,20 @@
     "note": "All documents are reviewed by an admin. You can bid on loads only after approval.",
     "documentLabel": "Document {{number}}",
     "pickImage": "+ Upload image",
-    "addDocument": "+ Add document",
+    "addDocument": "+ Add photos",
     "submit": "Upload",
     "remove": "Remove",
     "minOneDocument": "Please upload at least one document",
     "uploadSuccess": "Documents uploaded. Awaiting admin approval.",
     "uploadError": "Failed to upload documents",
-    "existingDocuments": "Previously uploaded documents"
+    "existingDocuments": "Previously uploaded documents",
+    "replaceRejected": "Upload a new set of photos to replace the rejected set.",
+    "selectedPhotos": "Photos selected: {{selected}} of {{limit}}",
+    "selectionLimit": "You can upload up to {{limit}} photos now",
+    "accountPhotoLimit": "You have already uploaded the maximum of {{limit}} document photos",
+    "pickError": "Could not open the photo. Try selecting it again.",
+    "unsupportedPhoto": "Choose a photo in JPG, PNG or WebP format",
+    "photoTooLarge": "Each photo must be 10 MB or smaller"
   },
   "dispatcherDashboard": {
     "totalOrders": "Total orders",
@@ -932,6 +969,7 @@
     }
   },
   "subscriptions": {
+    "purchaseUnavailable": "Subscription purchases are currently unavailable.",
     "title": "Subscription",
     "headerHint": "Subscription required for platform access",
     "subtitle": "Activate a subscription for your role to use Logivo.",
@@ -1936,6 +1974,9 @@
     "defaultTitle": "Content"
   },
   "authLayout": {
+    "privacyPolicy": "Privacy policy",
+    "support": "Support",
+    "linkOpenFailed": "Could not open the page. Please try again.",
     "secureLogin": "Secure sign-in · SMS verification"
   },
   "features": {
@@ -2242,6 +2283,39 @@
     "notePlaceholder": "Enter note text...",
     "returnsClassifyTitle": "Classify return quality",
     "pickPhoto": "Pick photo"
+  },
+  "accountDeletion": {
+    "standardTiming": "Without open shipments or unsettled funds, account removal usually happens when you confirm. File cleanup can take longer if storage is temporarily unavailable.",
+    "pendingTiming": "There is no fixed completion date while a shipment, payment, or balance still needs to be settled.",
+    "receiptLink": "To see when deletion is complete, use Check deletion status on this device’s sign-in screen within 90 days.",
+    "receiptSaveError": "The deletion status receipt could not be saved on this device.",
+    "checkStatus": "Check deletion status",
+    "checkingReceipt": "Checking your deletion request…",
+    "checkAgain": "Check again",
+    "receiptStatus": {
+      "pending": "Deletion is still pending.",
+      "completed": "Your account deletion is complete.",
+      "unavailable": "The deletion receipt is unavailable or has expired.",
+      "error": "Could not check deletion status. Please try again."
+    },
+    "title": "Delete Account",
+    "description": "Permanently delete your Logivo account, profile, uploaded verification documents, and Telegram sign-in link.",
+    "retention": "Some shipment and payment records may be retained to document past transactions, settle disputes, or meet legal obligations.",
+    "privacy": "Privacy policy",
+    "support": "Contact support",
+    "password": "Current password",
+    "confirmTitle": "Permanently delete your account?",
+    "confirmMessage": "This action cannot be undone. If a shipment or payment is still open, Logivo records your request while you resolve it.",
+    "confirmAction": "Delete account",
+    "pending": "Your deletion request has been recorded.",
+    "activeOrders": "Complete or cancel active shipments before deletion can finish.",
+    "finances": "Settle outstanding fees, funds, or payments before deletion can finish. Contact support if you need help.",
+    "retry": "Check and finish deletion",
+    "completed": "Your account has been deleted.",
+    "finishing": "Your account is closed. Remaining file removal is pending.",
+    "invalidPassword": "The current password is incorrect.",
+    "requestError": "Could not process account deletion. Please try again.",
+    "linkError": "Could not open the link. Please try again."
   },
   "passwordSettings": {
     "title": "Sign-in password",

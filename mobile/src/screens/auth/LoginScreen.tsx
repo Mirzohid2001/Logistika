@@ -1,20 +1,23 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Linking, Settings, StyleSheet, Text, View} from 'react-native';
 import {useAuth} from '../../context/AuthContext';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { AuthLayout, AuthFooter } from '../../components/auth/AuthLayout';
 import { authService } from '../../services/authService';
+import { readDeletionReceipt } from '../../services/accountDeletionReceipt';
 import { errorService } from '../../services/errorService';
 import { toastService } from '../../services/toastService';
 import { spacing } from '../../theme';
 import { useAppTheme } from '../../theme/useAppTheme';
 import { isValidUzPhone } from '../../utils/phone';
+import { isValidUsername, parsePasswordLoginIdentifier } from '../../utils/username';
 import { navigateRoot } from '../../utils/navigationHelpers';
 import { useAuthMethods } from '../../hooks/useAuthMethods';
 import { getLoginEntryPoints } from '../../utils/authMethods';
+import { TELEGRAM_MOBILE_AUTH_ENABLED } from '../../config/auth';
 
 const DEMO_PASSWORD = 'demo12345';
 const DEMO_ACCOUNTS = {
@@ -28,17 +31,29 @@ const DEMO_ACCOUNTS = {
 type DemoRole = keyof typeof DEMO_ACCOUNTS;
 
 const LoginScreen = () => {
-  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [telegramLoading, setTelegramLoading] = useState(false);
   const {login} = useAuth();
   const navigation = useNavigation();
+  const [hasDeletionReceipt, setHasDeletionReceipt] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    readDeletionReceipt().then(receipt => {
+      if (active) {
+        setHasDeletionReceipt(Boolean(receipt));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []));
   const {t} = useTranslation();
   const { colors } = useAppTheme();
   const demoLoginInFlight = useRef(false);
+  const passwordLoginInFlight = useRef(false);
   const authMethods = useAuthMethods();
-  const entryPoints = getLoginEntryPoints(authMethods);
+  const entryPoints = getLoginEntryPoints(authMethods, TELEGRAM_MOBILE_AUTH_ENABLED);
+  const allowUsername = !TELEGRAM_MOBILE_AUTH_ENABLED;
   const passwordHints = [
     entryPoints.showSetPasswordHint ? t('auth.passwordSetInProfileHint') : null,
     entryPoints.showResetViaTelegramHint ? t('auth.passwordResetViaTelegramHint') : null,
@@ -102,23 +117,29 @@ const LoginScreen = () => {
   };
 
   const handlePasswordLogin = async () => {
-    if (!phone || !password) {
+    if (passwordLoginInFlight.current || demoLoginInFlight.current || telegramLoading) {return;}
+    if (!identifier.trim() || !password) {
       toastService.error(t('auth.fillAllFields'));
       return;
     }
-    if (!isValidUzPhone(phone)) {
-      toastService.error(t('auth.invalidPhone'));
+    const credentials = allowUsername
+      ? parsePasswordLoginIdentifier(identifier)
+      : isValidUzPhone(identifier) ? identifier : null;
+    if (credentials === null) {
+      toastService.error(t(allowUsername ? 'auth.invalidPasswordIdentifier' : 'auth.invalidPhone'));
       return;
     }
 
+    passwordLoginInFlight.current = true;
     setLoading(true);
     try {
-      await login(phone, password);
+      await login(credentials, password);
     } catch (error: any) {
       const appError = errorService.parseError(error);
       errorService.logError(appError, { screen: 'LoginScreen', provider: 'password' });
       toastService.error(errorService.getUserFriendlyMessage(appError));
     } finally {
+      passwordLoginInFlight.current = false;
       setLoading(false);
     }
   };
@@ -126,19 +147,24 @@ const LoginScreen = () => {
   return (
     <AuthLayout
       title={t('auth.login')}
-      subtitle={t(entryPoints.showPasswordForm ? 'auth.loginMethodsSubtitle' : 'auth.telegramLoginSubtitle')}>
-      <Button
-        title={t('auth.telegramLogin')}
-        onPress={handleTelegramLogin}
-        loading={telegramLoading}
-        disabled={loading}
-        variant="primary"
-        style={styles.telegramButton}
-      />
-
-      <Text style={[styles.telegramHint, { color: colors.textSecondary }]}>
-        {t('auth.telegramShareHint')}
-      </Text>
+      subtitle={t(TELEGRAM_MOBILE_AUTH_ENABLED
+        ? entryPoints.showPasswordForm ? 'auth.loginMethodsSubtitle' : 'auth.telegramLoginSubtitle'
+        : 'auth.usernameLoginSubtitle')}>
+      {TELEGRAM_MOBILE_AUTH_ENABLED && (
+        <>
+          <Button
+            title={t('auth.telegramLogin')}
+            onPress={handleTelegramLogin}
+            loading={telegramLoading}
+            disabled={loading}
+            variant="primary"
+            style={styles.telegramButton}
+          />
+          <Text style={[styles.telegramHint, { color: colors.textSecondary }]}>
+            {t('auth.telegramShareHint')}
+          </Text>
+        </>
+      )}
 
       {__DEV__ && (
         <View style={[styles.demoPanel, {backgroundColor: colors.surfaceMuted, borderColor: colors.border}]}>
@@ -164,20 +190,24 @@ const LoginScreen = () => {
 
       {entryPoints.showPasswordForm ? (
         <>
-          <View style={styles.dividerRow}>
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <Text style={[styles.legacyTitle, { color: colors.textSecondary }]}>
-              {t('auth.passwordLoginDivider')}
-            </Text>
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          </View>
+          {TELEGRAM_MOBILE_AUTH_ENABLED && (
+            <View style={styles.dividerRow}>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Text style={[styles.legacyTitle, { color: colors.textSecondary }]}>
+                {t('auth.passwordLoginDivider')}
+              </Text>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            </View>
+          )}
 
           <Input
-            label={t('auth.phone')}
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="+998901234567"
-            keyboardType="phone-pad"
+            label={t(allowUsername ? 'auth.usernameOrPhone' : 'auth.phone')}
+            value={identifier}
+            onChangeText={setIdentifier}
+            placeholder={allowUsername ? t('auth.usernameOrPhone') : '+998901234567'}
+            keyboardType={allowUsername ? 'default' : 'phone-pad'}
+            autoComplete={allowUsername ? 'username' : 'tel'}
+            autoCorrect={false}
             autoCapitalize="none"
           />
 
@@ -192,21 +222,23 @@ const LoginScreen = () => {
             returnKeyType="go"
           />
 
-          {entryPoints.showForgotPassword ? (
+          {(entryPoints.showForgotPassword || !TELEGRAM_MOBILE_AUTH_ENABLED) && (
             <Text
               style={[styles.forgotLink, { color: colors.primary }]}
               accessibilityRole="link"
-              onPress={() => (navigation as any).navigate('ForgotPassword')}>
+              onPress={() => (navigation as any).navigate('ForgotPassword', {
+                usernameAccount: allowUsername && isValidUsername(identifier),
+              })}>
               {t('auth.forgotPassword')}
             </Text>
-          ) : null}
+          )}
 
           <Button
-            title={t('auth.legacyLoginAction')}
+            title={t(TELEGRAM_MOBILE_AUTH_ENABLED ? 'auth.legacyLoginAction' : 'auth.login')}
             onPress={handlePasswordLogin}
             loading={loading}
             disabled={telegramLoading}
-            variant="outline"
+            variant={TELEGRAM_MOBILE_AUTH_ENABLED ? 'outline' : 'primary'}
             style={styles.submitButton}
           />
 
@@ -229,6 +261,14 @@ const LoginScreen = () => {
         onPress={() => navigateRoot(navigation, 'OpenTrackingLink')}>
         {t('tracking.publicShare.openLinkTitle')}
       </Text>
+      {hasDeletionReceipt && (
+        <Text
+          style={[styles.trackingLinkText, { color: colors.primary }]}
+          accessibilityRole="link"
+          onPress={() => (navigation as any).navigate('DeleteAccountStatus')}>
+          {t('accountDeletion.checkStatus')}
+        </Text>
+      )}
     </AuthLayout>
   );
 };

@@ -20,7 +20,8 @@ import { ScreenBackground } from '../../components/ScreenBackground';
 import { AppHeader } from '../../components/AppHeader';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getApiErrorMessage } from '../../services/errorService';
-import { extractPaymentCheckoutUrl, isPaymentAwaitingCheckout } from '../../utils/paymentCheckout';
+import { extractPaymentCheckoutUrl, isPaymentAwaitingCheckout, isSubscriptionPayment } from '../../utils/paymentCheckout';
+import { SUBSCRIPTIONS_ENFORCED } from '../../config/appConfig';
 import { paymentMethodDisplayName } from '../../utils/paymentMethods';
 import { spacing, borderRadius, fontSize, fontWeight, shadows } from '../../theme';
 import { useThemedStyles } from '../../theme/useThemedStyles';
@@ -318,7 +319,7 @@ const PaymentDetailScreen = () => {
         )}
       </Card>
 
-      {isPaymentAwaitingCheckout(payment) && (
+      {(SUBSCRIPTIONS_ENFORCED || !isSubscriptionPayment(payment)) && isPaymentAwaitingCheckout(payment) && (
         <Card style={styles.noteCard}>
           <View style={styles.noteHeader}>
             <MaterialIcons name="payment" size={20} color={colors.primary} />

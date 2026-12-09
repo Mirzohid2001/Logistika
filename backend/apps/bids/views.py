@@ -118,6 +118,13 @@ class BidAcceptPriceView(APIView):
     def post(self, request, pk):
         try:
             bid = Bid.objects.select_related('advertisement').get(pk=pk, client=request.user)
+            from apps.orders.services import lock_active_order_parties
+
+            if not lock_active_order_parties(request.user.pk, bid.driver_id):
+                return Response(
+                    {'error': 'Buyurtma ishtirokchisi faol emas', 'code': 'order_party_inactive'},
+                    status=status.HTTP_409_CONFLICT,
+                )
             
             if bid.is_accepted_by_client:
                 return Response({'error': "Taklif allaqachon qabul qilingan."}, status=status.HTTP_400_BAD_REQUEST)

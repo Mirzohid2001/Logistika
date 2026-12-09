@@ -55,6 +55,8 @@ def send_sms_code(phone, code):
 
 
 def send_notification_sms(phone, message):
+    if not phone:
+        return False
     try:
         url = f"{settings.ESKIZ_API_URL}/message/sms/send"
         data = {

@@ -55,6 +55,11 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 3600s;
         client_max_body_size 25m;
+
+        location = /api/auth/upload-documents/ {
+            proxy_pass http://127.0.0.1:8080;
+            client_max_body_size 51m;
+        }
     }
     listen 80;
 }
@@ -64,6 +69,8 @@ server {
 sudo certbot --nginx -d app.logivo.uz
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Для загрузки пяти фото документов по 10 МиБ задайте лимит `51m` для `/api/auth/upload-documents/` также на внешнем прокси `api.logivo.uz`.
 
 Проверка: `https://app.logivo.uz/healthz` отвечает `ok`. Если открыть `https://app.logivo.uz` в обычном браузере, должна появиться страница «Вход только через Telegram».
 

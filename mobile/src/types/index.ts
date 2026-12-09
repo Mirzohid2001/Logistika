@@ -36,6 +36,7 @@ export interface UserAccountStatus {
 export interface User {
   id: number;
   phone: string;
+  username?: string | null;
   telegram_id?: number | null;
   telegram_username?: string;
   telegram_photo_url?: string;
@@ -110,6 +111,12 @@ export interface PasswordRegistrationInput {
   sms_code: string;
   company_inn?: string;
 }
+
+export type UsernameRegistrationInput = Omit<PasswordRegistrationInput, 'phone' | 'sms_code'> & {
+  username: string;
+};
+
+export type PasswordLoginIdentifier = string | { username: string };
 
 export interface AuthResponse {
   access: string;
@@ -620,6 +627,11 @@ export interface Message {
   reactions?: { [userId: string]: string };
 }
 
+export interface ChatModerationState {
+  blocked_by_me: boolean;
+  messaging_blocked: boolean;
+}
+
 export interface Chat {
   id: number;
   order: {
@@ -635,6 +647,7 @@ export interface Chat {
     sender_id: number;
   };
   unread_count: number;
+  moderation?: ChatModerationState;
   messages?: Message[];
   created_at: string;
   updated_at: string;

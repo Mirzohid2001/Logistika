@@ -54,6 +54,7 @@ class CustomAdminSite(AdminSite):
             {"title": "Haydovchi verifikatsiyasi", "url": "/admin/driver-verification/", "kind": "success"},
             {"title": "Transport verifikatsiyasi", "url": "/admin/vehicle-verification/", "kind": "success"},
             {"title": "Jalobalar navbati", "url": "/admin/ratings/complaint/?status__exact=pending", "kind": "warning"},
+            {"title": "Kontent shikoyatlari", "url": "/admin/common/contentreport/?status__exact=pending", "kind": "warning"},
             {"title": "Trial monitoring", "url": "/admin/subscriptions/marketplacetrialaccount/", "kind": "warning"},
             {"title": "Buyurtmalar", "url": "/admin/orders/order/", "kind": "default"},
             {"title": "To'lovlar", "url": "/admin/payments/payment/", "kind": "default"},

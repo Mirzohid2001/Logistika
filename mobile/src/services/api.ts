@@ -96,6 +96,7 @@ class ApiService {
           if (
             originalRequest.url?.includes('/auth/login/') ||
             originalRequest.url?.includes('/auth/register/') ||
+            originalRequest.url?.includes('/auth/register-username/') ||
             originalRequest.url?.includes('/auth/refresh/')
           ) {
             return Promise.reject(error);

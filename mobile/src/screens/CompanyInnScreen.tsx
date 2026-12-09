@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DeleteAccountLink } from '../components/profile/DeleteAccountLink';
 import { Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
@@ -63,6 +64,7 @@ const CompanyInnScreen = () => {
         />
         <Button title={t('common.save')} onPress={handleSave} loading={loading} />
       </Card>
+      <DeleteAccountLink />
     </ScrollView>
     </ScreenBackground>
   );

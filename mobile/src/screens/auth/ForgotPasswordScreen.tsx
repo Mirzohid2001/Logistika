@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
-import {StyleSheet, Text} from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {Linking, StyleSheet, Text} from 'react-native';
+import {useNavigation, useRoute} from '@react-navigation/native';
 import {useTranslation} from '../../hooks/useTranslation';
 import {Button} from '../../components/Button';
 import {Input} from '../../components/Input';
@@ -12,6 +12,7 @@ import {spacing} from '../../theme';
 import {useAppTheme} from '../../theme/useAppTheme';
 import {useAuthMethods} from '../../hooks/useAuthMethods';
 import {getLoginEntryPoints} from '../../utils/authMethods';
+import {TELEGRAM_MOBILE_AUTH_ENABLED} from '../../config/auth';
 import {isValidUzPhone} from '../../utils/phone';
 import {PASSWORD_MIN_LENGTH, PasswordFormErrors, validatePasswordForm} from '../../utils/passwordForm';
 
@@ -22,10 +23,13 @@ import {PASSWORD_MIN_LENGTH, PasswordFormErrors, validatePasswordForm} from '../
  */
 const ForgotPasswordScreen = () => {
   const navigation = useNavigation();
+  const route = useRoute();
   const {t} = useTranslation();
   const {colors} = useAppTheme();
   const authMethods = useAuthMethods();
-  const {showForgotPassword} = getLoginEntryPoints(authMethods);
+  const {showForgotPassword} = getLoginEntryPoints(authMethods, TELEGRAM_MOBILE_AUTH_ENABLED);
+  const usernameAccount = !TELEGRAM_MOBILE_AUTH_ENABLED &&
+    (route.params as {usernameAccount?: boolean} | undefined)?.usernameAccount === true;
 
   const [phone, setPhone] = useState('');
   const [smsCode, setSmsCode] = useState('');
@@ -37,21 +41,38 @@ const ForgotPasswordScreen = () => {
   const [errors, setErrors] = useState<PasswordFormErrors>({});
 
   const goToLogin = () => (navigation as any).navigate('Login');
+  const openSupport = () => {
+    void Linking.openURL('https://logivo.uz/support/').catch(() => {
+      toastService.error(t('authLayout.linkOpenFailed'));
+    });
+  };
 
-  if (!showForgotPassword) {
+  if (usernameAccount || !showForgotPassword) {
     return (
       <AuthLayout
         title={t('auth.passwordResetDisabledSubtitle')}
-        subtitle={t('auth.telegramLoginSubtitle')}>
+        subtitle={t(TELEGRAM_MOBILE_AUTH_ENABLED ? 'auth.telegramLoginSubtitle' : 'auth.passwordHelpSubtitle')}>
         <Text style={[styles.body, {color: colors.textSecondary}]}>
-          {t('auth.passwordResetDisabledBody')}
+          {t(TELEGRAM_MOBILE_AUTH_ENABLED
+            ? 'auth.passwordResetDisabledBody'
+            : usernameAccount ? 'auth.usernameRecoveryBody' : 'auth.smsResetUnavailable')}
         </Text>
-        <Button
-          title={t('auth.telegramLogin')}
-          onPress={goToLogin}
-          variant="primary"
-          style={styles.primaryButton}
-        />
+        {TELEGRAM_MOBILE_AUTH_ENABLED && (
+          <Button
+            title={t('auth.telegramLogin')}
+            onPress={goToLogin}
+            variant="primary"
+            style={styles.primaryButton}
+          />
+        )}
+        {!TELEGRAM_MOBILE_AUTH_ENABLED && (
+          <Button
+            title={t('authLayout.support')}
+            onPress={openSupport}
+            variant="primary"
+            style={styles.primaryButton}
+          />
+        )}
         <Button
           title={t('auth.backToLogin')}
           onPress={goToLogin}

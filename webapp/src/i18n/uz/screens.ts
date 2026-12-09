@@ -185,8 +185,8 @@ const uz: Record<string, string> = {
   'Проверен': "Tasdiqlangan",
   'Аккаунт подтверждён. Можно делать ставки на грузы.': "Akkaunt tasdiqlandi. Yuklarga taklif berishingiz mumkin.",
   'Отклонено': "Rad etilgan",
-  'Документы не прошли проверку. Загрузите чёткие фото заново.':
-    "Hujjatlar tekshiruvdan o'tmadi. Aniq rasmlarni qayta yuklang.",
+  'Документы не прошли проверку. Новый комплект фотографий заменит отклонённый.':
+    "Hujjatlar rad etildi. Rad etilgan suratlar o'rniga yangi suratlar to'plamini yuklang.",
   'За раз можно отправить до {n} фото': "Bir martada {n} tagacha rasm yuborish mumkin",
   'Документы отправлены на проверку': "Hujjatlar tekshiruvga yuborildi",
   'Документ добавлен': "Hujjat qo'shildi",
@@ -199,6 +199,9 @@ const uz: Record<string, string> = {
     "Yangi rasmlar akkauntni qayta tekshiruvga yuboradi — u tugaguncha taklif berib bo'lmaydi.",
   'Добавить ещё': "Yana qo'shish",
   'Выбрать фото': "Rasm tanlash",
+  'Добавить ещё фото': "Yana rasm qo‘shish",
+  'Удалить фото {name}': "{name} rasmini o‘chirish",
+  'Не удалось сохранить фото. Попробуйте ещё раз.': "Rasmlarni saqlab bo‘lmadi. Qayta urinib ko‘ring.",
   'Отправка…': "Yuborilmoqda…",
   'Отправить ({n})': "Yuborish ({n})",
   'Сроки документов': "Hujjatlar muddati",

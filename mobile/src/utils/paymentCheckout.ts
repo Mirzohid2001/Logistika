@@ -34,6 +34,10 @@ export function extractCheckoutUrlFromGateway(gateway: unknown): string | null {
   return null;
 }
 
+export function isSubscriptionPayment(payment: Payment): boolean {
+  return payment.purpose === 'subscription' || payment.gateway_response?.purpose === 'subscription';
+}
+
 export function isPaymentAwaitingCheckout(payment: Payment): boolean {
   const pending = payment.payment_status === 'pending' || payment.payment_status === 'processing';
   return pending && Boolean(extractPaymentCheckoutUrl(payment));

@@ -9,6 +9,7 @@ from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 import logging
 from apps.common.cache_utils import bump_cache_version
+from apps.common.moderation import chat_write_blocked, content_rejected_response, objectionable_text
 from apps.users.permissions import can_access_chat
 from apps.common.openapi import (
     MessageFileUploadRequestSerializer,
@@ -86,6 +87,8 @@ class MessageImageUploadView(APIView):
             
             if not chat or not can_access_chat(request.user, chat):
                 return Response({'error': 'Chat not found'}, status=status.HTTP_404_NOT_FOUND)
+            if blocked := chat_write_blocked(chat, request.user):
+                return blocked
             
             message = Message.objects.create(
                 chat=chat,
@@ -146,6 +149,10 @@ class MessageFileUploadView(APIView):
             
             if not chat or not can_access_chat(request.user, chat):
                 return Response({'error': 'Chat not found'}, status=status.HTTP_404_NOT_FOUND)
+            if blocked := chat_write_blocked(chat, request.user):
+                return blocked
+            if objectionable_text(file.name):
+                return content_rejected_response()
             
             message = Message.objects.create(
                 chat=chat,
@@ -208,6 +215,8 @@ class MessageVoiceUploadView(APIView):
             
             if not chat or not can_access_chat(request.user, chat):
                 return Response({'error': 'Chat not found'}, status=status.HTTP_404_NOT_FOUND)
+            if blocked := chat_write_blocked(chat, request.user):
+                return blocked
             
             message = Message.objects.create(
                 chat=chat,

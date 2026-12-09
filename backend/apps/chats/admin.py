@@ -29,7 +29,8 @@ class MessageAdmin(OperatorMixin, admin.ModelAdmin):
     list_editable = ['is_read']
     
     def text_preview(self, obj):
-        if len(obj.text) > 50:
-            return obj.text[:50] + '...'
-        return obj.text
+        text = obj.text or ''
+        if len(text) > 50:
+            return text[:50] + '...'
+        return text
     text_preview.short_description = 'Matn'

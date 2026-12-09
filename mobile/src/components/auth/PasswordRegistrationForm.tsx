@@ -11,16 +11,20 @@ import {useAppTheme} from '../../theme/useAppTheme';
 import {getApiErrorCode} from '../../utils/apiErrorCode';
 import {PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validatePasswordForm} from '../../utils/passwordForm';
 import {isValidUzPhone, normalizePhone} from '../../utils/phone';
+import {isValidUsername, normalizeUsername} from '../../utils/username';
 
 interface PasswordRegistrationFormProps {
   isDriver: boolean;
   companyInn: string;
+  mode?: 'phone' | 'username';
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const SMS_CODE_LENGTH = 6;
 
 const initialFields = {
   phone: '',
+  username: '',
   smsCode: '',
   firstName: '',
   lastName: '',
@@ -32,8 +36,10 @@ type Field = keyof typeof initialFields;
 type FieldErrors = Partial<Record<Field, string>>;
 type Request = 'sms' | 'register';
 
-export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistrationFormProps) => {
-  const {register} = useAuth();
+export const PasswordRegistrationForm = ({
+  isDriver, companyInn, mode = 'phone', onBusyChange,
+}: PasswordRegistrationFormProps) => {
+  const {register, registerUsername} = useAuth();
   const {t} = useTranslation();
   const {colors} = useAppTheme();
 
@@ -43,6 +49,13 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState<Request | null>(null);
   const requestInFlight = useRef(false);
+  const useUsername = mode === 'username';
+
+  const updatePending = (request: Request | null) => {
+    requestInFlight.current = request !== null;
+    setPending(request);
+    onBusyChange?.(request !== null);
+  };
 
   const updateField = (field: Field, value: string) => {
     setFields(current => ({...current, [field]: value}));
@@ -66,8 +79,7 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
     }
 
     const destination = sentPhone ?? normalizePhone(fields.phone);
-    requestInFlight.current = true;
-    setPending('sms');
+    updatePending('sms');
     setErrors(current => ({...current, phone: undefined, smsCode: undefined}));
     setFormError(null);
 
@@ -85,16 +97,16 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
           : errorService.getUserFriendlyMessage(errorService.parseError(error)));
       }
     } finally {
-      requestInFlight.current = false;
-      setPending(null);
+      updatePending(null);
     }
   };
 
   const handleRegister = async () => {
-    if (!sentPhone || requestInFlight.current) {return;}
+    if ((!useUsername && !sentPhone) || requestInFlight.current) {return;}
 
     const firstName = fields.firstName.trim();
     const lastName = fields.lastName.trim();
+    const username = normalizeUsername(fields.username);
     const inn = companyInn.replace(/\D/g, '');
     const passwordErrors = validatePasswordForm({
       hasPassword: false,
@@ -104,7 +116,8 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
     });
     const passwordLimits = {min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH};
     const nextErrors: FieldErrors = {};
-    if (fields.smsCode.length !== SMS_CODE_LENGTH) {nextErrors.smsCode = t('auth.invalidCode');}
+    if (useUsername && !isValidUsername(username)) {nextErrors.username = t('auth.usernameFormat');}
+    if (!useUsername && fields.smsCode.length !== SMS_CODE_LENGTH) {nextErrors.smsCode = t('auth.invalidCode');}
     if (!firstName) {nextErrors.firstName = t('auth.enterFirstName');}
     if (!lastName) {nextErrors.lastName = t('auth.enterLastName');}
     if (passwordErrors.newPassword) {
@@ -118,23 +131,31 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
     setFormError(innError);
     if (innError || Object.keys(nextErrors).length) {return;}
 
-    requestInFlight.current = true;
-    setPending('register');
+    updatePending('register');
     try {
-      await register({
-        phone: sentPhone,
+      const account = {
         password: fields.password,
         password_confirm: fields.passwordConfirm,
         first_name: firstName,
         last_name: lastName,
         is_driver: isDriver,
-        sms_code: fields.smsCode,
         company_inn: isDriver ? undefined : inn,
-      });
+      };
+      if (useUsername) {
+        await registerUsername({...account, username});
+      } else if (sentPhone) {
+        await register({...account, phone: sentPhone, sms_code: fields.smsCode});
+      }
     } catch (error: unknown) {
       const code = getApiErrorCode(error);
       const appError = errorService.parseError(error);
-      if (code === 'phone_already_registered') {
+      if (code === 'username_already_registered') {
+        setErrors(current => ({...current, username: t('auth.usernameAlreadyRegistered')}));
+      } else if (code === 'username_registration_unavailable') {
+        setFormError(t('auth.registrationUnavailable'));
+      } else if (appError.fieldErrors?.username?.length) {
+        setErrors(current => ({...current, username: t('auth.usernameFormat')}));
+      } else if (code === 'phone_already_registered') {
         setFormError(t('auth.phoneAlreadyRegistered'));
       } else if (code === 'inn_already_registered') {
         setFormError(t('auth.innAlreadyRegistered'));
@@ -146,14 +167,13 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
         setFormError(errorService.getUserFriendlyMessage(appError));
       }
     } finally {
-      requestInFlight.current = false;
-      setPending(null);
+      updatePending(null);
     }
   };
 
   const busy = pending !== null;
 
-  if (!sentPhone) {
+  if (!useUsername && !sentPhone) {
     return (
       <View>
         <Input
@@ -179,36 +199,52 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
 
   return (
     <View>
-      <Text accessibilityLiveRegion="polite" style={[styles.sentTo, {color: colors.textSecondary}]}>
-        {t('auth.registerSmsSentTo', {phone: `+${sentPhone}`})}
-      </Text>
-      <Input
-        label={t('auth.smsCode')}
-        value={fields.smsCode}
-        onChangeText={value => updateField('smsCode', value.replace(/\D/g, '').slice(0, SMS_CODE_LENGTH))}
-        keyboardType="number-pad"
-        autoComplete={Platform.OS === 'android' ? 'sms-otp' : undefined}
-        textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
-        editable={!busy}
-        error={errors.smsCode}
-      />
-      <View style={styles.smsActions}>
-        <Button
-          title={t('auth.changePhone')}
-          size="sm"
-          variant="outline"
-          onPress={changePhone}
-          disabled={busy}
+      {useUsername ? (
+        <Input
+          label={t('auth.username')}
+          placeholder="logivo_driver"
+          value={fields.username}
+          onChangeText={value => updateField('username', value)}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!busy}
+          error={errors.username}
         />
-        <Button
-          title={t('auth.resendSmsCode')}
-          size="sm"
-          variant="outline"
-          onPress={() => void handleSendCode()}
-          loading={pending === 'sms'}
-          disabled={busy}
-        />
-      </View>
+      ) : (
+        <>
+          <Text accessibilityLiveRegion="polite" style={[styles.sentTo, {color: colors.textSecondary}]}>
+            {t('auth.registerSmsSentTo', {phone: `+${sentPhone}`})}
+          </Text>
+          <Input
+            label={t('auth.smsCode')}
+            value={fields.smsCode}
+            onChangeText={value => updateField('smsCode', value.replace(/\D/g, '').slice(0, SMS_CODE_LENGTH))}
+            keyboardType="number-pad"
+            autoComplete={Platform.OS === 'android' ? 'sms-otp' : undefined}
+            textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
+            editable={!busy}
+            error={errors.smsCode}
+          />
+          <View style={styles.smsActions}>
+            <Button
+              title={t('auth.changePhone')}
+              size="sm"
+              variant="outline"
+              onPress={changePhone}
+              disabled={busy}
+            />
+            <Button
+              title={t('auth.resendSmsCode')}
+              size="sm"
+              variant="outline"
+              onPress={() => void handleSendCode()}
+              loading={pending === 'sms'}
+              disabled={busy}
+            />
+          </View>
+        </>
+      )}
       <Input
         label={t('profile.firstName')}
         value={fields.firstName}
@@ -256,7 +292,7 @@ export const PasswordRegistrationForm = ({isDriver, companyInn}: PasswordRegistr
         </Text>
       )}
       <Button
-        title={t('auth.passwordRegisterAction')}
+        title={t(useUsername ? 'auth.register' : 'auth.passwordRegisterAction')}
         onPress={() => void handleRegister()}
         loading={pending === 'register'}
         disabled={busy}

@@ -1,10 +1,20 @@
 import { apiService } from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse, PasswordRegistrationInput } from '../types';
+import {
+  AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse, PasswordLoginIdentifier,
+  PasswordRegistrationInput, UsernameRegistrationInput,
+} from '../types';
 import { deviceService } from './deviceService';
 import { normalizePhone } from '../utils/phone';
+import { normalizeUsername } from '../utils/username';
 import { secureTokenStorage } from './secureTokenStorage';
 import { AuthMethods, normalizeAuthMethods } from '../utils/authMethods';
+
+export interface VerificationDocumentPhoto {
+  uri: string;
+  type?: string;
+  fileName?: string;
+}
 
 export const authService = {
   async startTelegramAuth(data: {
@@ -49,13 +59,23 @@ export const authService = {
     return response;
   },
 
-  async login(phone: string, password: string): Promise<AuthResponse> {
+  async registerUsername(data: UsernameRegistrationInput): Promise<AuthResponse> {
     const device_id = await deviceService.getDeviceId();
-    const response = await apiService.post<AuthResponse>('/auth/login/', {
-      phone: normalizePhone(phone),
-      password,
+    const response = await apiService.post<AuthResponse>('/auth/register-username/', {
+      ...data,
+      username: normalizeUsername(data.username),
       device_id,
     });
+    await this.saveTokens(response);
+    return response;
+  },
+
+  async login(identifier: PasswordLoginIdentifier, password: string): Promise<AuthResponse> {
+    const device_id = await deviceService.getDeviceId();
+    const credentials = typeof identifier === 'string'
+      ? { phone: normalizePhone(identifier) }
+      : { username: normalizeUsername(identifier.username) };
+    const response = await apiService.post<AuthResponse>('/auth/login/', { ...credentials, password, device_id });
     await this.saveTokens(response);
     return response;
   },
@@ -96,7 +116,7 @@ export const authService = {
     return apiService.put<User>('/auth/me/', formData);
   },
 
-  async uploadDocuments(photos: any[]): Promise<any> {
+  async uploadDocuments(photos: VerificationDocumentPhoto[]): Promise<User> {
     const formData = new FormData();
     photos.forEach((photo, index) => {
       formData.append('document_photos', {
@@ -105,7 +125,7 @@ export const authService = {
         name: photo.fileName || `document_${index}.jpg`,
       } as any);
     });
-    return apiService.postFormData('/auth/upload-documents/', formData);
+    return apiService.postFormData<User>('/auth/upload-documents/', formData);
   },
 
   async getDriverDocuments(): Promise<DriverDocument[]> {

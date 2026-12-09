@@ -10,7 +10,8 @@ import { EmptyState } from '../components/EmptyState';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { AppHeader } from '../components/AppHeader';
 import { useTranslation } from '../hooks/useTranslation';
-import { extractPaymentCheckoutUrl } from '../utils/paymentCheckout';
+import { extractPaymentCheckoutUrl, isSubscriptionPayment } from '../utils/paymentCheckout';
+import { SUBSCRIPTIONS_ENFORCED } from '../config/appConfig';
 import { paymentMethodDisplayName } from '../utils/paymentMethods';
 import { getApiErrorMessage } from '../services/errorService';
 import { toastService } from '../services/toastService';
@@ -95,7 +96,9 @@ const PaymentCheckoutScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payment?.payment_status, loadPayment]);
 
-  const checkoutUrl = extractPaymentCheckoutUrl(payment);
+  const subscriptionPaused = !SUBSCRIPTIONS_ENFORCED &&
+    (mode === 'subscription' || (payment != null && isSubscriptionPayment(payment)));
+  const checkoutUrl = subscriptionPaused ? null : extractPaymentCheckoutUrl(payment);
 
   const openCheckout = async () => {
     if (!checkoutUrl) {
@@ -179,7 +182,9 @@ const PaymentCheckoutScreen = () => {
           style={styles.button}
         />
         {!checkoutUrl && (
-          <Text style={styles.note}>{t('payments.checkoutUrlMissing')}</Text>
+          <Text style={styles.note}>
+            {t(subscriptionPaused ? 'subscriptions.purchaseUnavailable' : 'payments.checkoutUrlMissing')}
+          </Text>
         )}
       </View>
     </ScreenBackground>

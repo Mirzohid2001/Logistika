@@ -190,6 +190,7 @@ class AuthMethodsView(APIView):
             'telegram_webapp': bool(getattr(settings, 'TELEGRAM_BOT_TOKEN', '')),
             # Password sign-up and SMS reset are only safe when the phone is verified by SMS.
             'password_registration': sms_enabled,
+            'username_registration': settings.USERNAME_REGISTRATION_ENABLED,
             'password_reset_sms': sms_enabled,
             'set_password': True,
         })

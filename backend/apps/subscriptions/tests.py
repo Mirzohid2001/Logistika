@@ -391,6 +391,30 @@ class SubscriptionDisabledTest(TestCase):
         self.assertTrue(response.data['subscription']['active'])
         self.assertTrue(response.data['subscription']['has_access'])
 
+    def test_disabling_subscriptions_hides_plans_and_prevents_new_checkout(self):
+        plan = SubscriptionPlan.objects.create(
+            code='paused-driver-plan',
+            name_ru='Тариф водителя',
+            name_uz='Haydovchi rejasi',
+            name_en='Driver plan',
+            audience='driver',
+            duration_days=30,
+            price=50000,
+        )
+        auth_client(self.client, self.driver)
+
+        plans = self.client.get('/api/subscriptions/plans/')
+        self.assertEqual(plans.status_code, status.HTTP_200_OK)
+        self.assertEqual(plans.data, [])
+        checkout = self.client.post(
+            '/api/subscriptions/subscribe/',
+            {'plan_id': plan.pk, 'payment_method': 'click'},
+            format='json',
+        )
+        self.assertEqual(checkout.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(checkout.data['code'], 'subscription_unavailable')
+        self.assertFalse(Payment.objects.filter(user=self.driver).exists())
+
     def test_consume_trial_does_not_decrement_when_disabled(self):
         account = initialize_marketplace_trial(self.driver, device_id='no-consume-device')
         remaining_before = account.uses_remaining

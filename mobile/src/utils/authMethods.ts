@@ -6,19 +6,20 @@ export interface AuthMethods {
   password_login: boolean;
   telegram_webapp: boolean;
   password_registration: boolean;
+  username_registration: boolean;
   password_reset_sms: boolean;
   set_password: boolean;
 }
 
 /**
  * Used before the first successful fetch and when the server is unreachable.
- * SMS sign-up/reset stay off until the server confirms them (they are gated by
- * TELEGRAM_ONLY_REGISTRATION on the backend and would only fail otherwise).
+ * Sign-up and SMS reset stay off until the server confirms them.
  */
 export const DEFAULT_AUTH_METHODS: AuthMethods = {
   password_login: true,
   telegram_webapp: true,
   password_registration: false,
+  username_registration: false,
   password_reset_sms: false,
   set_password: true,
 };
@@ -35,6 +36,7 @@ export function normalizeAuthMethods(raw: unknown): AuthMethods {
     password_login: asBool(data.password_login, DEFAULT_AUTH_METHODS.password_login),
     telegram_webapp: asBool(data.telegram_webapp, DEFAULT_AUTH_METHODS.telegram_webapp),
     password_registration: asBool(data.password_registration, DEFAULT_AUTH_METHODS.password_registration),
+    username_registration: asBool(data.username_registration, DEFAULT_AUTH_METHODS.username_registration),
     password_reset_sms: asBool(data.password_reset_sms, DEFAULT_AUTH_METHODS.password_reset_sms),
     set_password: asBool(data.set_password, DEFAULT_AUTH_METHODS.set_password),
   };
@@ -51,13 +53,16 @@ export interface LoginEntryPoints {
   showResetViaTelegramHint: boolean;
 }
 
-export function getLoginEntryPoints(methods: AuthMethods | null | undefined): LoginEntryPoints {
+export function getLoginEntryPoints(
+  methods: AuthMethods | null | undefined,
+  telegramAvailable = true,
+): LoginEntryPoints {
   const m = methods ?? DEFAULT_AUTH_METHODS;
   const showPasswordForm = m.password_login;
   return {
     showPasswordForm,
     showForgotPassword: showPasswordForm && m.password_reset_sms,
-    showSetPasswordHint: showPasswordForm && !m.password_registration && m.set_password,
-    showResetViaTelegramHint: showPasswordForm && !m.password_reset_sms && m.set_password,
+    showSetPasswordHint: telegramAvailable && showPasswordForm && !m.password_registration && m.set_password,
+    showResetViaTelegramHint: telegramAvailable && showPasswordForm && !m.password_reset_sms && m.set_password,
   };
 }

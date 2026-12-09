@@ -1,5 +1,5 @@
 import { apiService } from './api';
-import { Chat, Message, PaginatedResponse } from '../types';
+import { Chat, ChatModerationState, Message, PaginatedResponse } from '../types';
 
 export const chatService = {
   async getChats(params?: { page?: number; page_size?: number }): Promise<PaginatedResponse<Chat>> {
@@ -8,6 +8,11 @@ export const chatService = {
 
   async getChat(id: number): Promise<Chat> {
     return apiService.get(`/chats/${id}/`);
+  },
+
+  async setParticipantBlocked(id: number, block: boolean): Promise<ChatModerationState> {
+    const path = `/chats/${id}/block/`;
+    return block ? apiService.post(path, {}) : apiService.delete(path);
   },
 
   async createChat(orderId: number): Promise<Chat> {

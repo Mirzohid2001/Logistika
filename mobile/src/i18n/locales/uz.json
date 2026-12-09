@@ -36,6 +36,21 @@
     "all": "Barchasi"
   },
   "auth": {
+    "username": "Login",
+    "usernameOrPhone": "Login yoki telefon raqami",
+    "usernameLoginSubtitle": "Login yoki telefon raqami va parolingiz bilan kiring.",
+    "usernameRegistrationSubtitle": "Logivo akkauntingiz uchun login va parol tanlang.",
+    "usernameRegisterAction": "Login bilan ro'yxatdan o'tish",
+    "usernameFormat": "Login 4–24 belgidan iborat va lotin harfi bilan boshlanishi kerak. Lotin harflari, raqamlar, nuqta, pastki chiziq va defisdan foydalaning.",
+    "usernameAlreadyRegistered": "Bu login band. Boshqa login tanlang.",
+    "invalidPasswordIdentifier": "To'g'ri login yoki O'zbekiston telefon raqamini kiriting.",
+    "registrationUnavailable": "Hozir ro'yxatdan o'tib bo'lmaydi. Keyinroq urinib ko'ring.",
+    "passwordHelpSubtitle": "Logivo akkauntingizga kirish bo'yicha yordam.",
+    "usernameRecoveryBody": "Akkauntingizga kirishda yordam uchun Logivo qo'llab-quvvatlash xizmatiga murojaat qiling.",
+    "profileUsername": "Login {{username}}",
+    "phoneLoginSubtitle": "Telefon raqamingiz va parol bilan kiring.",
+    "phoneRegistrationSubtitle": "Telefon raqamingizni SMS orqali tasdiqlab, Logivo hisobini yarating.",
+    "smsResetUnavailable": "SMS orqali parolni tiklash vaqtincha ishlamayapti. «Yordam» sahifasi orqali Logivo bilan bog‘laning.",
     "passwordRegisterAction": "Telefon orqali ro'yxatdan o'tish",
     "registrationMethodsSubtitle": "Telefon yoki Telegram orqali ro'yxatdan o'ting",
     "loginMethodsSubtitle": "Telefon yoki Telegram orqali kiring",
@@ -373,6 +388,21 @@
     "noNewsMessage": "Hozircha yangiliklar mavjud emas",
     "loadError": "Yangilikni yuklab bo'lmadi"
   },
+  "moderation": {
+    "report": "Shikoyat qilish",
+    "reportMessage": "Xabardan shikoyat qilish",
+    "reportConfirm": "Bu materialni tekshirish uchun Logivo jamoasiga yuborasizmi?",
+    "reportSent": "Shikoyat Logivo jamoasiga yuborildi.",
+    "reportError": "Shikoyat yuborilmadi. Qayta urinib ko'ring.",
+    "messageReportHint": "Qabul qilingan xabarni bosib turing va «Xabardan shikoyat qilish»ni tanlang.",
+    "blockUser": "Foydalanuvchini bloklash",
+    "unblockUser": "Foydalanuvchini blokdan chiqarish",
+    "blockConfirm": "Bir-biringizga yangi xabar yubora olmaysiz. Buyurtmani ko'rish mumkin.",
+    "unblockConfirm": "Bu foydalanuvchini blokdan chiqarasizmi?",
+    "blockError": "Blok holatini o'zgartirib bo'lmadi. Qayta urinib ko'ring.",
+    "chatBlocked": "Ushbu chatda xabar yuborish o'chirilgan.",
+    "rejectedText": "Haqoratli matnni olib tashlang va qayta urinib ko'ring."
+  },
   "uploadDocuments": {
     "title": "Hujjatlarni yuklash",
     "description": "Iltimos, quyidagi hujjatlarni yuklang:",
@@ -382,13 +412,20 @@
     "note": "Barcha hujjatlar admin tomonidan tekshiriladi va tasdiqlangandan keyingina siz yuk olishga ariza qoldira olasiz.",
     "documentLabel": "Hujjat {{number}}",
     "pickImage": "+ Rasm yuklash",
-    "addDocument": "+ Hujjat qo'shish",
+    "addDocument": "+ Rasm qo'shish",
     "submit": "Yuklash",
     "remove": "O'chirish",
     "minOneDocument": "Iltimos, kamida bitta hujjat yuklang",
     "uploadSuccess": "Hujjatlar yuklandi. Admin tasdiqlashini kuting.",
     "uploadError": "Hujjatlarni yuklashda xatolik",
-    "existingDocuments": "Avval yuklangan hujjatlar"
+    "existingDocuments": "Avval yuklangan hujjatlar",
+    "replaceRejected": "Rad etilgan suratlar o'rniga yangi suratlar to'plamini yuklang.",
+    "selectedPhotos": "Tanlangan rasmlar: {{limit}} tadan {{selected}} ta",
+    "selectionLimit": "Hozir {{limit}} tagacha rasm yuklashingiz mumkin",
+    "accountPhotoLimit": "Siz hujjat rasmlari limitiga yetdingiz: {{limit}} ta",
+    "pickError": "Rasmni ochib bo'lmadi. Qayta tanlab ko'ring.",
+    "unsupportedPhoto": "JPG, PNG yoki WebP formatidagi rasmni tanlang",
+    "photoTooLarge": "Har bir rasm hajmi 10 MB dan oshmasligi kerak"
   },
   "dispatcherDashboard": {
     "totalOrders": "Jami buyurtmalar",
@@ -932,6 +969,7 @@
     }
   },
   "subscriptions": {
+    "purchaseUnavailable": "Hozir obuna sotib olish mumkin emas.",
     "title": "Obuna",
     "headerHint": "Platformaga kirish uchun obuna",
     "subtitle": "Logivo'dan foydalanish uchun rolingizga mos obunani rasmiylashtiring.",
@@ -1936,6 +1974,9 @@
     "defaultTitle": "Kontent"
   },
   "authLayout": {
+    "privacyPolicy": "Maxfiylik siyosati",
+    "support": "Yordam",
+    "linkOpenFailed": "Sahifani ochib bo‘lmadi. Qayta urinib ko‘ring.",
     "secureLogin": "Xavfsiz kirish · SMS tasdiqlash"
   },
   "features": {
@@ -2242,6 +2283,39 @@
     "notePlaceholder": "Eslatma matnini kiriting...",
     "returnsClassifyTitle": "Qaytarish sifatini tasniflash",
     "pickPhoto": "Rasm tanlash"
+  },
+  "accountDeletion": {
+    "standardTiming": "Faol tashuvlar yoki tugallanmagan hisob-kitoblar bo‘lmasa, akkaunt odatda tasdiqlashdan keyin o‘chiriladi. Xotira xizmati vaqtincha ishlamasa, fayllarni o‘chirish ko‘proq vaqt olishi mumkin.",
+    "pendingTiming": "Tashuv yoki hisob-kitob tugallanmaguncha, o‘chirishning aniq sanasi yo‘q.",
+    "receiptLink": "O‘chirish yakunlanganini tekshirish uchun ushbu qurilmaning kirish ekranida 90 kun ichida «O‘chirish holatini tekshirish» tugmasini bosing.",
+    "receiptSaveError": "O‘chirish so‘rovi tasdig‘ini ushbu qurilmaga saqlab bo‘lmadi.",
+    "checkStatus": "O‘chirish holatini tekshirish",
+    "checkingReceipt": "O‘chirish so‘rovi tekshirilmoqda…",
+    "checkAgain": "Qayta tekshirish",
+    "receiptStatus": {
+      "pending": "O‘chirish hali yakunlanmagan.",
+      "completed": "Akkauntingizni o‘chirish yakunlandi.",
+      "unavailable": "So‘rov tasdig‘i mavjud emas yoki muddati tugagan.",
+      "error": "O‘chirish holatini tekshirib bo‘lmadi. Qayta urinib ko‘ring."
+    },
+    "title": "Akkauntni o‘chirish",
+    "description": "Logivo akkauntingiz, profilingiz, tekshiruvga yuklangan hujjatlaringiz va Telegram orqali kirish bog‘lamasini butunlay o‘chiring.",
+    "retention": "Ayrim tashuv va to‘lov yozuvlari bitimlarni tasdiqlash, nizolarni hal qilish yoki qonuniy majburiyatlarni bajarish uchun saqlanishi mumkin.",
+    "privacy": "Maxfiylik siyosati",
+    "support": "Yordam xizmatiga murojaat qilish",
+    "password": "Joriy parol",
+    "confirmTitle": "Akkauntni butunlay o‘chirasizmi?",
+    "confirmMessage": "Bu amalni bekor qilib bo‘lmaydi. Tashuv yoki to‘lov tugallanmagan bo‘lsa, Logivo so‘rovingizni saqlaydi.",
+    "confirmAction": "Akkauntni o‘chirish",
+    "pending": "O‘chirish so‘rovingiz saqlandi.",
+    "activeOrders": "Akkauntni o‘chirish uchun faol tashuvlarni yakunlang yoki bekor qiling.",
+    "finances": "Akkauntni o‘chirish uchun komissiyalar, balansdagi mablag‘ va to‘lovlarni hal qiling. Zarur bo‘lsa, yordam xizmatiga murojaat qiling.",
+    "retry": "Tekshirish va o‘chirishni yakunlash",
+    "completed": "Akkauntingiz o‘chirildi.",
+    "finishing": "Akkauntga kirish yopildi. Qolgan fayllar o‘chirilishi kutilmoqda.",
+    "invalidPassword": "Joriy parol noto‘g‘ri.",
+    "requestError": "Akkauntni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.",
+    "linkError": "Havolani ochib bo‘lmadi. Qayta urinib ko‘ring."
   },
   "passwordSettings": {
     "title": "Kirish paroli",

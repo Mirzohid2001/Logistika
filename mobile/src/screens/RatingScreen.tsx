@@ -25,6 +25,7 @@ import { spacing, borderRadius, fontSize, fontWeight } from '../theme';
 import type { AppColors } from '../theme/colors';
 import { useThemedStyles } from '../theme/useThemedStyles';
 import { useAppTheme } from '../theme/useAppTheme';
+import { getApiErrorCode, getApiErrorText } from '../utils/apiErrorCode';
 
 const RatingScreen = () => {
   const styles = useThemedStyles(createStyles);
@@ -104,10 +105,12 @@ const RatingScreen = () => {
       Alert.alert(t('common.success'), t('ratings.submitSuccess'), [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
-    } catch (error: any) {
+    } catch (error: unknown) {
       Alert.alert(
         t('common.error'),
-        error.response?.data?.error || t('ratings.submitError')
+        getApiErrorCode(error) === 'objectionable_content'
+          ? t('moderation.rejectedText')
+          : getApiErrorText(error) || t('ratings.submitError')
       );
     } finally {
       setSubmitting(false);

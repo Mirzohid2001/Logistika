@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect, ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 import i18n from '../i18n';
-import type { PasswordRegistrationInput, User } from '../types';
+import type { PasswordLoginIdentifier, PasswordRegistrationInput, User, UsernameRegistrationInput } from '../types';
 import { authService } from '../services/authService';
 import { pushNotificationService } from '../services/pushNotificationService';
 import { ErrorCode } from '../services/errorService';
@@ -200,13 +200,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const login = async (phone: string, password: string) => {
-    const {user: authenticatedUser} = await authService.login(phone, password);
+  const login = async (identifier: PasswordLoginIdentifier, password: string) => {
+    const {user: authenticatedUser} = await authService.login(identifier, password);
     await acceptAuthenticatedUser(authenticatedUser);
   };
 
   const register = async (data: PasswordRegistrationInput) => {
     const {user: authenticatedUser} = await authService.register(data);
+    await acceptAuthenticatedUser(authenticatedUser);
+  };
+
+  const registerUsername = async (data: UsernameRegistrationInput) => {
+    const {user: authenticatedUser} = await authService.registerUsername(data);
     await acceptAuthenticatedUser(authenticatedUser);
   };
 
@@ -300,6 +305,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setActiveMarketplaceRole,
     login,
     register,
+    registerUsername,
     completeTelegramAuth,
     logout,
     updateUser,

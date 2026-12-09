@@ -3,6 +3,7 @@ from django.db.models import Q
 from .models import Advertisement, AdvertisementExecution, FavoriteAdvertisement, SavedSearch
 from apps.locations.serializers import CountrySerializer, CitySerializer
 from apps.common.services import get_language_from_request
+from apps.common.moderation import objectionable_text
 from apps.users.serializers import UserReputationSerializer
 
 
@@ -150,6 +151,21 @@ class AdvertisementDetailSerializer(serializers.ModelSerializer):
 
 class AdvertisementCreateSerializer(serializers.ModelSerializer):
     route_stops = serializers.ListField(child=serializers.DictField(), required=False, allow_empty=True)
+
+    def contains_objectionable_content(self):
+        data = self.validated_data
+        text_fields = (
+            'title_ru', 'title_uz', 'title_en', 'description_ru', 'description_uz', 'description_en',
+            'departure_address', 'destination_address', 'contact_name', 'receiver_name',
+        )
+        stop_text = (
+            stop[field] for stop in data.get('route_stops', []) for field in ('label', 'address')
+        )
+        return objectionable_text(
+            *(data.get(field) for field in text_fields),
+            *(str(requirement) for requirement in data.get('special_requirements', [])),
+            *stop_text,
+        )
 
     def validate_route_stops(self, value):
         if not value:
