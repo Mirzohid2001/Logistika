@@ -279,6 +279,7 @@ export const advertisementsService = {
     from_city: number;
     to_city: number;
     weight?: number;
+    /** Omitted: the server picks it by route (so'm inside one country, dollars abroad). */
     currency?: 'UZS' | 'USD';
   }): Promise<import('../types').PriceInsight> {
     return apiService.get('/advertisements/price-insight/', params);

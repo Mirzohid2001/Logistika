@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from rest_framework import status
@@ -25,6 +26,7 @@ def auth_client(client: APIClient, user) -> APIClient:
 
 class DifferentiatingFeaturesTest(TestCase):
     def setUp(self):
+        cache.clear()
         self.client_api = APIClient()
         self.country, _ = Country.objects.get_or_create(
             code='UZ',

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   forAd: vi.fn(),
   orders: vi.fn(),
+  insight: vi.fn(),
 }));
 
 vi.mock('../../api/endpoints', () => ({
@@ -13,6 +14,7 @@ vi.mock('../../api/endpoints', () => ({
   Bids: { forAd: mocks.forAd, place: vi.fn(), agree: vi.fn(), reject: vi.fn() },
   Orders: { list: mocks.orders },
 }));
+vi.mock('../../api/growth', () => ({ getPriceInsight: mocks.insight }));
 vi.mock('../../auth', () => ({ useAuth: () => ({ user: { id: 2, account: {} } }) }));
 vi.mock('../../modules/driverExtras', () => ({ FavoriteButton: () => null }));
 vi.mock('../../components/ShareButton', () => ({ ShareAdButton: () => null }));
@@ -43,8 +45,37 @@ function renderAd() {
 describe('driver cargo screen', () => {
   beforeEach(() => {
     mocks.get.mockReset().mockResolvedValue(ad);
+    mocks.insight.mockReset().mockResolvedValue(null);
     mocks.forAd.mockReset().mockResolvedValue([]);
     mocks.orders.mockReset().mockResolvedValue({ results: [], next: null, count: 0 });
+  });
+
+  const insight = {
+    currency: 'UZS', min_amount: 7_000_000, max_amount: 8_500_000, suggested_amount: 8_000_000, sample_count: 7, confidence: 'medium',
+  };
+
+  it('suggests a price when the client has not set one', async () => {
+    mocks.get.mockResolvedValue({ ...ad, proposed_cost: null });
+    mocks.insight.mockResolvedValue(insight);
+    renderAd();
+    expect(await screen.findByText('Примерная цена')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Подставить/ }));
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('8000000');
+  });
+
+  it('keeps the estimate away when the client set a price', async () => {
+    mocks.insight.mockResolvedValue(insight);
+    renderAd();
+    await screen.findByText('Предложить');
+    expect(screen.queryByText('Примерная цена')).toBeNull();
+    expect(mocks.insight).not.toHaveBeenCalled();
+  });
+
+  it('shows the estimate on Telegram cargo too', async () => {
+    mocks.get.mockResolvedValue({ ...ad, proposed_cost: null, source: 'telegram' });
+    mocks.insight.mockResolvedValue({ ...insight, currency: 'USD', min_amount: 3000, max_amount: 3500 });
+    renderAd();
+    expect(await screen.findByText(/\$3.000 – \$3.500/)).toBeTruthy();
   });
 
   it('offers the bid form when the driver is free', async () => {

@@ -535,6 +535,14 @@ const AdvertisementDetailScreen = () => {
         <Card variant="soft" style={styles.bidCard}>
           <Text style={styles.bidTitle}>{t('advertisements.importedTitle')}</Text>
           <Text style={styles.description}>{t('advertisements.importedHint')}</Text>
+          {!Number(advertisement.proposed_cost) && (
+            <PriceInsightCard
+              fromCityId={getCityId(advertisement.departure_city)}
+              toCityId={getCityId(advertisement.destination_city)}
+              weight={String(advertisement.weight)}
+              currency={null}
+            />
+          )}
           {!!advertisement.contact_phone && (
             <Button
               title={t('advertisements.callShipper', { phone: advertisement.contact_phone })}
@@ -567,6 +575,7 @@ const AdvertisementDetailScreen = () => {
           fromCityId={getCityId(advertisement.departure_city)}
           toCityId={getCityId(advertisement.destination_city)}
           weight={String(advertisement.weight)}
+          currency={advertisement.currency === 'USD' ? 'USD' : 'UZS'}
         />
         <TripProfitCard advertisementId={advertisement.id} amount={proposedAmount} />
         {activeBid &&

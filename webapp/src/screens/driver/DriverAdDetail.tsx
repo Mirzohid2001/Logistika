@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Ads, Bids, Orders } from '../../api/endpoints';
 import type { Advertisement } from '../../api/types';
 import AdInfo, { AdHero } from '../../components/AdInfo';
+import PriceEstimate from '../../components/PriceEstimate';
 import { ShareAdButton } from '../../components/ShareButton';
 import TrustBadges from '../../components/TrustBadges';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
@@ -22,6 +23,7 @@ export default function DriverAdDetail() {
   // The API refuses bids while the driver has an unfinished order: say so up front.
   const activeOrders = useAsync(() => Orders.list('active'), []);
   const [amount, setAmount] = useState('');
+  const [suggested, setSuggested] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -72,7 +74,9 @@ export default function DriverAdDetail() {
         <ShareAdButton ad={ad.data} />
         <FavoriteButton adId={ad.data.id} />
       </div>
-      <AdHero ad={ad.data} />
+      <AdHero ad={ad.data}>
+        {!Number(price) && <PriceEstimate ad={ad.data} onSuggest={setSuggested} />}
+      </AdHero>
       {!ad.data.source && <div className="section-title">{t('Ваше предложение')}</div>}
       <ErrorBox error={error} />
 
@@ -119,7 +123,7 @@ export default function DriverAdDetail() {
               className="input"
               inputMode="decimal"
               value={amount}
-              placeholder={price ? String(Math.round(Number(price))) : ''}
+              placeholder={price ? String(Math.round(Number(price))) : suggested}
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
             />
           </label>
@@ -131,6 +135,11 @@ export default function DriverAdDetail() {
                 onClick={() => act(() => Bids.place(ad.data!.id, String(price)), t('Ставка отправлена'))}
               >
                 {t('За {amount}', { amount: money(price, ad.data.currency) })}
+              </button>
+            )}
+            {!Number(price) && suggested && amount !== suggested && (
+              <button className="btn secondary" disabled={busy} onClick={() => setAmount(suggested)}>
+                {t('Подставить {amount}', { amount: money(suggested, ad.data.currency) })}
               </button>
             )}
             <button

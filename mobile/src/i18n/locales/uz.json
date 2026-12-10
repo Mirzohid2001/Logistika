@@ -1982,11 +1982,11 @@
   "features": {
     "priceInsight": {
       "title": "Bozor narxi tahlili",
-      "subtitle": "Shu yo'nalishdagi yakunlangan yuklar asosida",
+      "subtitle": "Shu yo'nalishdagi o'xshash yuklar asosida",
       "suggested": "Tavsiya etilgan narx",
       "range": "Oraliq",
       "noData": "Bu yo'nalish bo'yicha hozircha yetarli tarix yo'q",
-      "samples": "{{count}} ta bitim asosida",
+      "samples": "{{count}} ta yuk asosida",
       "confidence": {
         "low": "Past ishonch",
         "medium": "O'rtacha ishonch",

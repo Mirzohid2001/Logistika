@@ -14,7 +14,8 @@ interface PriceInsightCardProps {
   fromCityId: number | null;
   toCityId: number | null;
   weight?: string;
-  currency?: 'UZS' | 'USD';
+  /** null: the server picks the currency by route. */
+  currency?: 'UZS' | 'USD' | null;
   onApplySuggested?: (amount: number) => void;
   showApplyButton?: boolean;
 }
@@ -47,7 +48,7 @@ export const PriceInsightCard: React.FC<PriceInsightCardProps> = ({
           from_city: fromCityId,
           to_city: toCityId,
           weight: weight ? Number(weight) : undefined,
-          currency,
+          currency: currency ?? undefined,
         });
         if (!cancelled) {setInsight(data);}
       } catch {

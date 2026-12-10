@@ -1982,11 +1982,11 @@
   "features": {
     "priceInsight": {
       "title": "Market price insight",
-      "subtitle": "Based on completed loads on this lane",
+      "subtitle": "Based on similar loads on this lane",
       "suggested": "Suggested price",
       "range": "Range",
       "noData": "Not enough lane history yet",
-      "samples": "Based on {{count}} deals",
+      "samples": "Based on {{count}} loads",
       "confidence": {
         "low": "Low confidence",
         "medium": "Medium confidence",

@@ -39,6 +39,34 @@ export async function getPriceHint(query: PriceHintQuery, signal?: { cancelled: 
   }
 }
 
+export interface PriceInsight {
+  currency: string;
+  min_amount: number;
+  max_amount: number;
+  suggested_amount: number;
+  sample_count: number;
+  confidence: 'low' | 'medium' | 'high';
+}
+
+/** Approximate price of a cargo's lane. Never throws: too little data and errors → null. */
+export async function getPriceInsight(ad: Advertisement): Promise<PriceInsight | null> {
+  if (!ad.departure_city?.id || !ad.destination_city?.id) return null;
+  try {
+    const data = await api<PriceInsight & { available: boolean }>('/advertisements/price-insight/', {
+      query: {
+        from_city: ad.departure_city.id,
+        to_city: ad.destination_city.id,
+        weight: ad.weight,
+        // Telegram posts without a price have no real currency: the server picks it by route.
+        currency: ad.source ? undefined : ad.currency,
+      },
+    });
+    return data?.available && data.sample_count >= 3 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Show the hint only with enough data: ≥3 samples, a real basis and numeric quartiles. */
 export function usableHint(h: PriceHint | null | undefined): h is PriceHint {
   if (!h || h.basis === 'none' || !(Number(h.count) >= 3)) return false;

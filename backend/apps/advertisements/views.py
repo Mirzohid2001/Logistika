@@ -683,8 +683,9 @@ class PriceInsightView(APIView):
             except (InvalidOperation, TypeError, ValueError):
                 return Response({'error': 'weight noto\'g\'ri'}, status=status.HTTP_400_BAD_REQUEST)
 
-        currency = str(request.query_params.get('currency') or 'UZS').upper()
-        if currency not in ('UZS', 'USD'):
+        # omitted: so'm inside one country, dollars between countries
+        currency = str(request.query_params.get('currency') or '').upper()
+        if currency not in ('', 'UZS', 'USD'):
             return Response({'error': 'currency noto\'g\'ri'}, status=status.HTTP_400_BAD_REQUEST)
         payload = get_lane_price_insight(int(from_city), int(to_city), weight, currency)
         return Response(payload, status=status.HTTP_200_OK)
