@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
   TextInput,
+  Linking,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -18,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { AppHeader } from '../../components/AppHeader';
+import { ReportContentButton } from '../../components/ReportContentButton';
 import { SkeletonCard } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { ScreenBackground } from '../../components/ScreenBackground';
@@ -204,7 +206,10 @@ const AdvertisementDetailScreen = () => {
         return;
       }
       const errorMessage = error.response?.data?.error || t('advertisements.bidError');
-      if (errorMessage?.toLowerCase?.().includes('already have an active bid')) {
+      if (
+        error.response?.data?.code === 'active_bid_exists' ||
+        errorMessage?.toLowerCase?.().includes('already have an active bid')
+      ) {
         Alert.alert(t('advertisements.activeBidExistsTitle'), t('advertisements.activeBidExistsMessage'), [
           { text: t('common.close'), style: 'cancel' },
           { text: t('advertisements.goToMyBids'), onPress: () => navigateRoleStack(navigation as any, 'DriverStack', 'MyBids') },
@@ -395,6 +400,9 @@ const AdvertisementDetailScreen = () => {
     <ScreenBackground>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <AppHeader variant="hero" title={advertisement.title || t('advertisements.advertisementDetail')} />
+      {user && advertisement.client_user?.id !== user.id && (
+        <ReportContentButton kind="listing" targetId={advertisement.id} />
+      )}
       <DriverVerificationBanner />
       {photoUri && (
         <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />
@@ -440,7 +448,7 @@ const AdvertisementDetailScreen = () => {
           <Text style={styles.description}>{advertisement.description}</Text>
         )}
 
-        {advertisement.client_user && (
+        {!advertisement.source && advertisement.client_user && (
           <View style={styles.clientReputation}>
             <Text style={styles.clientReputationLabel}>{t('advertisements.clientReputation')}</Text>
             <Text style={styles.clientName}>
@@ -523,6 +531,36 @@ const AdvertisementDetailScreen = () => {
         </View>
       </Card>
 
+      {advertisement.source ? (
+        <Card variant="soft" style={styles.bidCard}>
+          <Text style={styles.bidTitle}>{t('advertisements.importedTitle')}</Text>
+          <Text style={styles.description}>{t('advertisements.importedHint')}</Text>
+          {!!advertisement.contact_phone && (
+            <Button
+              title={t('advertisements.callShipper', { phone: advertisement.contact_phone })}
+              onPress={() => Linking.openURL(`tel:${advertisement.contact_phone}`)}
+              variant="primary"
+              style={styles.bidButton}
+            />
+          )}
+          {advertisement.contact_name?.startsWith('@') && (
+            <Button
+              title={t('advertisements.writeTelegram')}
+              onPress={() => Linking.openURL(`https://t.me/${advertisement.contact_name!.slice(1)}`)}
+              variant="secondary"
+              style={styles.bidButton}
+            />
+          )}
+          {!!advertisement.source_url && (
+            <Button
+              title={t('advertisements.openPost')}
+              onPress={() => Linking.openURL(advertisement.source_url!)}
+              variant="outline"
+              style={styles.acceptButton}
+            />
+          )}
+        </Card>
+      ) : (
       <Card variant="soft" style={styles.bidCard}>
         <LoadFitBadge advertisementId={advertisement.id} />
         <PriceInsightCard
@@ -566,6 +604,7 @@ const AdvertisementDetailScreen = () => {
           style={styles.acceptButton}
         />
       </Card>
+      )}
     </ScrollView>
     </ScreenBackground>
   );

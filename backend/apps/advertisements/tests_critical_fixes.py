@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 from apps.advertisements.models import Advertisement
 from apps.locations.models import City, Country
 from apps.orders.models import Order, OrderRouteStop, OrderStatus
+from apps.payments.test_helpers import fund_client, fund_driver, mute_outbound_sms
 from apps.vehicles.models import Vehicle
 
 User = get_user_model()
@@ -106,6 +107,10 @@ class AdvertisementAcceptRouteStopsTests(TestCase):
             name_uz='Toshkent',
         )
         self.ad = create_test_ad(self.client_user, self.city, proposed_cost=Decimal('500000'))
+        # Direct accept funds the order from prepaid balances of both parties.
+        fund_client(self.client_user)
+        fund_driver(self.driver)
+        mute_outbound_sms(self)
         Vehicle.objects.create(
             user=self.driver,
             model='Volvo',
@@ -123,7 +128,7 @@ class AdvertisementAcceptRouteStopsTests(TestCase):
     def test_direct_accept_creates_default_route_stops(self):
         self.api.force_authenticate(user=self.driver)
         response = self.api.post(f'/api/advertisements/{self.ad.id}/accept/')
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
 
         order = Order.objects.get(advertisement=self.ad, driver=self.driver)
         self.assertEqual(order.route_stops.count(), 2)

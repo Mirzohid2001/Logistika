@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ads, Bids } from '../../api/endpoints';
 import type { Bid } from '../../api/types';
-import AdInfo from '../../components/AdInfo';
+import AdInfo, { AdHero } from '../../components/AdInfo';
+import { ShareAdButton } from '../../components/ShareButton';
+import TrustBadges from '../../components/TrustBadges';
+import { findCompletedOrderForAd, reorderFromOrder } from '../../api/growth';
 import { BackHeader, Empty, ErrorBox, SkeletonList, Spinner, toast, useAsync } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { bidState, date, fullName, money } from '../../format';
@@ -22,6 +25,29 @@ export default function ClientAdDetail() {
   const bids = useAsync(() => (isOwner ? Bids.forAd(id!) : Promise.resolve([] as Bid[])), [id, isOwner]);
   const [error, setError] = useState<unknown>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [repeating, setRepeating] = useState(false);
+
+  // A closed own ad can be posted again from the order that completed it.
+  const closedOwn = isOwner && Boolean(ad.data?.is_closed);
+  const sourceOrder = useAsync(
+    () => (closedOwn ? findCompletedOrderForAd(Number(id)).catch(() => null) : Promise.resolve(null)),
+    [id, closedOwn],
+  );
+  const repeat = async (orderId: number) => {
+    setRepeating(true);
+    setError(null);
+    try {
+      const next = await reorderFromOrder(orderId);
+      haptic('success');
+      toast(t('Груз создан повторно. Укажите дату погрузки.'));
+      navigate(`/ads/${next.id}/edit`);
+    } catch (e) {
+      haptic('error');
+      setError(e);
+    } finally {
+      setRepeating(false);
+    }
+  };
 
   const run = async (bidId: number, fn: () => Promise<unknown>, after?: (r: unknown) => void) => {
     setBusyId(bidId);
@@ -81,15 +107,25 @@ export default function ClientAdDetail() {
       </div>
     );
 
+  const shareRow = (
+    <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6, marginBottom: 6 }}>
+      <ShareAdButton ad={ad.data} />
+    </div>
+  );
+
   if (!isOwner) {
     return (
       <div className="page">
         <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
-        <AdInfo ad={ad.data} />
+        {shareRow}
+        <AdHero ad={ad.data} badge={ad.data.is_closed ? <span className="badge">{t('Груз закрыт.')}</span> : null} />
         {ad.data.client_user && (
           <div className="card" style={{ marginTop: 10 }}>
             <div className="muted small">{t('Клиент')}</div>
-            <b>{fullName(ad.data.client_user)}</b>
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <b>{fullName(ad.data.client_user)}</b>
+              <TrustBadges user={ad.data.client_user} />
+            </div>
             {ad.data.client_user.average_rating != null && (
               <div className="muted small">
                 ★ {Number(ad.data.client_user.average_rating).toFixed(1)} · {ad.data.client_user.total_ratings}
@@ -97,7 +133,8 @@ export default function ClientAdDetail() {
             )}
           </div>
         )}
-        {ad.data.is_closed && <div className="notice">{t('Груз закрыт.')}</div>}
+        <div className="section-title">{t('Детали груза')}</div>
+        <AdInfo ad={ad.data} withRoute={false} />
       </div>
     );
   }
@@ -109,7 +146,28 @@ export default function ClientAdDetail() {
   return (
     <div className="page">
       <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
-      <AdInfo ad={ad.data} />
+      {shareRow}
+      <AdHero
+        ad={ad.data}
+        badge={
+          ad.data.is_closed ? (
+            <span className="badge">{t('Груз закрыт.')}</span>
+          ) : active.length > 0 ? (
+            <span className="badge success">{t('Предложений: {n}', { n: active.length })}</span>
+          ) : null
+        }
+      >
+        {ad.data.is_closed && sourceOrder.data && (
+          <button
+            className="btn secondary block mt-3"
+            disabled={repeating}
+            onClick={() => repeat(sourceOrder.data!.id)}
+          >
+            <Icon name="refresh" size={18} />
+            {repeating ? t('Создаём…') : t('Повторить груз')}
+          </button>
+        )}
+      </AdHero>
 
       <div className="section-title">{t('Предложения водителей')} {active.length > 0 && `· ${active.length}`}</div>
       <ErrorBox error={error ?? bids.error} />
@@ -125,7 +183,10 @@ export default function ClientAdDetail() {
             <div className="card" key={bid.id}>
               <div className="row between">
                 <div className="grow">
-                  <b>{fullName(bid.driver_user)}</b>
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <b>{fullName(bid.driver_user)}</b>
+                    <TrustBadges user={bid.driver_user} compact />
+                  </div>
                   <div className="muted small">
                     {bid.driver_user?.average_rating ? (
                       <span className="inline-icon">
@@ -135,7 +196,6 @@ export default function ClientAdDetail() {
                     ) : (
                       t('Нет оценок')
                     )}
-                    {bid.driver_user?.is_verified && ` · ${t('проверен')}`}
                   </div>
                 </div>
                 <div className="price">{money(bid.current_amount, bid.currency)}</div>
@@ -196,6 +256,9 @@ export default function ClientAdDetail() {
           );
         })
       )}
+
+      <div className="section-title">{t('Детали груза')}</div>
+      <AdInfo ad={ad.data} withRoute={false} />
 
       {!ad.data.is_closed && (
         <div className="btn-row" style={{ marginTop: 20 }}>

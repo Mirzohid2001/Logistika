@@ -36,6 +36,7 @@ export interface UserAccountStatus {
 export interface User {
   id: number;
   phone: string;
+  username?: string | null;
   telegram_id?: number | null;
   telegram_username?: string;
   telegram_photo_url?: string;
@@ -66,6 +67,8 @@ export interface User {
   suspended_until?: string | null;
   has_expired_documents?: boolean;
   expired_document_count?: number;
+  /** False for accounts created via Telegram until a password is set in Profile. */
+  has_password?: boolean;
   created_at: string;
 }
 
@@ -98,6 +101,23 @@ export interface SubscriptionPurchaseResponse {
   status: UserSubscriptionStatus;
 }
 
+export interface PasswordRegistrationInput {
+  phone: string;
+  password: string;
+  password_confirm: string;
+  first_name: string;
+  last_name: string;
+  is_driver: boolean;
+  sms_code: string;
+  company_inn?: string;
+}
+
+export type UsernameRegistrationInput = Omit<PasswordRegistrationInput, 'phone' | 'sms_code'> & {
+  username: string;
+};
+
+export type PasswordLoginIdentifier = string | { username: string };
+
 export interface AuthResponse {
   access: string;
   refresh: string;
@@ -127,6 +147,9 @@ export interface Advertisement {
   contact_phone?: string;
   receiver_name?: string;
   receiver_phone?: string;
+  /** 'telegram' = imported from a public cargo channel: no bids, the driver calls the shipper. */
+  source?: string;
+  source_url?: string;
   special_requirements?: string[];
   required_body_type?: string;
   requires_adr?: boolean;
@@ -604,6 +627,11 @@ export interface Message {
   reactions?: { [userId: string]: string };
 }
 
+export interface ChatModerationState {
+  blocked_by_me: boolean;
+  messaging_blocked: boolean;
+}
+
 export interface Chat {
   id: number;
   order: {
@@ -619,6 +647,7 @@ export interface Chat {
     sender_id: number;
   };
   unread_count: number;
+  moderation?: ChatModerationState;
   messages?: Message[];
   created_at: string;
   updated_at: string;

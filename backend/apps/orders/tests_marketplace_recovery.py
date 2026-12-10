@@ -10,6 +10,9 @@ from apps.bids.models import Bid
 from apps.locations.models import City, Country
 from apps.orders.models import Order, OrderStatus
 from apps.orders.services import driver_has_active_order
+from apps.payments.balances import fund_order_assignment
+from apps.payments.models import BalanceReservation
+from apps.payments.test_helpers import fund_client, fund_driver
 
 User = get_user_model()
 
@@ -82,6 +85,26 @@ class MarketplaceRecoveryTests(TestCase):
             driver=self.driver,
             proposed_cost=Decimal('400000'),
         )
+        # Prepaid balances: the order is funded on assignment, and re-opening
+        # the ad after it ends needs a fresh transport hold + client commission.
+        fund_client(self.client_user)
+        fund_driver(self.driver)
+        fund_order_assignment(self.ad, self.driver, Decimal('400000'), self.order)
+
+    def _assert_ad_funded_again(self):
+        held = set(
+            BalanceReservation.objects.filter(
+                advertisement=self.ad,
+                status=BalanceReservation.STATUS_HELD,
+            ).values_list('purpose', flat=True)
+        )
+        self.assertEqual(
+            held,
+            {
+                BalanceReservation.PURPOSE_CLIENT_ORDER,
+                BalanceReservation.PURPOSE_CLIENT_COMMISSION,
+            },
+        )
 
     def test_decline_reopens_marketplace_and_resets_bids(self):
         self.api.force_authenticate(user=self.client_user)
@@ -98,6 +121,7 @@ class MarketplaceRecoveryTests(TestCase):
 
         other_bid = Bid.objects.get(driver=self.other_driver, advertisement=self.ad)
         self.assertFalse(other_bid.is_rejected_by_client)
+        self._assert_ad_funded_again()
 
     def test_reject_reopens_marketplace(self):
         self.api.force_authenticate(user=self.driver)
@@ -107,6 +131,7 @@ class MarketplaceRecoveryTests(TestCase):
         self.ad.refresh_from_db()
         self.assertFalse(self.ad.is_closed)
         self.assertFalse(driver_has_active_order(self.driver.id))
+        self._assert_ad_funded_again()
 
     def test_stopped_order_not_active_for_driver(self):
         stopped_status, _ = OrderStatus.objects.get_or_create(

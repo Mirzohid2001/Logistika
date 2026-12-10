@@ -36,6 +36,29 @@
     "all": "All"
   },
   "auth": {
+    "username": "Username",
+    "usernameOrPhone": "Username or phone number",
+    "usernameLoginSubtitle": "Sign in with your username or phone number and password.",
+    "usernameRegistrationSubtitle": "Choose a username and password for your Logivo account.",
+    "usernameRegisterAction": "Sign up with a username",
+    "usernameFormat": "Use 4–24 characters, starting with a Latin letter. Use Latin letters, digits, periods, underscores or hyphens.",
+    "usernameAlreadyRegistered": "That username is already taken. Choose another.",
+    "invalidPasswordIdentifier": "Enter a valid username or Uzbekistan phone number.",
+    "registrationUnavailable": "Registration is currently unavailable. Try again later.",
+    "passwordHelpSubtitle": "Get help signing in to your Logivo account.",
+    "usernameRecoveryBody": "Contact Logivo support for help accessing your account.",
+    "profileUsername": "Username {{username}}",
+    "phoneLoginSubtitle": "Sign in with your phone number and password.",
+    "phoneRegistrationSubtitle": "Create a Logivo account using an SMS code.",
+    "smsResetUnavailable": "SMS password reset is temporarily unavailable. You can reach Logivo through Support.",
+    "passwordRegisterAction": "Sign up by phone",
+    "registrationMethodsSubtitle": "Sign up by phone or with Telegram",
+    "loginMethodsSubtitle": "Sign in by phone or with Telegram",
+    "backToTelegramRegistration": "Back to Telegram sign-up",
+    "registerSmsSentTo": "We sent a code to {{phone}}",
+    "changePhone": "Change phone number",
+    "registerInvalidSmsCode": "The code is invalid or has expired. You can request a new one.",
+    "registerSmsUnavailable": "SMS is currently unavailable. Try again later or sign up with Telegram.",
     "login": "Sign in",
     "register": "Sign up",
     "phone": "Phone number",
@@ -109,11 +132,15 @@
     "legacyLoginDevOnly": "Dev: phone and password",
     "legacyLoginAction": "Sign in with phone and password",
     "passwordResetDisabledSubtitle": "Password reset is disabled",
-    "passwordResetDisabledBody": "Logivo supports Telegram sign-in only. You cannot reset a password — open Login and continue with Telegram.",
+    "passwordResetDisabledBody": "SMS password reset is turned off. Sign in with Telegram and set a new password in Profile → “Sign-in password”.",
     "smsVerification": "SMS verification",
     "verifySuccess": "Code verified",
     "smsSendError": "Failed to send SMS code",
-    "enterPhoneAndCode": "Please enter your phone number and code"
+    "enterPhoneAndCode": "Please enter your phone number and code",
+    "passwordLoginDivider": "or sign in with a password",
+    "passwordSetInProfileHint": "No password yet? Sign in with Telegram and set one in Profile → “Sign-in password”.",
+    "passwordResetViaTelegramHint": "Forgot your password? Same way: sign in with Telegram and set a new one in Profile.",
+    "resendSmsCode": "Resend code"
   },
   "dispatcherLists": {
     "searchPlaceholder": "Search...",
@@ -361,6 +388,21 @@
     "noNewsMessage": "No news available yet",
     "loadError": "Could not load news article"
   },
+  "moderation": {
+    "report": "Report content",
+    "reportMessage": "Report message",
+    "reportConfirm": "Send this content to Logivo for review?",
+    "reportSent": "Report sent to Logivo.",
+    "reportError": "Could not send the report. Try again.",
+    "messageReportHint": "Touch and hold a received message, then choose Report message.",
+    "blockUser": "Block user",
+    "unblockUser": "Unblock user",
+    "blockConfirm": "Neither of you will be able to send new messages to the other. You can still view the order.",
+    "unblockConfirm": "Do you want to remove your block on this user?",
+    "blockError": "Could not update the block. Try again.",
+    "chatBlocked": "Messaging is disabled in this conversation.",
+    "rejectedText": "Remove the offensive language and try again."
+  },
   "uploadDocuments": {
     "title": "Upload documents",
     "description": "Please upload the following documents:",
@@ -370,13 +412,20 @@
     "note": "All documents are reviewed by an admin. You can bid on loads only after approval.",
     "documentLabel": "Document {{number}}",
     "pickImage": "+ Upload image",
-    "addDocument": "+ Add document",
+    "addDocument": "+ Add photos",
     "submit": "Upload",
     "remove": "Remove",
     "minOneDocument": "Please upload at least one document",
     "uploadSuccess": "Documents uploaded. Awaiting admin approval.",
     "uploadError": "Failed to upload documents",
-    "existingDocuments": "Previously uploaded documents"
+    "existingDocuments": "Previously uploaded documents",
+    "replaceRejected": "Upload a new set of photos to replace the rejected set.",
+    "selectedPhotos": "Photos selected: {{selected}} of {{limit}}",
+    "selectionLimit": "You can upload up to {{limit}} photos now",
+    "accountPhotoLimit": "You have already uploaded the maximum of {{limit}} document photos",
+    "pickError": "Could not open the photo. Try selecting it again.",
+    "unsupportedPhoto": "Choose a photo in JPG, PNG or WebP format",
+    "photoTooLarge": "Each photo must be 10 MB or smaller"
   },
   "dispatcherDashboard": {
     "totalOrders": "Total orders",
@@ -532,6 +581,11 @@
     "acceptError": "Failed to accept listing",
     "proposedPriceTitle": "Proposed price",
     "enterYourBid": "Enter your bid",
+    "importedTitle": "Load from Telegram",
+    "importedHint": "This load was posted in a Telegram channel. Deal with the shipper directly.",
+    "callShipper": "Call {{phone}}",
+    "writeTelegram": "Message on Telegram",
+    "openPost": "Open post",
     "pricePlaceholder": "Price ({{currency}})",
     "closedAdvertisement": "This listing is closed",
     "sortByTrust": "Trust",
@@ -679,6 +733,18 @@
       "next": "Continue",
       "back": "Back",
       "progress": "{{current}} / {{total}}"
+    },
+    "priceHint": {
+      "title": "Typical price on this route",
+      "loading": "Looking up prices for this route…",
+      "median": "Median: {{value}}",
+      "basisOrders": "Completed orders: {{count}}",
+      "basisAds": "Similar ads: {{count}}",
+      "weightRange": "weight {{range}} kg",
+      "apply": "Use",
+      "applied": "Applied",
+      "applyA11y": "Use price {{value}}",
+      "appliedToast": "Price filled in — you can still change it"
     }
   },
   "orders": {
@@ -903,6 +969,7 @@
     }
   },
   "subscriptions": {
+    "purchaseUnavailable": "Subscription purchases are currently unavailable.",
     "title": "Subscription",
     "headerHint": "Subscription required for platform access",
     "subtitle": "Activate a subscription for your role to use Logivo.",
@@ -1459,7 +1526,10 @@
     "documentsDeleteConfirm": "Confirm document deletion?",
     "documentsDeleted": "Document deleted",
     "documentsDeleteError": "Failed to delete document",
-    "expired": "expired"
+    "expired": "expired",
+    "loginPassword": "Sign-in password",
+    "loginPasswordSet": "Set",
+    "loginPasswordNotSet": "Not set"
   },
   "notifications": {
     "title": "Notifications",
@@ -1904,6 +1974,9 @@
     "defaultTitle": "Content"
   },
   "authLayout": {
+    "privacyPolicy": "Privacy policy",
+    "support": "Support",
+    "linkOpenFailed": "Could not open the page. Please try again.",
     "secureLogin": "Secure sign-in · SMS verification"
   },
   "features": {
@@ -2210,5 +2283,93 @@
     "notePlaceholder": "Enter note text...",
     "returnsClassifyTitle": "Classify return quality",
     "pickPhoto": "Pick photo"
+  },
+  "accountDeletion": {
+    "standardTiming": "Without open shipments or unsettled funds, account removal usually happens when you confirm. File cleanup can take longer if storage is temporarily unavailable.",
+    "pendingTiming": "There is no fixed completion date while a shipment, payment, or balance still needs to be settled.",
+    "receiptLink": "To see when deletion is complete, use Check deletion status on this device’s sign-in screen within 90 days.",
+    "receiptSaveError": "The deletion status receipt could not be saved on this device.",
+    "checkStatus": "Check deletion status",
+    "checkingReceipt": "Checking your deletion request…",
+    "checkAgain": "Check again",
+    "receiptStatus": {
+      "pending": "Deletion is still pending.",
+      "completed": "Your account deletion is complete.",
+      "unavailable": "The deletion receipt is unavailable or has expired.",
+      "error": "Could not check deletion status. Please try again."
+    },
+    "title": "Delete Account",
+    "description": "Permanently delete your Logivo account, profile, uploaded verification documents, and Telegram sign-in link.",
+    "retention": "Some shipment and payment records may be retained to document past transactions, settle disputes, or meet legal obligations.",
+    "privacy": "Privacy policy",
+    "support": "Contact support",
+    "password": "Current password",
+    "confirmTitle": "Permanently delete your account?",
+    "confirmMessage": "This action cannot be undone. If a shipment or payment is still open, Logivo records your request while you resolve it.",
+    "confirmAction": "Delete account",
+    "pending": "Your deletion request has been recorded.",
+    "activeOrders": "Complete or cancel active shipments before deletion can finish.",
+    "finances": "Settle outstanding fees, funds, or payments before deletion can finish. Contact support if you need help.",
+    "retry": "Check and finish deletion",
+    "completed": "Your account has been deleted.",
+    "finishing": "Your account is closed. Remaining file removal is pending.",
+    "invalidPassword": "The current password is incorrect.",
+    "requestError": "Could not process account deletion. Please try again.",
+    "linkError": "Could not open the link. Please try again."
+  },
+  "passwordSettings": {
+    "title": "Sign-in password",
+    "subtitle": "Sign in with your phone number and password",
+    "statusSet": "Password is set",
+    "statusNotSet": "No password set",
+    "setHint": "Right now you can only sign in with Telegram. Set a password to sign in with your phone number — in the app and in the Telegram Mini App.",
+    "changeHint": "To change your password, enter the current one and a new one.",
+    "loginWithPhone": "Login: {{phone}}",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Enter your current password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat new password",
+    "rules": "At least {{min}} characters, not only digits and not too common.",
+    "submitSet": "Set password",
+    "submitChange": "Change password",
+    "set": "Password set. You can now sign in with your phone number.",
+    "changed": "Password changed",
+    "forgotCurrentHint": "Forgot your current password? Open Logivo in Telegram — you can change it there without the old one.",
+    "errors": {
+      "currentRequired": "Enter your current password",
+      "newRequired": "Enter a new password",
+      "tooShort": "Password must be at least {{min}} characters",
+      "tooLong": "Password is too long",
+      "numericOnly": "Password cannot be only digits",
+      "sameAsCurrent": "New password is the same as the current one",
+      "confirmRequired": "Repeat the new password",
+      "mismatch": "Passwords do not match",
+      "currentInvalid": "Current password is incorrect",
+      "weak": "Password is too weak. Choose a stronger one.",
+      "rateLimited": "Too many attempts. Try again later.",
+      "saveFailed": "Could not save the password"
+    }
+  },
+  "exportCsv": {
+    "subtitle": "Export to CSV (opens in Excel)",
+    "invalidDate": "Use the YYYY-MM-DD format",
+    "invalidRange": "“From” date is after the “to” date",
+    "emptyTitle": "No data",
+    "emptyMessage": "There are no records for the selected period.",
+    "excelNote": "The CSV file opens in Excel and Google Sheets. Choose where to send or save it.",
+    "columns": {
+      "id": "ID",
+      "order_id": "Order ID",
+      "driver": "Driver",
+      "driver_phone": "Driver phone",
+      "status": "Status",
+      "assigned_at": "Assigned at",
+      "notes": "Notes",
+      "update_type": "Update type",
+      "old_value": "Old value",
+      "new_value": "New value",
+      "description": "Description",
+      "created_at": "Date"
+    }
   }
 }

@@ -1,10 +1,21 @@
 import secrets
 
+from channels.db import database_sync_to_async
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 
 
 WS_TICKET_TTL_SECONDS = 60
 WS_TICKET_CACHE_PREFIX = "ws_auth_ticket"
+
+
+def account_ws_group(user_id):
+    return f'account_{user_id}'
+
+
+@database_sync_to_async
+def is_active_ws_account(user_id):
+    return get_user_model().objects.filter(pk=user_id, is_active=True, is_blocked=False).exists()
 
 
 def _cache_key(ticket: str) -> str:

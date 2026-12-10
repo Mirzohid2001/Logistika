@@ -24,6 +24,8 @@ import ReviewsHistoryScreen from '../screens/ReviewsHistoryScreen';
 import ComplaintsHistoryScreen from '../screens/ComplaintsHistoryScreen';
 import CompanyInnScreen from '../screens/CompanyInnScreen';
 import NotificationSettingsScreen from '../screens/NotificationSettingsScreen';
+import PasswordSettingsScreen from '../screens/PasswordSettingsScreen';
+import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import CompanyMembersScreen from '../screens/CompanyMembersScreen';
 import PaymentCheckoutScreen from '../screens/PaymentCheckoutScreen';
 import CreatePaymentScreen from '../screens/client/CreatePaymentScreen';
@@ -35,6 +37,7 @@ import PublicTrackingShareScreen from '../screens/PublicTrackingShareScreen';
 import OpenTrackingLinkScreen from '../screens/OpenTrackingLinkScreen';
 import { useAppTheme } from '../theme/useAppTheme';
 import { appLinkingConfig } from './linking';
+import { SUBSCRIPTIONS_ENFORCED } from '../config/appConfig';
 
 const Stack = createStackNavigator();
 
@@ -59,7 +62,7 @@ const AppNavigator = () => {
     }),
     [isDark, colors],
   );
-  const showPaywall = isAuthenticated && needsSubscription && !hasActiveSubscription;
+  const showPaywall = SUBSCRIPTIONS_ENFORCED && isAuthenticated && needsSubscription && !hasActiveSubscription;
   const needsCompanyInn =
     isAuthenticated &&
     !showPaywall &&
@@ -121,6 +124,9 @@ const AppNavigator = () => {
     }
 
     const currentRoute = getActiveRouteName(nav.getRootState());
+    if (currentRoute === 'DeleteAccount') {
+      return;
+    }
     const nextGate: 'paywall' | 'inn' | 'serviceFee' | 'none' = showPaywall
       ? 'paywall'
       : needsCompanyInn
@@ -176,7 +182,9 @@ const AppNavigator = () => {
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Main" component={MainNavigator} />
-            <Stack.Screen name="SubscriptionPaywall" component={SubscriptionPaywallScreen} />
+            {SUBSCRIPTIONS_ENFORCED && (
+              <Stack.Screen name="SubscriptionPaywall" component={SubscriptionPaywallScreen} />
+            )}
             <Stack.Screen name="CompanyInn" component={CompanyInnScreen} />
             <Stack.Screen name="ChatList" component={ChatListScreen} />
             <Stack.Screen name="ChatDetail" component={ChatDetailScreen} />
@@ -194,6 +202,8 @@ const AppNavigator = () => {
             <Stack.Screen name="DriverDocuments" component={DriverDocumentsScreen} />
             <Stack.Screen name="CompanyMembers" component={CompanyMembersScreen} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+            <Stack.Screen name="PasswordSettings" component={PasswordSettingsScreen} />
+            <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
             <Stack.Screen name="PaymentCheckout" component={PaymentCheckoutScreen} />
             <Stack.Screen name="CreatePayment" component={CreatePaymentScreen} />
             <Stack.Screen name="Payments" component={PaymentsScreen} />

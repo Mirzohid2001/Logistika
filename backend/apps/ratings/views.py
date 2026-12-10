@@ -8,6 +8,8 @@ from .access import can_view_order_ratings
 from .models import Rating, Complaint
 from .serializers import RatingSerializer, RatingCreateSerializer
 from apps.orders.models import Order
+from apps.common.moderation import content_rejected_response, objectionable_text
+from apps.users.enforcement import user_is_marketplace_banned
 from apps.users.models import User
 
 
@@ -16,12 +18,16 @@ class RatingCreateView(APIView):
     
     @extend_schema(request=RatingCreateSerializer, responses={201: RatingSerializer})
     def post(self, request):
+        if user_is_marketplace_banned(request.user):
+            return Response({'code': 'account_restricted', 'error': 'Account restricted.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = RatingCreateSerializer(data=request.data)
         if serializer.is_valid():
             order_id = serializer.validated_data['order_id']
             to_user_id = serializer.validated_data['to_user_id']
             rating_value = serializer.validated_data['rating']
             comment = serializer.validated_data.get('comment', '')
+            if objectionable_text(comment):
+                return content_rejected_response()
             
             try:
                 order = Order.objects.get(pk=order_id)

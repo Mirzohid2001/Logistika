@@ -2,10 +2,10 @@
  * Release build API manzili.
  * Production builddan oldin haqiqiy server URL ni kiriting.
  */
-export const PRODUCTION_API_BASE_URL = 'https://api.logistika.uz/api';
+export const PRODUCTION_API_BASE_URL = 'https://api.logivo.uz/api';
 
-/** Release buildda obuna talab qilinadi — backend `SUBSCRIPTIONS_ENFORCED=True` bo'lishi kerak. */
-export const PRODUCTION_SUBSCRIPTIONS_ENFORCED = true;
+// Platform subscriptions are paused for release. Freight payments and per-order fees are separate.
+export const PRODUCTION_SUBSCRIPTIONS_ENFORCED = false;
 
 /** Release build uchun Sentry DSN. Bo'sh bo'lsa — error tracking o'chiriladi. */
 export const PRODUCTION_SENTRY_DSN = '';

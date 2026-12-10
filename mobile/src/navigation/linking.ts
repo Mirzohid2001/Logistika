@@ -1,4 +1,5 @@
 import {Linking, Settings} from 'react-native';
+import {TELEGRAM_MOBILE_AUTH_ENABLED} from '../config/auth';
 
 export const appLinkingConfig = {
   prefixes: ['logistika://'],
@@ -21,7 +22,7 @@ export const appLinkingConfig = {
         screens: {
           Login: 'login',
           Register: 'register',
-          TelegramAuth: 'telegram',
+          ...(TELEGRAM_MOBILE_AUTH_ENABLED ? {TelegramAuth: 'telegram'} : {}),
           ForgotPassword: 'forgot-password',
         },
       },
@@ -51,6 +52,7 @@ export const appLinkingConfig = {
       ChatDetail: 'chat/:id',
       ChatList: 'chats',
       NotificationSettings: 'notification-settings',
+      PasswordSettings: 'settings/password',
       ReviewsHistory: 'reviews',
       ComplaintsHistory: 'complaints',
       CompanyMembers: 'company/members',

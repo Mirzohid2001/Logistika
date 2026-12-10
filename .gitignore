@@ -161,6 +161,7 @@ dmypy.json
 *.jpg
 *.jpeg
 *.png
+!/mobile/ios/Logistika/Images.xcassets/AppIcon.appiconset/Logivo.png
 *.gif
 *.pdf
 *.xlsx
@@ -170,6 +171,13 @@ dmypy.json
 *.mp4
 *.mov
 *.avi
+
+# Production media used by the public Logivo video page
+!landing/public/media/
+!landing/public/media/logivo-overview.mp4
+!landing/public/media/logivo-overview-poster.jpg
+!landing/public/media/logivo-overview-20261122.mp4
+!landing/public/media/logivo-overview-20261122-poster.jpg
 
 # Redis
 *.rdb
@@ -199,3 +207,6 @@ Thumbs.db
 *.bak
 *.swp
 *~
+
+# Database/media backups (deploy/backup.sh)
+/backups/

@@ -59,6 +59,7 @@ class CustomAdminSite(AdminSite):
             {"title": _("Driver verification"), "url": "/admin/driver-verification/", "kind": "success"},
             {"title": _("Vehicle verification"), "url": "/admin/vehicle-verification/", "kind": "success"},
             {"title": _("Complaints queue"), "url": "/admin/ratings/complaint/?status__exact=pending", "kind": "warning"},
+            {"title": _("Content reports"), "url": "/admin/common/contentreport/?status__exact=pending", "kind": "warning"},
             {"title": _("Trial monitoring"), "url": "/admin/subscriptions/marketplacetrialaccount/", "kind": "warning"},
             {"title": _("Orders"), "url": "/admin/orders/order/", "kind": "default"},
             {"title": _("Payments"), "url": "/admin/payments/payment/", "kind": "default"},

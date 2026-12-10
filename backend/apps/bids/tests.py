@@ -7,6 +7,7 @@ from apps.advertisements.models import Advertisement
 from apps.locations.models import Country, City
 from apps.vehicles.models import Vehicle
 from apps.orders.models import Order, OrderStatus
+from apps.payments.test_helpers import fund_client, fund_driver
 
 User = get_user_model()
 
@@ -195,6 +196,32 @@ class BidAPITest(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_driver_sees_only_own_bids_on_advertisement(self):
+        own = Bid.objects.create(
+            advertisement=self.advertisement,
+            client=self.client_user,
+            driver=self.driver_user,
+            proposed_amounts=[{'amount': '50000', 'by': 'driver', 'timestamp': None},
+                              {'amount': '45000', 'by': 'client', 'timestamp': None}],
+            last_counter_by='client',
+        )
+        other_driver = User.objects.create_user(
+            phone='998901234598', password='testpass123', first_name='Other', last_name='Driver',
+            is_driver=True, is_client=False,
+        )
+        Bid.objects.create(
+            advertisement=self.advertisement,
+            client=self.client_user,
+            driver=other_driver,
+            proposed_amounts=[{'amount': '52000', 'by': 'driver', 'timestamp': None}],
+            last_counter_by='driver',
+        )
+        self.client.force_authenticate(user=self.driver_user)
+        response = self.client.get(f'/api/bids/advertisement/{self.advertisement.id}/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([b['id'] for b in response.data], [own.id])
+        self.assertTrue(response.data[0]['can_agree_to_counter_by_driver'])
+
 
 class BidWorkflowTest(TestCase):
     def setUp(self):
@@ -251,6 +278,10 @@ class BidWorkflowTest(TestCase):
             load_capacity=5500,
             is_verified=True
         )
+        # Accepting a price creates a funded order: the client's transport hold
+        # + commission and the driver's commission come from prepaid balances.
+        fund_client(self.client_user)
+        fund_driver(self.driver_user)
         OrderStatus.objects.get_or_create(
             code='new',
             defaults={
@@ -320,7 +351,7 @@ class BidWorkflowTest(TestCase):
         data = {'amount': 48000}
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('cannot make a counter-offer', response.data['error'])
+        self.assertIn('qarshi narx', response.data['error'])
 
     def test_driver_cannot_counter_offer_twice_in_row(self):
         bid = Bid.objects.create(
@@ -335,7 +366,7 @@ class BidWorkflowTest(TestCase):
         data = {'amount': 44000}
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('cannot make a counter-offer', response.data['error'])
+        self.assertIn('qarshi narx', response.data['error'])
 
     def test_cannot_counter_offer_rejected_bid(self):
         bid = Bid.objects.create(
@@ -492,4 +523,5 @@ class BidWorkflowTest(TestCase):
 
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('already have an active bid', response.data['error'])
+        self.assertIn('faol taklif bor', response.data['error'])
+        self.assertEqual(response.data['code'], 'active_bid_exists')

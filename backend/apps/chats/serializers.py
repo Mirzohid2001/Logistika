@@ -1,7 +1,14 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from apps.users.models import User
 from apps.orders.models import Order
+from apps.common.moderation import chat_block_state
 from .models import Chat, Message
+
+
+class ChatModerationStateSerializer(serializers.Serializer):
+    blocked_by_me = serializers.BooleanField()
+    messaging_blocked = serializers.BooleanField()
 
 
 class UserShortSerializer(serializers.ModelSerializer):
@@ -34,10 +41,16 @@ class MessageReplySerializer(serializers.ModelSerializer):
 
 class MessageSerializer(serializers.ModelSerializer):
     sender = UserShortSerializer(read_only=True)
-    reply_to = MessageReplySerializer(read_only=True)
+    reply_to = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
     file = serializers.SerializerMethodField()
     voice = serializers.SerializerMethodField()
+
+    @extend_schema_field(MessageReplySerializer(allow_null=True))
+    def get_reply_to(self, obj):
+        if obj.reply_to and not obj.reply_to.is_deleted:
+            return MessageReplySerializer(obj.reply_to, context=self.context).data
+        return None
     
     def get_image(self, obj):
         if obj.image:
@@ -150,7 +163,7 @@ class ChatSerializer(serializers.ModelSerializer):
 
         request = self.context.get('request')
         if request and request.user:
-            return obj.messages.filter(is_read=False).exclude(sender=request.user).count()
+            return obj.messages.filter(is_read=False, is_deleted=False).exclude(sender=request.user).count()
         return 0
     
     class Meta:
@@ -161,6 +174,12 @@ class ChatSerializer(serializers.ModelSerializer):
 
 class ChatDetailSerializer(ChatSerializer):
     messages = MessageSerializer(many=True, read_only=True)
+    moderation = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChatModerationStateSerializer)
+    def get_moderation(self, obj):
+        request = self.context.get('request')
+        return chat_block_state(obj, request.user.id if request else None)
     
     class Meta(ChatSerializer.Meta):
-        fields = ChatSerializer.Meta.fields + ['messages']
+        fields = ChatSerializer.Meta.fields + ['messages', 'moderation']

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { DeleteAccountLink } from '../components/profile/DeleteAccountLink';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
@@ -123,6 +124,7 @@ const SubscriptionPaywallScreen = () => {
             void loadPlans(false);
           }}
         />
+        <DeleteAccountLink />
       </ScreenBackground>
     );
   }
@@ -224,6 +226,7 @@ const SubscriptionPaywallScreen = () => {
         {plans.length === 0 && <Text style={styles.emptyText}>{t('subscriptions.noPlans')}</Text>}
 
         <Button title={t('profile.logout')} onPress={logout} variant="outline" style={styles.logoutButton} />
+        <DeleteAccountLink />
       </ScrollView>
     </View>
     </ScreenBackground>

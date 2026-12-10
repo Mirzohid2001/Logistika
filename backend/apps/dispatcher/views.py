@@ -83,7 +83,7 @@ class DispatcherDashboardView(APIView):
 
     @extend_schema(responses={200: {'type': 'object'}})
     def get(self, request):
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         total_orders = Order.objects.count()
         active_orders = Order.objects.exclude(
@@ -395,7 +395,7 @@ class DispatcherStatisticsView(APIView):
         responses={200: {'type': 'object'}}
     )
     def get(self, request):
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         scope = (request.query_params.get('scope') or 'my').strip().lower()
         if scope not in ['my', 'all']:
@@ -502,7 +502,7 @@ class DispatcherAnalyticsView(APIView):
             except ValueError:
                 return Response({'error': 'Invalid date_from format'}, status=status.HTTP_400_BAD_REQUEST)
         else:
-            date_from = timezone.now().date() - timedelta(days=30)
+            date_from = timezone.localdate() - timedelta(days=30)
         
         if date_to:
             try:
@@ -510,7 +510,7 @@ class DispatcherAnalyticsView(APIView):
             except ValueError:
                 return Response({'error': 'Invalid date_to format'}, status=status.HTTP_400_BAD_REQUEST)
         else:
-            date_to = timezone.now().date()
+            date_to = timezone.localdate()
         
         my_assignments = DispatcherAssignment.objects.filter(
             dispatcher=request.user,
@@ -734,7 +734,7 @@ class DispatcherExportView(APIView):
             from django.http import HttpResponse
             
             response = HttpResponse(content_type='text/csv; charset=utf-8')
-            response['Content-Disposition'] = f'attachment; filename="dispatcher_assignments_{timezone.now().date()}.csv"'
+            response['Content-Disposition'] = f'attachment; filename="dispatcher_assignments_{timezone.localdate()}.csv"'
             
             writer = csv.DictWriter(response, fieldnames=export_data[0].keys() if export_data else [])
             writer.writeheader()

@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 import { Orders } from '../api/endpoints';
 import type { LiveFix, Order } from '../api/types';
 import TrackMap from '../components/TrackMap';
+import RouteNav from '../components/RouteNav';
+import { useAuth } from '../auth';
 import { BackHeader, ErrorBox, Spinner } from '../components/ui';
 import { ORDER_STATUS, fullName, money } from '../format';
 import { formatTime, t } from '../i18n';
@@ -18,6 +20,7 @@ import {
 } from '../realtime/trackingUpdates';
 
 export default function OrderTracking() {
+  const { user } = useAuth();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [liveFix, setLiveFix] = useState<LiveFix | null>(null);
@@ -95,6 +98,7 @@ export default function OrderTracking() {
 
   const code = order.status.code;
   const moving = code === 'in_progress' || code === 'in_transit';
+  const isDriver = Boolean(user?.is_driver && order.driver?.id === user.id);
   const st = ORDER_STATUS[code] ?? { label: order.status.name, tone: '' };
 
   return (
@@ -126,6 +130,7 @@ export default function OrderTracking() {
       <div style={{ flex: 1, minHeight: 300 }}>
         <TrackMap order={order} live={moving} liveFix={liveFix} />
       </div>
+      {isDriver && order.status.code !== 'completed' && <RouteNav order={order} />}
 
       {order.route_stops?.length > 0 && (
         <div className="card" style={{ marginTop: 8 }}>

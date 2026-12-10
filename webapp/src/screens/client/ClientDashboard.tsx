@@ -47,19 +47,6 @@ export default function ClientDashboard() {
         <SkeletonDashboard />
       ) : (
         <>
-          <div className="stat-grid">
-            <div className="card stat">
-              <div className="stat-label">{t('За 30 дней')}</div>
-              <div className="stat-value">{money(s?.spent_month ?? s?.total_spent ?? 0)}</div>
-              <div className="stat-sub">{t('Потрачено')}</div>
-            </div>
-            <div className="card stat">
-              <div className="stat-label">{t('Заказы')}</div>
-              <div className="stat-value">{s?.completed_orders ?? 0}</div>
-              <div className="stat-sub">{t('Завершено')}</div>
-            </div>
-          </div>
-
           <div className="section-title row between">
             <span>{t('Активные заказы')}</span>
             <Link to="/orders" className="muted small">
@@ -117,6 +104,20 @@ export default function ClientDashboard() {
           ) : (
             myAds.map((ad) => <AdCard key={ad.id} ad={ad} />)
           )}
+
+          <div className="section-title">{t('Статистика')}</div>
+          <div className="stat-grid">
+            <div className="card stat">
+              <div className="stat-label">{t('За 30 дней')}</div>
+              <div className="stat-value">{money(s?.spent_month ?? s?.total_spent ?? 0)}</div>
+              <div className="stat-sub">{t('Потрачено')}</div>
+            </div>
+            <div className="card stat">
+              <div className="stat-label">{t('Заказы')}</div>
+              <div className="stat-value">{s?.completed_orders ?? 0}</div>
+              <div className="stat-sub">{t('Завершено')}</div>
+            </div>
+          </div>
         </>
       )}
     </div>

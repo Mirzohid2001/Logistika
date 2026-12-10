@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#09151b" />
+    <script>
+      if (window.location.pathname === '/video') {
+        window.location.replace('/video/');
+      }
+    </script>
     <meta
       name="description"
       content="Logivo — единая платформа для поиска грузов, управления перевозками и трекинга в реальном времени."
@@ -17,6 +22,7 @@
     />
     <title>Logivo — перевозки под полным контролем</title>
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/contacts.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -41,6 +47,8 @@
           <a href="#roles">Для кого</a>
           <a href="#workflow">Как работает</a>
           <a href="#features">Возможности</a>
+          <a href="/video">Видео</a>
+          <a href="#contacts">Контакты</a>
         </nav>
 
         <a class="header-cta" href="#cta">
@@ -59,6 +67,8 @@
         <a href="#roles">Для кого</a>
         <a href="#workflow">Как работает</a>
         <a href="#features">Возможности</a>
+        <a href="/video">Видео</a>
+        <a href="#contacts">Контакты</a>
         <a class="button button-primary" href="#cta">Начать работу</a>
       </div>
     </header>
@@ -88,6 +98,12 @@
               </a>
               <a class="button button-ghost button-large" href="#product">
                 Посмотреть приложение
+              </a>
+              <a class="button button-ghost button-large" href="/video">
+                <span class="play-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5z" /></svg>
+                </span>
+                Смотреть видео
               </a>
             </div>
             <div class="hero-proof hero-enter" style="--delay: 360ms">
@@ -510,6 +526,16 @@
           <div class="cta-route" aria-hidden="true"><i></i><span></span><i></i></div>
         </div>
       </section>
+
+      <section class="site-contact" id="contacts" aria-labelledby="contacts-title">
+        <div class="container site-contact-inner">
+          <h2 id="contacts-title">Контакты</h2>
+          <address class="site-contact-details">
+            <a href="tel:+998914188569">+998 91 418 85 69</a>
+            <a href="mailto:boburovich0508@gmail.com">boburovich0508@gmail.com</a>
+          </address>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -518,9 +544,16 @@
           <a class="brand" href="#top"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M5 9h14v12H5zM19 13h4l4 5v3h-8z" /><circle cx="10" cy="23" r="3" /><circle cx="23" cy="23" r="3" /></svg></span><span class="brand-name">Logivo</span></a>
           <p>Цифровая платформа для современной грузовой логистики.</p>
         </div>
-        <div class="footer-links"><b>Продукт</b><a href="#product">Приложение</a><a href="#features">Возможности</a><a href="#roles">Для кого</a></div>
+        <div class="footer-links"><b>Продукт</b><a href="#product">Приложение</a><a href="/video">Видео</a><a href="#features">Возможности</a><a href="#roles">Для кого</a></div>
         <div class="footer-links"><b>Платформа</b><a href="#workflow">Как работает</a><a href="#roles">Клиентам</a><a href="#roles">Водителям</a></div>
-        <div class="footer-links"><b>Безопасность</b><a href="#features">Telegram-вход</a><a href="#features">Трекинг</a><a href="#features">Документы</a></div>
+        <div class="footer-links">
+          <b>Безопасность</b>
+          <a href="#features">Telegram-вход</a>
+          <a href="#features">Трекинг</a>
+          <a href="#features">Документы</a>
+          <a href="/privacy/">Политика конфиденциальности</a>
+          <a href="/support/">Поддержка</a>
+        </div>
         <div class="footer-links"><b>Старт</b><a href="#cta">Получить доступ</a><a href="mailto:hello@logivo.uz">hello@logivo.uz</a><a href="#cta">Демо</a></div>
       </div>
       <div class="container footer-bottom"><span>© <span data-year></span> Logivo</span><span>Создано для движения вперёд</span></div>

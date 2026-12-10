@@ -9,6 +9,7 @@ from .models import Order, OrderStatus, OrderLocationTrack, OrderProofOfDelivery
 from .tasks import update_active_order_locations
 from apps.advertisements.models import Advertisement
 from apps.locations.models import Country, City
+from apps.payments.test_helpers import fund_client, fund_driver, mute_outbound_sms
 
 User = get_user_model()
 
@@ -335,6 +336,9 @@ class OrderAPITest(TestCase):
             client=self.client_user,
             status=pending_status,
         )
+        # Re-opening the ad re-reserves the transport price and a fresh client
+        # commission, so the client needs funded prepaid balances.
+        fund_client(self.client_user)
         self.client.force_authenticate(user=self.client_user)
         response = self.client.post(f'/api/orders/{order.id}/decline/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -367,6 +371,9 @@ class OrderAPITest(TestCase):
             client=self.client_user,
             status=approved_status,
         )
+        # Re-opening the ad re-reserves the transport price and a fresh client
+        # commission, so the client needs funded prepaid balances.
+        fund_client(self.client_user)
         self.client.force_authenticate(user=self.client_user)
         response = self.client.post(f'/api/orders/{order.id}/decline/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -643,6 +650,10 @@ class AdvertisementDirectAcceptTest(TestCase):
             destination_city=self.city,
             proposed_cost=500000,
         )
+        # Direct accept funds the order from prepaid balances of both parties.
+        fund_client(self.client_user)
+        fund_driver(self.driver_user)
+        self.sms = mute_outbound_sms(self)
         from apps.vehicles.models import Vehicle
 
         Vehicle.objects.create(
@@ -661,7 +672,7 @@ class AdvertisementDirectAcceptTest(TestCase):
         self.client.force_authenticate(user=self.driver_user)
         response = self.client.post(f'/api/advertisements/{self.advertisement.id}/accept/')
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         order = Order.objects.get(advertisement=self.advertisement, driver=self.driver_user)
         self.assertEqual(order.status.code, 'pending')
         self.assertTrue(
@@ -671,6 +682,8 @@ class AdvertisementDirectAcceptTest(TestCase):
                 notification_type='order_created',
             ).exists()
         )
+        self.sms.assert_called_once()
+        self.assertEqual(self.sms.call_args.args[0], self.client_user.phone)
         self.advertisement.refresh_from_db()
         self.assertTrue(self.advertisement.is_closed)
 

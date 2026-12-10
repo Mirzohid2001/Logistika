@@ -14,6 +14,7 @@ from apps.orders.services import order_pricing_kwargs
 from .serializers import AdvertisementListSerializer, AdvertisementDetailSerializer, AdvertisementCreateSerializer, FavoriteAdvertisementSerializer, SavedSearchSerializer, SavedSearchCreateSerializer
 from apps.notifications.services import create_notification
 from apps.common.pagination import StandardResultsSetPagination
+from apps.common.moderation import content_rejected_response
 from apps.common.openapi import EmptySerializer
 
 logger = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ class AdvertisementListView(APIView):
 
     @extend_schema(responses={200: AdvertisementListSerializer(many=True)})
     def get(self, request):
-        queryset = Advertisement.objects.filter(is_closed=False).select_related(
+        queryset = Advertisement.objects.filter(is_closed=False, moderation_removed=False).select_related(
             'client',
             'departure_city',
             'departure_city__country',
@@ -232,6 +233,8 @@ class AdvertisementListView(APIView):
 
         serializer = AdvertisementCreateSerializer(data=request.data)
         if serializer.is_valid():
+            if serializer.contains_objectionable_content():
+                return content_rejected_response()
             from apps.payments.balances import InsufficientBalanceError, reserve_advertisement_balances
 
             try:
@@ -261,7 +264,7 @@ class AdvertisementDetailView(APIView):
     @extend_schema(responses={200: AdvertisementDetailSerializer})
     def get(self, request, pk):
         try:
-            advertisement = Advertisement.objects.get(pk=pk)
+            advertisement = Advertisement.objects.get(pk=pk, moderation_removed=False)
             serializer = AdvertisementDetailSerializer(advertisement, context={'request': request})
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Advertisement.DoesNotExist:
@@ -284,6 +287,8 @@ class AdvertisementDetailView(APIView):
                 )
             serializer = AdvertisementCreateSerializer(advertisement, data=request.data, partial=True)
             if serializer.is_valid():
+                if serializer.contains_objectionable_content():
+                    return content_rejected_response()
                 from apps.payments.balances import InsufficientBalanceError, reserve_advertisement_balances
 
                 try:
@@ -343,12 +348,19 @@ class AdvertisementAcceptView(APIView):
     )
     @transaction.atomic
     def post(self, request, pk):
+        from apps.orders.services import advertisement_has_active_order, driver_has_active_order, lock_active_order_parties
+
         try:
-            advertisement = Advertisement.objects.select_for_update().get(pk=pk, is_closed=False)
+            client_id = Advertisement.objects.values_list('client_id', flat=True).get(pk=pk, is_closed=False)
+            if not lock_active_order_parties(client_id, request.user.pk):
+                return Response(
+                    {'error': 'Buyurtma ishtirokchisi faol emas', 'code': 'order_party_inactive'},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            advertisement = Advertisement.objects.select_for_update().get(pk=pk, client_id=client_id, is_closed=False)
         except Advertisement.DoesNotExist:
             return Response({'error': 'Advertisement not found or already closed'}, status=status.HTTP_404_NOT_FOUND)
 
-        from apps.orders.services import advertisement_has_active_order, driver_has_active_order
         if advertisement_has_active_order(advertisement.id):
             return Response({
                 'error': 'Bu e\'lon bo\'yicha allaqachon faol buyurtma mavjud.'
@@ -527,7 +539,7 @@ class FavoriteAdvertisementListView(APIView):
 
     @extend_schema(responses={200: FavoriteAdvertisementSerializer(many=True)})
     def get(self, request):
-        favorites = FavoriteAdvertisement.objects.filter(user=request.user)
+        favorites = FavoriteAdvertisement.objects.filter(user=request.user, advertisement__moderation_removed=False)
         serializer = FavoriteAdvertisementSerializer(favorites, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -539,7 +551,7 @@ class FavoriteAdvertisementCreateView(APIView):
     @extend_schema(responses={201: FavoriteAdvertisementSerializer})
     def post(self, request, pk):
         try:
-            advertisement = Advertisement.objects.get(pk=pk)
+            advertisement = Advertisement.objects.get(pk=pk, moderation_removed=False)
         except Advertisement.DoesNotExist:
             return Response({'error': 'Advertisement not found'}, status=status.HTTP_404_NOT_FOUND)
         

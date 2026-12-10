@@ -211,26 +211,27 @@ export interface VehicleInput {
   has_adr: boolean;
   is_reefer: boolean;
   is_heavy_haul: boolean;
-  photo?: File | null;
+  /** New angles to upload (several at once). */
+  photos?: File[];
+  /** Ids of existing photos to delete (edit only). */
+  removePhotos?: number[];
+}
+
+function vehicleBody({ photos = [], removePhotos = [], ...fields }: VehicleInput) {
+  if (photos.length === 0 && removePhotos.length === 0) return fields;
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
+  photos.forEach((f) => form.append('photos', f));
+  removePhotos.forEach((id) => form.append('remove_photos', String(id)));
+  return form;
 }
 
 export const Vehicles = {
   list: () => api<Vehicle[]>('/users/vehicles/'),
   get: (id: number | string) => api<Vehicle>(`/users/vehicles/${id}/`),
-  create: ({ photo, ...fields }: VehicleInput) => {
-    if (!photo) return api<Vehicle>('/users/vehicles/', { method: 'POST', body: fields });
-    const form = new FormData();
-    Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
-    form.append('photo', photo);
-    return api<Vehicle>('/users/vehicles/', { method: 'POST', body: form });
-  },
-  update: (id: number | string, { photo, ...fields }: VehicleInput) => {
-    if (!photo) return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: fields });
-    const form = new FormData();
-    Object.entries(fields).forEach(([k, v]) => form.append(k, String(v)));
-    form.append('photo', photo);
-    return api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: form });
-  },
+  create: (input: VehicleInput) => api<Vehicle>('/users/vehicles/', { method: 'POST', body: vehicleBody(input) }),
+  update: (id: number | string, input: VehicleInput) =>
+    api<Vehicle>(`/users/vehicles/${id}/`, { method: 'PUT', body: vehicleBody(input) }),
   remove: (id: number) => api(`/users/vehicles/${id}/`, { method: 'DELETE' }),
 };
 
@@ -299,4 +300,56 @@ export const Complaints = {
     api<Complaint[]>('/ratings/complaints/', { query: { direction } }),
   create: (body: { order_id: number; to_user_id: number; category: ComplaintCategory; description: string }) =>
     api<Complaint>('/ratings/complaints/create/', { method: 'POST', body }),
+};
+
+// ---------------------------------------------------------------------------
+// Auth: sign-in methods, password management, SMS sign-up/reset, referrals.
+// ---------------------------------------------------------------------------
+
+/** GET /auth/methods/: which sign-in options this server offers. */
+export interface AuthMethods {
+  password_login: boolean;
+  telegram_webapp: boolean;
+  password_registration: boolean;
+  password_reset_sms: boolean;
+  set_password: boolean;
+}
+
+export interface AuthTokens {
+  user: User;
+  access: string;
+  refresh: string;
+}
+
+export interface RegisterInput {
+  phone: string;
+  sms_code: string;
+  first_name: string;
+  last_name?: string;
+  password: string;
+  password_confirm: string;
+  is_driver: boolean;
+  company_inn?: string;
+  device_id?: string;
+  referral_code?: string;
+}
+
+export interface ReferralInfo {
+  code: string;
+  start_param: string;
+  link: string;
+  invited_count: number;
+  invited: { first_name: string; joined_at: string }[];
+}
+
+export const Auth = {
+  methods: () => api<AuthMethods>('/auth/methods/', { auth: false }),
+  setPassword: (body: { password: string; current_password?: string; telegram_init_data?: string }) =>
+    api<{ has_password: boolean }>('/auth/set-password/', { method: 'POST', body }),
+  sendSmsCode: (phone: string, purpose?: 'register' | 'reset_password') =>
+    api<{ message: string }>('/auth/send-sms-code/', { method: 'POST', auth: false, body: { phone, purpose } }),
+  register: (body: RegisterInput) => api<AuthTokens>('/auth/register/', { method: 'POST', auth: false, body }),
+  resetPassword: (body: { phone: string; sms_code: string; new_password: string; new_password_confirm: string }) =>
+    api<{ message: string }>('/auth/reset-password/', { method: 'POST', auth: false, body }),
+  referral: () => api<ReferralInfo>('/auth/referral/'),
 };

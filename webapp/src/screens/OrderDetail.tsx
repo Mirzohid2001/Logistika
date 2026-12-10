@@ -3,20 +3,26 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Chats, Orders } from '../api/endpoints';
 import type { LiveFix, Order, RouteStop } from '../api/types';
 import AdInfo from '../components/AdInfo';
+import { RouteLine } from '../components/AdCard';
 import OrderQr from '../components/OrderQr';
 import RateOrder from '../components/RateOrder';
 import SOSAlertPanel from '../components/SOSAlertPanel';
 import SOSButton from '../components/SOSButton';
 import TrackingSharePanel from '../components/TrackingSharePanel';
 import TrackMap from '../components/TrackMap';
+import RouteNav from '../components/RouteNav';
+import TelegramLiveShare from '../components/TelegramLiveShare';
+import TrustBadges from '../components/TrustBadges';
+import { reorderFromOrder } from '../api/growth';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../components/ui';
 import Icon from '../components/Icon';
 import { ORDER_STATUS, date, fullName, money } from '../format';
 import { confirmDialog, haptic } from '../telegram';
-import { openNativeDriverOrder } from '../nativeApp';
+import { nativeHandoffAvailable, openNativeDriverOrder } from '../nativeApp';
 import { useAuth } from '../auth';
 import { formatTime, t, tMap } from '../i18n';
 import { openOrderTrackingChannel } from '../realtime/orderTracking';
+import { activeRouteStop } from '../realtime/routeGeometry';
 import {
   LOCATION_UPLOAD_MS,
   getDriverLocationSnapshot,
@@ -39,6 +45,14 @@ const STOP_STATUS: Record<string, string> = tMap({
   completed: 'выполнено',
   skipped: 'пропущено',
 });
+
+/** 2115 → "~35 ч 15 мин" instead of minutes only. */
+function formatEta(minutes: number): string {
+  if (minutes < 60) return t('~{n} мин', { n: minutes });
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? t('~{h} ч {m} мин', { h, m }) : t('~{h} ч', { h });
+}
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -151,7 +165,8 @@ export default function OrderDetail() {
   const act = (action: string, message: string, confirmText?: string, body: unknown = {}) =>
     run(() => Orders.action(order.id, action, body), message, confirmText);
   const moving = code === 'in_progress' || code === 'in_transit';
-  const showMap = moving || code === 'completed';
+  // The driver needs A→B on the map as soon as the order is theirs, not only once moving.
+  const showMap = moving || code === 'completed' || code === 'approved_by_client';
 
   const openChat = async () => {
     setOpeningChat(true);
@@ -164,6 +179,149 @@ export default function OrderDetail() {
       setOpeningChat(false);
     }
   };
+
+  const contactButtons = other && (
+    <div className="btn-row">
+      <button className="btn secondary" disabled={openingChat} onClick={openChat}>
+        <Icon name="chat" size={18} />
+        {t('Написать')}
+      </button>
+      {other.phone && (
+        <a className="btn secondary" href={`tel:${other.phone}`}>
+          <Icon name="phone" size={18} />
+          {t('Позвонить')}
+        </a>
+      )}
+    </div>
+  );
+
+  if (isDriver) {
+    // Driver: what to do now first (stage action, navigation, being visible),
+    // then the map and the route; paperwork and cancelling at the bottom.
+    const stop = activeRouteStop(order.route_stops);
+    const eta = order.estimated_eta_minutes;
+    return (
+      <div className="page">
+        <BackHeader title={t('Заказ №{id}', { id: order.id })} />
+
+        {order.active_sos && order.active_sos.status !== 'resolved' && (
+          <SOSAlertPanel
+            alert={order.active_sos}
+            driverPhone={order.driver?.phone}
+            readOnly
+            onUpdated={(a) => setData({ ...order, active_sos: a })}
+          />
+        )}
+
+        <div className="card trip-card">
+          <div className="row between">
+            <span className={`badge ${st.tone}`}>{st.label}</span>
+            <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
+          </div>
+          <div className="mt-2">
+            <RouteLine ad={order.advertisement} />
+          </div>
+          {stop && code !== 'completed' && (
+            <div className="trip-next">
+              <span className={`trip-dot ${stop.stop_type === 'pickup' ? 'pickup' : 'dropoff'}`} />
+              <div className="grow">
+                <div className="muted small">
+                  {stop.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}
+                  {eta != null && moving ? ` · ${formatEta(eta)}` : ''}
+                </div>
+                <b>{stop.address || '—'}</b>
+              </div>
+            </div>
+          )}
+          <ErrorBox error={error} />
+          <DriverActions order={order} busy={busy} act={act} run={run} part="main" />
+          {code !== 'completed' && <RouteNav order={order} />}
+        </div>
+
+        <TelegramLiveShare order={order} />
+
+        {showMap && (
+          <div className="section-block">
+            <TrackMap order={order} live={moving} liveFix={liveFix} />
+            {moving && (
+              <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
+                <Icon name="pin" size={16} /> {t('Полная карта')}
+              </Link>
+            )}
+          </div>
+        )}
+
+        <DriverActions order={order} busy={busy} act={act} run={run} part="gps" />
+
+        {other && (
+          <div className="section-block">
+            <div className="section-title">{t('Клиент')}</div>
+            <div className="card">
+              <div className="row between">
+                <b>{fullName(other)}</b>
+                <TrustBadges user={other} />
+              </div>
+              {other.phone && <div className="muted small mt-1">{other.phone}</div>}
+              {contactButtons}
+            </div>
+          </div>
+        )}
+
+        {code === 'completed' && user && other && (
+          <>
+            <div className="section-title">{t('Отзыв')}</div>
+            <RateOrder orderId={order.id} me={user.id} other={other} />
+          </>
+        )}
+
+        {order.route_stops?.length > 0 && (
+          <div className="section-block">
+            <div className="section-title">{t('Маршрут')}</div>
+            <div className="card">
+              <ul className="timeline">
+                {order.route_stops.map((s) => (
+                  <li key={s.id ?? s.sequence}>
+                    <b>{s.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}</b>{' '}
+                    <span className="muted small">· {STOP_STATUS[s.status ?? 'pending']}</span>
+                    <div className="small">{s.address}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        <div className="section-title">{t('Груз')}</div>
+        <AdInfo ad={order.advertisement} withRoute={false} />
+
+        <div className="section-block stack">
+          {(code === 'pending' || code === 'approved_by_client' || moving) && (
+            <OrderQr orderId={order.id} mode="verify" />
+          )}
+          {moving && <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />}
+          {moving && !order.active_sos && <SOSButton orderId={order.id} onSent={refresh} />}
+          <dl className="kv card">
+            <dt>{t('Создан')}</dt>
+            <dd>{date(order.created_at, true)}</dd>
+            {order.started_at && (
+              <>
+                <dt>{t('Начат')}</dt>
+                <dd>{date(order.started_at, true)}</dd>
+              </>
+            )}
+          </dl>
+          <DriverActions order={order} busy={busy} act={act} run={run} part="danger" />
+        </div>
+
+        {other && code !== 'new' && code !== 'pending' && (
+          <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block mt-4">
+            <Icon name="flag" size={18} />
+            {t('Пожаловаться на клиента')}
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="page">
@@ -178,85 +336,44 @@ export default function OrderDetail() {
         />
       )}
 
-      <div className="card">
-        <div className="row between">
-          <span className={`badge ${st.tone}`}>{st.label}</span>
-          <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
-        </div>
-        <dl className="kv card-divider">
-          <dt>{isDriver ? t('Клиент') : t('Водитель')}</dt>
-          <dd>{fullName(other)}</dd>
-          {other?.phone && (
-            <>
-              <dt>{t('Телефон')}</dt>
-              <dd>
-                <a href={`tel:${other.phone}`}>{other.phone}</a>
-              </dd>
-            </>
-          )}
-          <dt>{t('Создан')}</dt>
-          <dd>{date(order.created_at, true)}</dd>
-          {order.started_at && (
-            <>
-              <dt>{t('Начат')}</dt>
-              <dd>{date(order.started_at, true)}</dd>
-            </>
-          )}
-          {order.estimated_eta_minutes != null && (code === 'in_progress' || code === 'in_transit') && (
-            <>
-              <dt>{t('Прибытие через')}</dt>
-              <dd>{t('~{n} мин', { n: order.estimated_eta_minutes })}</dd>
-            </>
-          )}
-        </dl>
-        {other && (
-          <div className="btn-row">
-            <button className="btn secondary" disabled={openingChat} onClick={openChat}>
-              <Icon name="chat" size={18} />
-              {t('Написать')}
-            </button>
-            {other.phone && (
-              <a className="btn secondary" href={`tel:${other.phone}`}>
-                <Icon name="phone" size={18} />
-                {t('Позвонить')}
-              </a>
+      {(() => {
+        // Client: where the cargo is and what to decide now first; details below.
+        const stop = activeRouteStop(order.route_stops);
+        const eta = order.estimated_eta_minutes;
+        return (
+          <div className="card trip-card">
+            <div className="row between">
+              <span className={`badge ${st.tone}`}>{st.label}</span>
+              <span className="price">{money(order.total_amount, order.advertisement.currency)}</span>
+            </div>
+            <div className="mt-2">
+              <RouteLine ad={order.advertisement} />
+            </div>
+            {stop && moving && (
+              <div className="trip-next">
+                <span className={`trip-dot ${stop.stop_type === 'pickup' ? 'pickup' : 'dropoff'}`} />
+                <div className="grow">
+                  <div className="muted small">
+                    {stop.stop_type === 'pickup' ? t('Водитель едет на погрузку') : t('Водитель везёт груз')}
+                    {eta != null ? ` · ${formatEta(eta)}` : ''}
+                  </div>
+                  <b>{stop.address || '—'}</b>
+                </div>
+              </div>
+            )}
+            <ErrorBox error={error} />
+            <ClientActions order={order} busy={busy} act={act} part="main" />
+            {code === 'completed' && user && order.client?.id === user.id && (
+              <div className="mt-3">
+                <RepeatCargo orderId={order.id} />
+              </div>
             )}
           </div>
-        )}
-      </div>
-
-      <ErrorBox error={error} />
-
-      <div className="section-block stack">
-        {isDriver ? (
-          <DriverActions order={order} busy={busy} act={act} run={run} />
-        ) : (
-          <ClientActions order={order} busy={busy} act={act} />
-        )}
-
-        {moving && (
-          <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />
-        )}
-
-        {(code === 'pending' || code === 'approved_by_client' || moving) && (
-          <OrderQr orderId={order.id} mode={isDriver ? 'verify' : 'approve'} />
-        )}
-
-        {isDriver && moving && !order.active_sos && (
-          <SOSButton orderId={order.id} onSent={refresh} />
-        )}
-      </div>
-
-      {code === 'completed' && other && user && (
-        <>
-          <div className="section-title">{t('Отзыв')}</div>
-          <RateOrder orderId={order.id} me={user.id} other={other} />
-        </>
-      )}
+        );
+      })()}
 
       {showMap && (
         <div className="section-block">
-          <div className="section-title">{moving ? t('Где груз') : t('Трек поездки')}</div>
           <TrackMap order={order} live={moving} liveFix={liveFix} />
           {moving && (
             <Link to={`/orders/${order.id}/tracking`} className="btn secondary block mt-2">
@@ -264,6 +381,27 @@ export default function OrderDetail() {
             </Link>
           )}
         </div>
+      )}
+
+      {other && (
+        <div className="section-block">
+          <div className="section-title">{t('Водитель')}</div>
+          <div className="card">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <b>{fullName(other)}</b>
+              <TrustBadges user={other} />
+            </div>
+            {other.phone && <div className="muted small">{other.phone}</div>}
+            {contactButtons}
+          </div>
+        </div>
+      )}
+
+      {code === 'completed' && other && user && (
+        <>
+          <div className="section-title">{t('Отзыв')}</div>
+          <RateOrder orderId={order.id} me={user.id} other={other} />
+        </>
       )}
 
       {order.return_quality ? (
@@ -303,15 +441,6 @@ export default function OrderDetail() {
                   <b>{s.stop_type === 'pickup' ? t('Погрузка') : t('Выгрузка')}</b>{' '}
                   <span className="muted small">· {STOP_STATUS[s.status ?? 'pending']}</span>
                   <div className="small">{s.address}</div>
-                  {isDriver && s.status === 'arrived' && s.id && (
-                    <button
-                      className="btn secondary sm mt-2"
-                      disabled={busy}
-                      onClick={() => run(() => Orders.completeStop(order.id, s.id!), t('Точка выполнена'))}
-                    >
-                      {s.stop_type === 'pickup' ? t('Груз погружен') : t('Точка выполнена')}
-                    </button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -320,12 +449,32 @@ export default function OrderDetail() {
       )}
 
       <div className="section-title">{t('Груз')}</div>
-      <AdInfo ad={order.advertisement} />
+      <AdInfo ad={order.advertisement} withRoute={false} />
+
+      <div className="section-block stack">
+        {(code === 'pending' || code === 'approved_by_client' || moving) && (
+          <OrderQr orderId={order.id} mode="approve" />
+        )}
+        {moving && <TrackingSharePanel orderId={order.id} existingToken={order.tracking_share?.token} />}
+        <div className="card">
+          <dl className="kv">
+            <dt>{t('Создан')}</dt>
+            <dd>{date(order.created_at, true)}</dd>
+            {order.started_at && (
+              <>
+                <dt>{t('Начат')}</dt>
+                <dd>{date(order.started_at, true)}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+        <ClientActions order={order} busy={busy} act={act} part="danger" />
+      </div>
 
       {other && code !== 'new' && code !== 'pending' && (
         <Link to={`/orders/${order.id}/complaint`} className="btn ghost danger block mt-4">
           <Icon name="flag" size={18} />
-          {isDriver ? t('Пожаловаться на клиента') : t('Пожаловаться на водителя')}
+          {t('Пожаловаться на водителя')}
         </Link>
       )}
     </div>
@@ -334,11 +483,65 @@ export default function OrderDetail() {
 
 type Act = (action: string, message: string, confirmText?: string, body?: unknown) => Promise<void>;
 
-function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act: Act }) {
-  const code = order.status.code;
-  const podReady = Boolean(order.proof_of_delivery);
+/** Client: post the same cargo again (new open ad, dates cleared) and open it for editing. */
+function RepeatCargo({ orderId }: { orderId: number }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const repeat = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const ad = await reorderFromOrder(orderId);
+      haptic('success');
+      toast(t('Груз создан повторно. Укажите дату погрузки.'));
+      navigate(`/ads/${ad.id}/edit`);
+    } catch (e) {
+      haptic('error');
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
+      <ErrorBox error={error} />
+      <button className="btn secondary block" disabled={busy} onClick={repeat}>
+        <Icon name="refresh" size={18} />
+        {busy ? t('Создаём…') : t('Повторить груз')}
+      </button>
+    </>
+  );
+}
+
+function ClientActions({ order, busy, act, part }: { order: Order; busy: boolean; act: Act; part: 'main' | 'danger' }) {
+  const code = order.status.code;
+  const podReady = Boolean(order.proof_of_delivery);
+  if (part === 'danger') {
+    if (code === 'approved_by_client')
+      return (
+        <button
+          className="btn ghost danger block"
+          disabled={busy}
+          onClick={() => act('decline', t('Заказ отменён'), t('Отменить заказ до начала перевозки?'))}
+        >
+          {t('Отменить заказ')}
+        </button>
+      );
+    if (code === 'in_progress' || code === 'in_transit')
+      return (
+        <button
+          className="btn ghost danger block"
+          disabled={busy}
+          onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Условия возврата — в правилах платформы.'))}
+        >
+          {t('Отменить заказ')}
+        </button>
+      );
+    return null;
+  }
+  return (
+    <div className="stack-sm mt-3">
       {code === 'pending' && (
         <div className="btn-row">
           <button className="btn" disabled={busy} onClick={() => act('approve', t('Заказ подтверждён'))}>
@@ -353,20 +556,10 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           </button>
         </div>
       )}
-      {code === 'approved_by_client' && (
-        <div className="btn-row">
-          <button
-            className="btn danger"
-            disabled={busy}
-            onClick={() => act('decline', t('Заказ отменён'), t('Отменить заказ до начала перевозки?'))}
-          >
-            {t('Отменить заказ')}
-          </button>
-        </div>
-      )}
+      {code === 'approved_by_client' && <div className="notice">{t('Водитель скоро выедет на погрузку.')}</div>}
       {code === 'in_transit' && podReady && !order.client_delivery_confirmed && (
-        <div className="card">
-          <p className="mt-0">{t('Водитель отметил доставку. Груз получен?')}</p>
+        <div>
+          <p className="mt-0"><b>{t('Водитель отметил доставку. Груз получен?')}</b></p>
           <div className="btn-row">
             <button
               className="btn"
@@ -385,22 +578,32 @@ function ClientActions({ order, busy, act }: { order: Order; busy: boolean; act:
           </div>
         </div>
       )}
-      {(code === 'in_progress' || code === 'in_transit') && (
-        <div className="btn-row">
-          <button
-            className="btn ghost"
-            disabled={busy}
-            onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Условия возврата — в правилах платформы.'))}
-          >
-            {t('Отменить заказ')}
-          </button>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 
+type DriverPart = 'main' | 'gps' | 'danger';
+
 function DriverActions({
+  order,
+  busy,
+  act,
+  run,
+  part,
+}: {
+  order: Order;
+  busy: boolean;
+  act: Act;
+  run: (fn: () => Promise<unknown>, message?: string) => Promise<void>;
+  part: DriverPart;
+}) {
+  if (part === 'gps') return <DriverGps order={order} />;
+  if (part === 'danger') return <DriverDanger order={order} busy={busy} act={act} />;
+  return <DriverStage order={order} busy={busy} act={act} run={run} />;
+}
+
+/** The one thing to do next in the trip, as a big button. */
+function DriverStage({
   order,
   busy,
   act,
@@ -411,6 +614,70 @@ function DriverActions({
   act: Act;
   run: (fn: () => Promise<unknown>, message?: string) => Promise<void>;
 }) {
+  const code = order.status.code;
+  const pickupArrived = (order.route_stops ?? []).find((s) => s.stop_type === 'pickup' && s.status === 'arrived');
+  const deliveryStop = [...(order.route_stops ?? [])].reverse().find((s) => s.stop_type === 'delivery');
+  const canSubmitPod = code === 'in_transit' && !order.proof_of_delivery;
+
+  return (
+    <div className="stack-sm mt-3">
+      {code === 'pending' && <div className="notice">{t('Ждём подтверждения заказа клиентом.')}</div>}
+      {code === 'approved_by_client' && (
+        <button className="btn block" disabled={busy} onClick={() => run(() => Orders.action(order.id, 'start'), t('Поездка начата'))}>
+          {t('Начать поездку')}
+        </button>
+      )}
+      {code === 'in_progress' && pickupArrived?.id && (
+        <button
+          className="btn block"
+          disabled={busy}
+          onClick={() => run(() => Orders.completeStop(order.id, pickupArrived.id!), t('Точка выполнена'))}
+        >
+          {t('Груз погружен')}
+        </button>
+      )}
+      {code === 'in_progress' && (
+        <button
+          className={`btn block ${pickupArrived ? 'secondary' : ''}`}
+          disabled={busy}
+          onClick={() => act('depart', t('Статус: в пути'))}
+        >
+          {t('Выехал с погрузки')}
+        </button>
+      )}
+      {canSubmitPod && deliveryStop && (
+        <ProofOfDelivery order={order} stop={deliveryStop} onDone={() => run(async () => undefined)} />
+      )}
+      {code === 'in_transit' && order.proof_of_delivery && (
+        order.client_delivery_confirmed ? (
+          <>
+            <p className="mt-0 mb-0">{t('Клиент подтвердил получение.')}</p>
+            <button
+              className="btn block"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  // The API refuses to complete while a stop is still open; close the ones already reached.
+                  for (const s of order.route_stops ?? []) {
+                    if (s.id && s.status === 'arrived') await Orders.completeStop(order.id, s.id);
+                  }
+                  await Orders.action(order.id, 'complete');
+                }, t('Заказ выполнен'))
+              }
+            >
+              {t('Завершить заказ')}
+            </button>
+          </>
+        ) : (
+          <p className="muted mb-0 mt-0">{t('Акт доставки отправлен. Ждём подтверждения клиента.')}</p>
+        )
+      )}
+    </div>
+  );
+}
+
+/** In-app GPS (Mini App in front). Owns the global location session for this order. */
+function DriverGps({ order }: { order: Order }) {
   const code = order.status.code;
   const moving = code === 'in_progress' || code === 'in_transit';
   const initial = getDriverLocationSnapshot();
@@ -465,124 +732,80 @@ function DriverActions({
       setSharing(snap.sharing);
     });
   }, [order.id]);
-  const deliveryStop = [...(order.route_stops ?? [])].reverse().find((s) => s.stop_type === 'delivery');
-  const canSubmitPod = code === 'in_transit' && !order.proof_of_delivery;
+
+  if (!moving) return null;
+  // With Telegram live location on, the in-app GPS is only a bonus: keep it quiet.
+  const liveOn = Boolean(order.telegram_live_location?.active);
+  const native = nativeHandoffAvailable();
 
   return (
-    <>
-      {code === 'approved_by_client' && (
-        <div className="btn-row">
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await Orders.action(order.id, 'start');
-                setSharing(true);
-              }, t('Поездка начата'))
-            }
-          >
-            {t('Начать поездку')}
-          </button>
-          <button
-            className="btn danger"
-            disabled={busy}
-            onClick={() => act('reject', t('Вы отказались от заказа'), t('Отказаться от заказа?'))}
-          >
-            {t('Отказаться')}
-          </button>
-        </div>
-      )}
-      {code === 'pending' && <div className="notice">{t('Ждём подтверждения заказа клиентом.')}</div>}
-
-      {moving && (
-        <div className="card actions-cluster">
-          <div className="row between gap-3">
-            <div className="grow">
-              <b>{t('Геолокация')}</b>
-              <div className="muted small">
-                {sharing
-                  ? lastSent
-                    ? t('Отправлено в {time}', {
-                        time: formatTime(lastSent),
-                      })
-                    : t('Определяем…')
-                  : t('Нужна, чтобы отмечать прибытие на точки')}
-              </div>
-            </div>
-            <button className={`btn ${sharing ? 'secondary' : ''}`} onClick={() => setSharing((v) => !v)}>
-              {sharing ? t('Выкл.') : t('Включить')}
-            </button>
+    <div className="card mt-2">
+      <div className="row between gap-3">
+        <div className="grow">
+          <b>{t('GPS в приложении')}</b>
+          <div className="muted small">
+            {sharing
+              ? lastSent
+                ? t('Отправлено в {time}', { time: formatTime(lastSent) })
+                : t('Определяем…')
+              : t('Нужна, чтобы отмечать прибытие на точки')}
           </div>
-          {sharing && (
-            <div className="stack-sm mt-3">
-              <p className="notice mb-0">
-                {atRisk
-                  ? t('Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.')
-                  : t('Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.')}
-              </p>
-              <button
-                type="button"
-                className="btn block"
-                onClick={() => {
-                  haptic('light');
-                  openNativeDriverOrder(order.id);
-                }}
-              >
-                {t('Открыть Logivo app (фон GPS)')}
-              </button>
-            </div>
-          )}
-          {code === 'in_progress' && (
-            <div className="btn-row">
-              <button className="btn secondary" disabled={busy} onClick={() => act('depart', t('Статус: в пути'))}>
-                {t('Выехал с погрузки')}
-              </button>
-            </div>
+        </div>
+        <button className={`btn sm ${sharing ? 'secondary' : ''}`} onClick={() => setSharing((v) => !v)}>
+          {sharing ? t('Выкл.') : t('Включить')}
+        </button>
+      </div>
+      {sharing && !liveOn && (native || atRisk) && (
+        <div className="stack-sm mt-3">
+          <p className="notice mb-0">
+            {atRisk
+              ? t('Фон в Mini App недоступен. Откройте приложение Logivo — там GPS работает в фоне.')
+              : t('Для фона нужен Logivo app. Mini App останавливает GPS, если система его закроет.')}
+          </p>
+          {native && (
+            <button
+              type="button"
+              className="btn block"
+              onClick={() => {
+                haptic('light');
+                openNativeDriverOrder(order.id);
+              }}
+            >
+              {t('Открыть Logivo app (фон GPS)')}
+            </button>
           )}
         </div>
       )}
-
-      {canSubmitPod && deliveryStop && <ProofOfDelivery order={order} stop={deliveryStop} onDone={() => run(async () => undefined)} />}
-
-      {code === 'in_transit' && order.proof_of_delivery && (
-        <div className="card">
-          {order.client_delivery_confirmed ? (
-            <>
-              <p className="mt-0">{t('Клиент подтвердил получение.')}</p>
-              <button className="btn block" disabled={busy} onClick={() =>
-                  run(async () => {
-                    // The API refuses to complete while a stop is still open; close the ones already reached.
-                    for (const s of order.route_stops ?? []) {
-                      if (s.id && s.status === 'arrived') await Orders.completeStop(order.id, s.id);
-                    }
-                    await Orders.action(order.id, 'complete');
-                  }, t('Заказ выполнен'))
-                }>
-                {t('Завершить заказ')}
-              </button>
-            </>
-          ) : (
-            <p className="muted mb-0">
-              {t('Акт доставки отправлен. Ждём подтверждения клиента.')}
-            </p>
-          )}
-        </div>
-      )}
-
-      {moving && (
-        <div className="btn-row">
-          <button
-            className="btn ghost"
-            disabled={busy}
-            onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Это повлияет на рейтинг.'))}
-          >
-            {t('Отменить заказ')}
-          </button>
-        </div>
-      )}
-    </>
+    </div>
   );
+}
+
+/** Refusing or cancelling: kept at the bottom, away from the trip buttons. */
+function DriverDanger({ order, busy, act }: { order: Order; busy: boolean; act: Act }) {
+  const code = order.status.code;
+  if (code === 'approved_by_client') {
+    return (
+      <button
+        className="btn ghost danger block"
+        disabled={busy}
+        onClick={() => act('reject', t('Вы отказались от заказа'), t('Отказаться от заказа?'))}
+      >
+        {t('Отказаться от заказа')}
+      </button>
+    );
+  }
+  if (code === 'in_progress' || code === 'in_transit') {
+    return (
+      <button
+        className="btn ghost danger block"
+        disabled={busy}
+        onClick={() => act('cancel', t('Заказ отменён'), t('Отменить заказ в пути? Это повлияет на рейтинг.'))}
+      >
+        {t('Отменить заказ')}
+      </button>
+    );
+  }
+  return null;
 }
 
 function ReturnQualityForm({ orderId, onDone }: { orderId: number; onDone: () => Promise<unknown> }) {

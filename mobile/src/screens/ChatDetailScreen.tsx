@@ -31,6 +31,7 @@ import { websocketService } from '../services/websocketService';
 import { Chat, Message } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
+import { useReportContent } from '../hooks/useReportContent';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { EmptyState } from '../components/EmptyState';
 import { getMediaUrl } from '../services/api';
@@ -40,6 +41,7 @@ import { useThemedStyles, type AppColors } from '../theme/useThemedStyles';
 import { useAppTheme } from '../theme/useAppTheme';
 import { toastService } from '../services/toastService';
 import { navigateRoot, navigateRoleStack } from '../utils/navigationHelpers';
+import { getApiErrorCode } from '../utils/apiErrorCode';
 import { VoiceMessageBubble } from '../components/VoiceMessageBubble';
 import {
   resetVoiceRecorder,
@@ -58,6 +60,7 @@ const ChatDetailScreen = () => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { t, currentLanguage } = useTranslation();
+  const reportContent = useReportContent();
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const { id } = route.params as { id: number };
@@ -83,6 +86,10 @@ const ChatDetailScreen = () => {
   const [searchResults, setSearchResults] = useState<Message[]>([]);
   const [searching, setSearching] = useState(false);
   const [showActions, setShowActions] = useState(false);
+  const [reportableMessage, setReportableMessage] = useState<Message | null>(null);
+  const [requestedBlock, setRequestedBlock] = useState<boolean | null>(null);
+  const blockChangeInFlight = useRef(false);
+  const messagingBlocked = !!chat?.moderation?.messaging_blocked;
   const flatListRef = useRef<FlatList>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isPickingFileRef = useRef<boolean>(false);
@@ -236,6 +243,7 @@ const ChatDetailScreen = () => {
   }, [isTyping]);
 
   const handleSend = async () => {
+    if (messagingBlocked) {return;}
     if (editingMessage) {
       await handleUpdateMessage();
       return;
@@ -261,8 +269,9 @@ const ChatDetailScreen = () => {
     } catch (error) {
       console.error('Error sending message:', error);
       setMessageText(text);
-      setSendFailed(true);
-      toastService.error(t('chat.sendError'));
+      const moderationError = getModerationError(error);
+      setSendFailed(!moderationError);
+      toastService.error(moderationError || t('chat.sendError'));
     } finally {
       setSending(false);
     }
@@ -280,7 +289,7 @@ const ChatDetailScreen = () => {
       setMessageText('');
     } catch (error) {
       console.error('Error updating message:', error);
-      toastService.error(t('chat.updateError'));
+      toastService.error(getModerationError(error) || t('chat.updateError'));
     }
   };
 
@@ -317,6 +326,45 @@ const ChatDetailScreen = () => {
       setShowReactions(null);
     } catch (error) {
       console.error('Error adding reaction:', error);
+      const moderationError = getModerationError(error);
+      if (moderationError) {toastService.error(moderationError);}
+    }
+  };
+
+  const getModerationError = (error: unknown) => {
+    const code = getApiErrorCode(error);
+    if (code === 'chat_blocked') {
+      void loadChat();
+      return t('moderation.chatBlocked');
+    }
+    if (code === 'objectionable_content') {return t('moderation.rejectedText');}
+    return null;
+  };
+
+  const closeActions = () => {
+    setRequestedBlock(null);
+    setShowActions(false);
+  };
+
+  const changeBlock = async (block: boolean) => {
+    if (blockChangeInFlight.current) {return;}
+    blockChangeInFlight.current = true;
+    closeActions();
+    try {
+      const moderation = await chatService.setParticipantBlocked(id, block);
+      setChat(current => current ? { ...current, moderation } : current);
+      if (block) {
+        setOtherUserTyping(false);
+        setOtherUserOnline(false);
+        setEditingMessage(null);
+        setReplyingTo(null);
+        setShowReactions(null);
+        setSendFailed(false);
+      }
+    } catch {
+      toastService.error(t('moderation.blockError'));
+    } finally {
+      blockChangeInFlight.current = false;
     }
   };
 
@@ -373,7 +421,7 @@ const ChatDetailScreen = () => {
       // WebSocket orqali xabar keladi, shuning uchun bu yerda qo'shmaslik
     } catch (error) {
       console.error('Error uploading image:', error);
-      toastService.error(t('chat.imageUploadError'));
+      toastService.error(getModerationError(error) || t('chat.imageUploadError'));
     } finally {
       setUploading(false);
     }
@@ -460,7 +508,7 @@ const ChatDetailScreen = () => {
       // WebSocket orqali xabar keladi, shuning uchun bu yerda qo'shmaslik
     } catch (error: any) {
       console.error('Error uploading file:', error);
-      const errorMessage = error?.response?.data?.error || error?.message || t('errors.unknownError');
+      const errorMessage = getModerationError(error) || error?.response?.data?.error || error?.message || t('errors.unknownError');
       toastService.error(`${t('chat.fileUploadError')}: ${errorMessage}`);
     } finally {
       setUploading(false);
@@ -517,7 +565,7 @@ const ChatDetailScreen = () => {
           { text: t('chat.openSettings'), onPress: () => Linking.openSettings() },
         ]);
       } else {
-        toastService.error(t('chat.locationSendError'));
+        toastService.error(getModerationError(error) || t('chat.locationSendError'));
       }
     }
   };
@@ -528,7 +576,7 @@ const ChatDetailScreen = () => {
       await chatService.uploadVoice(id, voiceUri);
     } catch (error) {
       console.error('Error uploading voice:', error);
-      toastService.error(t('chat.voiceUploadError'));
+      toastService.error(getModerationError(error) || t('chat.voiceUploadError'));
     } finally {
       setUploading(false);
     }
@@ -668,6 +716,10 @@ const ChatDetailScreen = () => {
           activeOpacity={0.7}
           onLongPress={() => {
             if (isMyMessage) {
+              if (messagingBlocked) {
+                void handleDeleteMessage(item.id);
+                return;
+              }
               Alert.alert(t('chat.messageActions'), undefined, [
                 { text: t('chat.reply'), onPress: () => setReplyingTo(item) },
                 {
@@ -686,11 +738,7 @@ const ChatDetailScreen = () => {
                 { text: t('common.cancel'), style: 'cancel' },
               ]);
             } else {
-              Alert.alert(t('chat.messageActions'), undefined, [
-                { text: t('chat.reply'), onPress: () => setReplyingTo(item) },
-                { text: t('chat.addReaction'), onPress: () => setShowReactions(item.id) },
-                { text: t('common.cancel'), style: 'cancel' },
-              ]);
+              setReportableMessage(item);
             }
           }}>
           <View
@@ -878,6 +926,7 @@ const ChatDetailScreen = () => {
   }
 
   const otherUser = user?.id === chat.client.id ? chat.driver : chat.client;
+  const isParticipant = user?.id === chat.client.id || user?.id === chat.driver.id;
   const avatarUrl = getMediaUrl(otherUser.avatar);
   const orderSubtitle = chat.order.title
     ? `${t('chat.orderLabel', { id: chat.order.id })}: ${chat.order.title}`
@@ -910,7 +959,7 @@ const ChatDetailScreen = () => {
             <Text style={styles.headerName} numberOfLines={1}>
               {otherUser.first_name} {otherUser.last_name}
             </Text>
-            {otherUserOnline && <View style={styles.onlineIndicator} />}
+            {otherUserOnline && !messagingBlocked && <View style={styles.onlineIndicator} />}
           </View>
           <Text style={styles.headerOrder} numberOfLines={1}>
             {orderSubtitle}
@@ -944,7 +993,7 @@ const ChatDetailScreen = () => {
       keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 56 : 0}>
       {renderChatHeader()}
 
-      {otherUserTyping && (
+      {otherUserTyping && !messagingBlocked && (
         <View style={styles.typingIndicator}>
           <Text style={styles.typingText}>
             {otherUser.first_name} {t('chat.typing')}
@@ -963,12 +1012,12 @@ const ChatDetailScreen = () => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>{t('chat.noChats')}</Text>
-            <Text style={styles.emptySubtext}>{t('chat.sendFirstMessage')}</Text>
+            {!messagingBlocked && <Text style={styles.emptySubtext}>{t('chat.sendFirstMessage')}</Text>}
           </View>
         }
       />
 
-      {replyingTo && (
+      {replyingTo && !messagingBlocked && (
         <View style={styles.replyBar}>
           <View style={styles.replyBarContent}>
             <View style={styles.replyBarLine} />
@@ -990,7 +1039,7 @@ const ChatDetailScreen = () => {
         </View>
       )}
 
-      {editingMessage && (
+      {editingMessage && !messagingBlocked && (
         <View style={styles.editBar}>
           <Text style={styles.editBarText}>{t('chat.editingMessage')}</Text>
           <TouchableOpacity
@@ -1020,7 +1069,7 @@ const ChatDetailScreen = () => {
         </View>
       ) : null}
 
-      {sendFailed ? (
+      {sendFailed && !messagingBlocked ? (
         <View style={styles.sendFailedBar}>
           <Text style={styles.sendFailedText}>{t('chat.sendError')}</Text>
           <TouchableOpacity onPress={() => void handleSend()} disabled={sending}>
@@ -1029,6 +1078,11 @@ const ChatDetailScreen = () => {
         </View>
       ) : null}
 
+      {messagingBlocked ? (
+        <View style={[styles.blockedNotice, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <Text style={styles.emptySubtext}>{t('moderation.chatBlocked')}</Text>
+        </View>
+      ) : (
       <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <TouchableOpacity
           style={styles.attachButton}
@@ -1063,6 +1117,7 @@ const ChatDetailScreen = () => {
           </TouchableOpacity>
         )}
       </View>
+      )}
 
       <Modal
         visible={showMediaPicker}
@@ -1199,12 +1254,31 @@ const ChatDetailScreen = () => {
         visible={showActions}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowActions(false)}>
+        onRequestClose={closeActions}>
         <TouchableOpacity
           style={styles.modalOverlay}
           activeOpacity={1}
-          onPress={() => setShowActions(false)}>
+          onPress={closeActions}>
           <View style={styles.modalContent}>
+            {requestedBlock !== null ? (
+              <>
+                <Text style={styles.moderationPrompt}>
+                  {t(requestedBlock ? 'moderation.blockConfirm' : 'moderation.unblockConfirm')}
+                </Text>
+                <TouchableOpacity
+                  style={styles.modalOption}
+                  accessibilityRole="button"
+                  onPress={() => void changeBlock(requestedBlock)}>
+                  <Text style={styles.modalOptionText}>
+                    {t(requestedBlock ? 'moderation.blockUser' : 'moderation.unblockUser')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.modalOption} accessibilityRole="button" onPress={closeActions}>
+                  <Text style={styles.modalOptionText}>{t('common.cancel')}</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+            <>
             <TouchableOpacity
               style={styles.modalOption}
               onPress={() => {
@@ -1214,7 +1288,7 @@ const ChatDetailScreen = () => {
               <MaterialIcons name="assignment" size={24} color={colors.primary} />
               <Text style={styles.modalOptionText}>{t('chat.openOrder')}</Text>
             </TouchableOpacity>
-            {otherUser.phone ? (
+            {otherUser.phone && !messagingBlocked ? (
               <TouchableOpacity
                 style={styles.modalOption}
                 onPress={() => {
@@ -1243,6 +1317,81 @@ const ChatDetailScreen = () => {
               <MaterialIcons name="refresh" size={24} color={colors.primary} />
               <Text style={styles.modalOptionText}>{t('chat.refreshChat')}</Text>
             </TouchableOpacity>
+            {isParticipant && (
+              <>
+                <TouchableOpacity
+                  style={styles.modalOption}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setShowActions(false);
+                    toastService.info(t('moderation.messageReportHint'));
+                  }}>
+                  <MaterialIcons name="outlined-flag" size={24} color={colors.primary} />
+                  <Text style={styles.modalOptionText}>{t('moderation.reportMessage')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalOption}
+                  accessibilityRole="button"
+                  onPress={() => setRequestedBlock(!chat.moderation?.blocked_by_me)}>
+                  <MaterialIcons name="block" size={24} color={colors.danger} />
+                  <Text style={styles.modalOptionText}>
+                    {t(chat.moderation?.blocked_by_me ? 'moderation.unblockUser' : 'moderation.blockUser')}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+            </>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+      <Modal
+        visible={reportableMessage !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReportableMessage(null)}>
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setReportableMessage(null)}>
+          <View style={styles.modalContent}>
+            {!messagingBlocked && (
+              <>
+                <TouchableOpacity
+                  style={styles.modalOption}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setReplyingTo(reportableMessage);
+                    setReportableMessage(null);
+                  }}>
+                  <MaterialIcons name="reply" size={24} color={colors.primary} />
+                  <Text style={styles.modalOptionText}>{t('chat.reply')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalOption}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setShowReactions(reportableMessage?.id ?? null);
+                    setReportableMessage(null);
+                  }}>
+                  <MaterialIcons name="add-reaction" size={24} color={colors.primary} />
+                  <Text style={styles.modalOptionText}>{t('chat.addReaction')}</Text>
+                </TouchableOpacity>
+              </>
+            )}
+            {isParticipant && (
+              <TouchableOpacity
+                style={styles.modalOption}
+                accessibilityRole="button"
+                onPress={() => {
+                  const messageId = reportableMessage?.id;
+                  setReportableMessage(null);
+                  if (messageId) {reportContent('message', messageId, { confirm: false });}
+                }}>
+                <MaterialIcons name="outlined-flag" size={24} color={colors.danger} />
+                <Text style={styles.modalOptionText}>{t('moderation.reportMessage')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </TouchableOpacity>
       </Modal>
@@ -1256,6 +1405,16 @@ const createStyles = (colors: AppColors) =>
   container: {
     flex: 1,
     backgroundColor: 'transparent',
+  },
+  blockedNotice: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+  },
+  moderationPrompt: {
+    color: colors.text,
+    padding: spacing.lg,
+    lineHeight: 22,
   },
   header: {
     flexDirection: 'row',

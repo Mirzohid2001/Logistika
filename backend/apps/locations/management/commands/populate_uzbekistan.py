@@ -52,7 +52,7 @@ class Command(BaseCommand):
             ('Гагарин', 'Gagarin', 'Gagarin'),
             ('Дустлик', 'Dustlik', 'Do\'stlik'),
             ('Пахтакор', 'Pakhtakor', 'Paxtakor'),
-            ('Навoi', 'Navoi', 'Navoiy'),
+            ('Навои', 'Navoi', 'Navoiy'),
             ('Зарафшан', 'Zarafshan', 'Zarafshon'),
             ('Учкудук', 'Uchkuduk', 'Uchquduq'),
             ('Кармана', 'Karmana', 'Karmana'),

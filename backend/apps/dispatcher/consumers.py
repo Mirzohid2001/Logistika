@@ -5,6 +5,8 @@ import time
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 
+from apps.chats.ws_auth import account_ws_group, is_active_ws_account
+
 logger = logging.getLogger(__name__)
 
 
@@ -184,10 +186,20 @@ class OrderTrackingConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
         self.room_group_name = f'order_tracking_{self.order_id}'
+        self.account_group_name = account_ws_group(self.user.pk)
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.channel_layer.group_add(self.account_group_name, self.channel_name)
+        if not await is_active_ws_account(self.user.pk):
+            await self.close()
+            return
         await self.accept()
 
+    async def account_deleted(self, event):
+        await self.close()
+
     async def disconnect(self, close_code):
+        if hasattr(self, 'account_group_name'):
+            await self.channel_layer.group_discard(self.account_group_name, self.channel_name)
         if hasattr(self, 'room_group_name'):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 

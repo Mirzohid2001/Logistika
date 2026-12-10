@@ -756,6 +756,44 @@ def release_order_funds(order, *, reason: str = 'Order cancelled') -> Decimal:
     return ZERO
 
 
+STARTED_ORDER_STATUSES = ('in_progress', 'in_transit', 'completed')
+
+
+@transaction.atomic
+def refund_commissions_on_cancellation(order, *, actor: str) -> list[BalanceReservation]:
+    """Before loading starts, return the fixed commission to the side that did not cancel.
+
+    The cancelling side keeps paying (no free cancellations); the other side
+    should not lose money because of it. A dispatcher/admin cancel refunds both.
+    After the trip has started, commissions stay charged.
+    """
+    if not prepaid_balances_enabled():
+        return []
+    status_code = order.status.code if getattr(order, 'status', None) else ''
+    if status_code in STARTED_ORDER_STATUSES:
+        return []
+    refund_client = actor not in ('client',)
+    refund_driver = actor not in ('driver',)
+    refunded = []
+    if refund_client:
+        reservation = BalanceReservation.objects.select_for_update().filter(
+            order=order,
+            purpose=BalanceReservation.PURPOSE_CLIENT_COMMISSION,
+            status=BalanceReservation.STATUS_CAPTURED,
+        ).first()
+        if reservation:
+            refunded.append(_refund_captured_reservation(
+                reservation, reason=f'Client commission refunded: order #{order.id} cancelled by {actor}',
+            ))
+    if refund_driver and order.driver_id:
+        reservation = _find_captured_driver_commission(order, order.driver)
+        if reservation and reservation.order_id in (None, order.id):
+            refunded.append(_refund_captured_reservation(
+                reservation, reason=f'Driver commission refunded: order #{order.id} cancelled by {actor}',
+            ))
+    return refunded
+
+
 @transaction.atomic
 def settle_prepaid_order(order) -> BalanceReservation | None:
     reservation = BalanceReservation.objects.select_for_update().filter(

@@ -1,9 +1,20 @@
 import { apiService } from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse } from '../types';
+import {
+  AuthResponse, User, DriverDocument, DriverDocumentMonitoringResponse, PasswordLoginIdentifier,
+  PasswordRegistrationInput, UsernameRegistrationInput,
+} from '../types';
 import { deviceService } from './deviceService';
 import { normalizePhone } from '../utils/phone';
+import { normalizeUsername } from '../utils/username';
 import { secureTokenStorage } from './secureTokenStorage';
+import { AuthMethods, normalizeAuthMethods } from '../utils/authMethods';
+
+export interface VerificationDocumentPhoto {
+  uri: string;
+  type?: string;
+  fileName?: string;
+}
 
 export const authService = {
   async startTelegramAuth(data: {
@@ -26,24 +37,18 @@ export const authService = {
     return response;
   },
 
-  async sendSMSCode(phone: string): Promise<{ message: string }> {
-    return apiService.post('/auth/send-sms-code/', { phone: normalizePhone(phone) });
+  async sendSMSCode(
+    phone: string,
+    purpose: 'register' | 'reset_password' = 'register',
+  ): Promise<{ message: string }> {
+    return apiService.post('/auth/send-sms-code/', { phone: normalizePhone(phone), purpose });
   },
 
   async verifySMS(phone: string, code: string): Promise<{ message: string }> {
-    return apiService.post('/auth/verify-sms/', { phone: normalizePhone(phone), code });
+    return apiService.post('/auth/verify-sms/', { phone: normalizePhone(phone), code, purpose: 'register' });
   },
 
-  async register(data: {
-    phone: string;
-    password: string;
-    password_confirm: string;
-    first_name: string;
-    last_name: string;
-    is_driver: boolean;
-    sms_code?: string;
-    company_inn?: string;
-  }): Promise<AuthResponse> {
+  async register(data: PasswordRegistrationInput): Promise<AuthResponse> {
     const device_id = await deviceService.getDeviceId();
     const response = await apiService.post<AuthResponse>('/auth/register/', {
       ...data,
@@ -54,15 +59,43 @@ export const authService = {
     return response;
   },
 
-  async login(phone: string, password: string): Promise<AuthResponse> {
+  async registerUsername(data: UsernameRegistrationInput): Promise<AuthResponse> {
     const device_id = await deviceService.getDeviceId();
-    const response = await apiService.post<AuthResponse>('/auth/login/', {
-      phone: normalizePhone(phone),
-      password,
+    const response = await apiService.post<AuthResponse>('/auth/register-username/', {
+      ...data,
+      username: normalizeUsername(data.username),
       device_id,
     });
     await this.saveTokens(response);
     return response;
+  },
+
+  async login(identifier: PasswordLoginIdentifier, password: string): Promise<AuthResponse> {
+    const device_id = await deviceService.getDeviceId();
+    const credentials = typeof identifier === 'string'
+      ? { phone: normalizePhone(identifier) }
+      : { username: normalizeUsername(identifier.username) };
+    const response = await apiService.post<AuthResponse>('/auth/login/', { ...credentials, password, device_id });
+    await this.saveTokens(response);
+    return response;
+  },
+
+  /** Sign-in methods this server offers (no auth required). */
+  async getAuthMethods(): Promise<AuthMethods> {
+    const raw = await apiService.get<unknown>('/auth/methods/', undefined, false);
+    return normalizeAuthMethods(raw);
+  },
+
+  /**
+   * Set a password (Telegram sign-up accounts) or change it (current_password required then).
+   * Errors carry code 'current_password_invalid' | 'password_weak' | 'rate_limited'.
+   */
+  async setPassword(data: { password: string; current_password?: string }): Promise<{ has_password: boolean }> {
+    const payload: { password: string; current_password?: string } = { password: data.password };
+    if (data.current_password) {
+      payload.current_password = data.current_password;
+    }
+    return apiService.post('/auth/set-password/', payload);
   },
 
   async getCurrentUser(): Promise<User> {
@@ -83,7 +116,7 @@ export const authService = {
     return apiService.put<User>('/auth/me/', formData);
   },
 
-  async uploadDocuments(photos: any[]): Promise<any> {
+  async uploadDocuments(photos: VerificationDocumentPhoto[]): Promise<User> {
     const formData = new FormData();
     photos.forEach((photo, index) => {
       formData.append('document_photos', {
@@ -92,7 +125,7 @@ export const authService = {
         name: photo.fileName || `document_${index}.jpg`,
       } as any);
     });
-    return apiService.postFormData('/auth/upload-documents/', formData);
+    return apiService.postFormData<User>('/auth/upload-documents/', formData);
   },
 
   async getDriverDocuments(): Promise<DriverDocument[]> {

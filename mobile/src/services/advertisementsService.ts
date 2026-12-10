@@ -1,6 +1,7 @@
 import { apiService } from './api';
 import { createIdempotencyKey, idempotencyHeaders } from '../utils/requestIdempotency';
 import { Advertisement, FavoriteAdvertisement, SavedSearch } from '../types';
+import { PriceHint, PriceHintParams, isPriceHintUsable, normalizePriceHint } from '../utils/priceHint';
 
 export const advertisementsService = {
   // Получить список объявлений
@@ -281,6 +282,20 @@ export const advertisementsService = {
     currency?: 'UZS' | 'USD';
   }): Promise<import('../types').PriceInsight> {
     return apiService.get('/advertisements/price-insight/', params);
+  },
+
+  /**
+   * Typical price for a route + weight (GET /advertisements/price-hint/).
+   * Any failure (404 on servers without the endpoint, network, bad payload) means "no hint": null.
+   */
+  async getPriceHint(params: PriceHintParams): Promise<PriceHint | null> {
+    try {
+      const raw = await apiService.get<unknown>('/advertisements/price-hint/', params, false);
+      const hint = normalizePriceHint(raw, params.currency);
+      return isPriceHintUsable(hint) ? hint : null;
+    } catch {
+      return null;
+    }
   },
 
   async getBackhaulMatches(limit?: number): Promise<import('../types').BackhaulMatchesResponse> {

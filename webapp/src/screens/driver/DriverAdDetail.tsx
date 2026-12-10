@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Ads, Bids } from '../../api/endpoints';
-import AdInfo from '../../components/AdInfo';
+import { Ads, Bids, Orders } from '../../api/endpoints';
+import type { Advertisement } from '../../api/types';
+import AdInfo, { AdHero } from '../../components/AdInfo';
+import { ShareAdButton } from '../../components/ShareButton';
+import TrustBadges from '../../components/TrustBadges';
 import { BackHeader, ErrorBox, Spinner, toast, useAsync } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { bidState, fullName, money } from '../../format';
-import { haptic } from '../../telegram';
+import { haptic, openExternal, openTelegramLink } from '../../telegram';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
 import { FavoriteButton } from '../../modules/driverExtras';
@@ -16,6 +19,8 @@ export default function DriverAdDetail() {
   const ad = useAsync(() => Ads.get(id!), [id]);
   // Bids for this cargo only (avoid fetching the driver's entire bid history).
   const adBids = useAsync(() => Bids.forAd(id!), [id]);
+  // The API refuses bids while the driver has an unfinished order: say so up front.
+  const activeOrders = useAsync(() => Orders.list('active'), []);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -52,43 +57,33 @@ export default function DriverAdDetail() {
 
   const price = ad.data.proposed_cost;
   const blocked = user?.account?.driver_verification_required;
+  const currentTrip = (activeOrders.data?.results ?? []).find((o) => user && o.driver?.id === user.id);
+  const tripLock = currentTrip && (
+    <div className="notice">
+      {t('Ставки откроются после завершения текущего рейса.')}{' '}
+      <Link to={`/orders/${currentTrip.id}`}>{t('Заказ №{id}', { id: currentTrip.id })}</Link>
+    </div>
+  );
 
   return (
     <div className="page">
       <BackHeader title={t('Груз №{id}', { id: ad.data.id })} />
-      <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6 }}>
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: -6, gap: 8 }}>
+        <ShareAdButton ad={ad.data} />
         <FavoriteButton adId={ad.data.id} />
       </div>
-      <AdInfo ad={ad.data} />
-
-      {ad.data.client_user && (
-        <div className="card">
-          <div className="muted small">{t('Заказчик')}</div>
-          <b>{fullName(ad.data.client_user)}</b>
-          <div className="muted small">
-            {ad.data.client_user.average_rating ? (
-              <span className="inline-icon">
-                <Icon name="star" size={13} filled />
-                {`${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`}
-              </span>
-            ) : (
-              t('Нет оценок')
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="section-title">{t('Ваше предложение')}</div>
+      <AdHero ad={ad.data} />
+      {!ad.data.source && <div className="section-title">{t('Ваше предложение')}</div>}
       <ErrorBox error={error} />
 
-      {myBid && state?.active ? (
+      {ad.data.source ? null : myBid && state?.active ? (
         <div className="card">
           <div className="row between">
             <span className={`badge ${state.tone}`}>{state.label}</span>
             <span className="price">{money(myBid.current_amount, myBid.currency)}</span>
           </div>
           <div className="btn-row">
-            {myBid.can_agree_to_counter_by_driver && (
+            {myBid.can_agree_to_counter_by_driver && !currentTrip && (
               <button className="btn" disabled={busy} onClick={() => act(() => Bids.agree(myBid.id), t('Вы согласились с ценой'))}>
                 {t('Согласиться')}
               </button>
@@ -101,9 +96,12 @@ export default function DriverAdDetail() {
               {t('Отозвать')}
             </button>
           </div>
+          {myBid.can_agree_to_counter_by_driver && tripLock && <div className="mt-3">{tripLock}</div>}
         </div>
       ) : ad.data.is_closed ? (
         <div className="card muted">{t('Груз уже закрыт.')}</div>
+      ) : tripLock ? (
+        tripLock
       ) : blocked ? (
         <div className="notice">
           {t('Ставки доступны после проверки документов.')} <Link to="/profile">{t('Подробнее')}</Link>
@@ -145,6 +143,66 @@ export default function DriverAdDetail() {
           </div>
         </div>
       )}
+
+      {ad.data.source ? (
+        <ImportedContact ad={ad.data} />
+      ) : ad.data.client_user && (
+        <div className="card">
+          <div className="muted small">{t('Заказчик')}</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            <b>{fullName(ad.data.client_user)}</b>
+            <TrustBadges user={ad.data.client_user} />
+          </div>
+          <div className="muted small">
+            {ad.data.client_user.average_rating ? (
+              <span className="inline-icon">
+                <Icon name="star" size={13} filled />
+                {`${Number(ad.data.client_user.average_rating).toFixed(1)} (${ad.data.client_user.total_ratings})`}
+              </span>
+            ) : (
+              t('Нет оценок')
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="section-title">{t('Детали груза')}</div>
+      <AdInfo ad={ad.data} withRoute={false} />
+    </div>
+  );
+}
+
+/** Loads imported from Telegram channels: the driver deals with the shipper directly. */
+function ImportedContact({ ad }: { ad: Advertisement }) {
+  const phone = ad.contact_phone;
+  const username = ad.contact_name?.startsWith('@') ? ad.contact_name.slice(1) : '';
+  const openChat = (url: string) => {
+    if (!openTelegramLink(url)) openExternal(url);
+  };
+  return (
+    <div className="card">
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <span className="badge">{t('Из Telegram')}</span>
+        <span className="muted small">{t('Груз опубликован в Telegram-канале. Договаривайтесь с владельцем груза напрямую.')}</span>
+      </div>
+      {!phone && !username && <p className="muted small">{t('Контакт доступен после входа.')}</p>}
+      <div className="btn-row">
+        {phone && (
+          <a className="btn" href={`tel:${phone}`}>
+            {t('Позвонить {phone}', { phone })}
+          </a>
+        )}
+        {username && (
+          <button className="btn secondary" onClick={() => openChat(`https://t.me/${username}`)}>
+            {t('Написать в Telegram')}
+          </button>
+        )}
+        {ad.source_url && (
+          <button className="btn secondary" onClick={() => openChat(ad.source_url!)}>
+            {t('Открыть пост')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

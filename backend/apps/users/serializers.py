@@ -1,12 +1,28 @@
 from rest_framework import serializers
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count
-from .models import User, DriverDocument
+from .login_name import normalize_login_name
+from .models import User, DriverDocument, Company, CompanyMember
 
 
 class LoginRequestSerializer(serializers.Serializer):
-    phone = serializers.CharField()
-    password = serializers.CharField(write_only=True)
+    phone = serializers.CharField(required=False, allow_blank=True)
+    username = serializers.CharField(required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
     device_id = serializers.CharField(required=False, allow_blank=True, max_length=128)
+
+    def validate(self, attrs):
+        phone = attrs.get('phone')
+        username = attrs.get('username')
+        if bool(phone) == bool(username):
+            raise serializers.ValidationError('Enter either a phone number or a username.')
+        if username:
+            try:
+                attrs['username'] = normalize_login_name(username)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'username': exc.messages}) from exc
+        return attrs
 
 
 class RefreshTokenRequestSerializer(serializers.Serializer):
@@ -78,6 +94,8 @@ class UserReputationSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    phone = serializers.SerializerMethodField()
+    username = serializers.CharField(source='login_name', allow_null=True, read_only=True)
     marketplace_role = serializers.SerializerMethodField()
     account = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
@@ -89,11 +107,13 @@ class UserSerializer(serializers.ModelSerializer):
     subscription = serializers.SerializerMethodField()
     has_expired_documents = serializers.SerializerMethodField()
     expired_document_count = serializers.SerializerMethodField()
+    # Accounts created via Telegram have no password until the user sets one.
+    has_password = serializers.SerializerMethodField()
     
     class Meta:
         model = User
         fields = [
-            'id', 'phone', 'first_name', 'last_name', 'email', 'avatar',
+            'id', 'phone', 'username', 'first_name', 'last_name', 'email', 'avatar',
             'telegram_id', 'telegram_username', 'telegram_photo_url',
             'is_driver', 'is_client', 'marketplace_role',
             'is_operator', 'is_admin', 'is_dispatcher', 'is_updater',
@@ -102,7 +122,7 @@ class UserSerializer(serializers.ModelSerializer):
             'trust_score', 'trust_tier',
             'company_inn', 'is_blocked', 'suspended_until',
             'has_expired_documents', 'expired_document_count',
-            'subscription', 'account', 'created_at',
+            'subscription', 'account', 'created_at', 'has_password',
         ]
         read_only_fields = [
             'id', 'is_verified', 'verification_status', 'created_at', 'is_client', 'is_driver',
@@ -110,8 +130,14 @@ class UserSerializer(serializers.ModelSerializer):
             'complaints_received_count', 'complaints_pending_count', 'company_inn', 'subscription',
             'trust_score', 'trust_tier', 'is_blocked', 'suspended_until',
             'has_expired_documents', 'expired_document_count',
-            'telegram_id', 'telegram_username', 'telegram_photo_url',
+            'telegram_id', 'telegram_username', 'telegram_photo_url', 'has_password',
         ]
+
+    def get_phone(self, obj) -> str:
+        return obj.phone or ''
+
+    def get_has_password(self, obj) -> bool:
+        return obj.has_usable_password()
     
     def get_average_rating(self, obj):
         from apps.ratings.models import Rating
@@ -214,26 +240,83 @@ class UserSerializer(serializers.ModelSerializer):
         }
 
 
-class UserRegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
-    password_confirm = serializers.CharField(write_only=True)
-    sms_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
+class MarketplaceRegistrationSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128, trim_whitespace=False)
+    password_confirm = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
     device_id = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=128)
     company_inn = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=14)
+    verified_phone = False
 
     class Meta:
         model = User
-        fields = [
-            'phone', 'first_name', 'last_name', 'email', 'password', 'password_confirm',
-            'is_driver', 'sms_code', 'device_id', 'company_inn',
-        ]
+        fields = ('first_name', 'last_name', 'password', 'password_confirm', 'is_driver', 'device_id', 'company_inn')
+
+    def validate(self, attrs):
+        from .inn import inn_already_registered, normalize_company_inn, validate_company_inn
+        from apps.subscriptions.trial import device_id_required_on_register, normalize_device_id
+
+        if attrs['password'] != attrs['password_confirm']:
+            raise serializers.ValidationError({'password': "Passwords don't match"})
+
+        if attrs.get('is_driver', False):
+            attrs['company_inn'] = None
+        else:
+            raw_inn = attrs.get('company_inn', '')
+            if not normalize_company_inn(raw_inn):
+                raise serializers.ValidationError({'company_inn': 'Korxona STIR raqamini kiriting'})
+            try:
+                inn = validate_company_inn(raw_inn)
+            except ValueError as exc:
+                raise serializers.ValidationError({'company_inn': str(exc)}) from exc
+            if inn_already_registered(inn):
+                raise serializers.ValidationError({
+                    'company_inn': "Bu STIR bilan akkaunt allaqachon mavjud. Mavjud akkauntingizga kiring.",
+                }, code='inn_already_registered')
+            attrs['company_inn'] = inn
+
+        device_id = normalize_device_id(attrs.get('device_id'))
+        if device_id_required_on_register() and not device_id:
+            raise serializers.ValidationError({
+                'device_id': 'Qurilma identifikatori talab qilinadi. Ilovani yangilang.',
+            })
+        attrs['device_id'] = device_id
+        return attrs
+
+    def create(self, validated_data):
+        from apps.subscriptions.trial import initialize_marketplace_trial
+        from .company import ensure_company_membership
+        from .roles import normalize_registration_roles
+
+        device_id = validated_data.pop('device_id', None)
+        validated_data.pop('password_confirm')
+        password = validated_data.pop('password')
+        is_driver = validated_data.pop('is_driver', False)
+        validated_data.update(normalize_registration_roles(is_driver=is_driver))
+        user = User(**validated_data)
+        user.set_password(password)
+        user.is_verified = self.verified_phone and user.is_client and not user.is_driver
+        user.save()
+        initialize_marketplace_trial(user, device_id=device_id)
+        if user.company_inn and user.is_client:
+            ensure_company_membership(user, user.company_inn)
+        return user
+
+
+class UserRegisterSerializer(MarketplaceRegistrationSerializer):
+    # The model also supports username-only accounts, but the SMS flow needs a phone.
+    phone = serializers.CharField(max_length=20)
+    sms_code = serializers.RegexField(regex=r'^[0-9]{6}$', write_only=True)
+    verified_phone = True
+
+    class Meta(MarketplaceRegistrationSerializer.Meta):
+        fields = (*MarketplaceRegistrationSerializer.Meta.fields, 'phone', 'email', 'sms_code')
 
     def validate_phone(self, value):
         from .phone import is_valid_uz_phone, normalize_phone, phone_lookup_variants
 
         phone = normalize_phone(value)
         if not is_valid_uz_phone(phone):
-            raise serializers.ValidationError('Telefon raqam formati noto\'g\'ri. Masalan: +998901234567')
+            raise serializers.ValidationError("Telefon raqam formati noto'g'ri. Masalan: +998901234567")
         if User.objects.filter(phone__in=phone_lookup_variants(value)).exists():
             raise serializers.ValidationError(
                 'Bu telefon raqam bilan akkaunt mavjud. Kirish sahifasiga o\'ting.',
@@ -242,83 +325,47 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return phone
 
     def validate(self, attrs):
-        from django.conf import settings
-        from apps.common.services import is_phone_sms_verified, verify_sms_code
-        from .inn import inn_already_registered, normalize_company_inn, validate_company_inn
+        from apps.common.services import SMS_PURPOSE_REGISTER, verify_sms_code
 
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({"password": "Passwords don't match"})
-
-        is_driver = bool(attrs.get('is_driver', False))
-        raw_inn = attrs.get('company_inn', '')
-        if is_driver:
-            attrs['company_inn'] = None
-        else:
-            if not normalize_company_inn(raw_inn):
-                raise serializers.ValidationError({
-                    'company_inn': 'Korxona STIR raqamini kiriting',
-                })
-            try:
-                inn = validate_company_inn(raw_inn)
-            except ValueError as exc:
-                raise serializers.ValidationError({'company_inn': str(exc)}) from exc
-            if inn_already_registered(inn):
-                raise serializers.ValidationError({
-                    'company_inn': 'Bu STIR bilan akkaunt allaqachon mavjud. Mavjud akkauntingizga kiring.',
-                    'code': 'inn_already_registered',
-                })
-            attrs['company_inn'] = inn
-
-        phone = attrs.get('phone', '')
-        sms_required = getattr(settings, 'SMS_VERIFICATION_REQUIRED', True)
-        if sms_required:
-            sms_code = (attrs.get('sms_code') or '').strip()
-            if not sms_code:
-                raise serializers.ValidationError({
-                    'sms_code': 'Telefon raqamni SMS orqali tasdiqlang',
-                })
-            if not verify_sms_code(phone, sms_code) and not is_phone_sms_verified(phone):
-                raise serializers.ValidationError({'sms_code': 'Noto\'g\'ri yoki muddati o\'tgan kod'})
-            attrs['_phone_verified'] = True
-        else:
-            attrs['_phone_verified'] = True
-
-        from apps.subscriptions.trial import device_id_required_on_register, normalize_device_id
-
-        device_id = normalize_device_id(attrs.get('device_id'))
-        if device_id_required_on_register():
-            if not device_id:
-                raise serializers.ValidationError({
-                    'device_id': 'Qurilma identifikatori talab qilinadi. Ilovani yangilang.',
-                })
-        attrs['device_id'] = device_id
-
+        attrs = super().validate(attrs)
+        if not verify_sms_code(attrs['phone'], attrs['sms_code'], SMS_PURPOSE_REGISTER):
+            raise serializers.ValidationError({'sms_code': "Noto'g'ri yoki muddati o'tgan kod"})
         return attrs
 
     def create(self, validated_data):
-        from .roles import normalize_registration_roles
-        from apps.subscriptions.trial import initialize_marketplace_trial
+        validated_data.pop('sms_code')
+        return super().create(validated_data)
 
-        phone_verified = validated_data.pop('_phone_verified', False)
-        sms_code = validated_data.pop('sms_code', None)
-        device_id = (validated_data.pop('device_id', None) or '').strip() or None
-        validated_data.pop('password_confirm')
-        password = validated_data.pop('password')
-        is_driver = validated_data.pop('is_driver', False)
-        company_inn = validated_data.pop('company_inn', None)
-        validated_data.update(normalize_registration_roles(is_driver=is_driver))
-        user = User.objects.create(**validated_data, company_inn=company_inn if not is_driver else None)
-        user.set_password(password)
-        # SMS tasdiqlangan mijozlar uchun; haydovchilar admin verifikatsiyasini kutadi.
-        if phone_verified and user.is_client and not user.is_driver:
-            user.is_verified = True
-        user.save()
-        initialize_marketplace_trial(user, device_id=device_id)
-        if company_inn and user.is_client:
-            from .company import ensure_company_membership
 
-            ensure_company_membership(user, company_inn)
-        return user
+class UsernameRegisterSerializer(MarketplaceRegistrationSerializer):
+    username = serializers.CharField(source='login_name', max_length=24)
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    is_driver = serializers.BooleanField()
+
+    class Meta(MarketplaceRegistrationSerializer.Meta):
+        fields = (*MarketplaceRegistrationSerializer.Meta.fields, 'username')
+
+    def validate_username(self, value):
+        try:
+            return normalize_login_name(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        company_inn = attrs['company_inn']
+        if company_inn and Company.objects.filter(pk=company_inn).exists():
+            raise serializers.ValidationError({
+                'company_inn': "Bu STIR bilan akkaunt allaqachon mavjud. Mavjud akkauntingizga kiring.",
+            }, code='inn_already_registered')
+        try:
+            validate_password(attrs['password'], User(
+                login_name=attrs['login_name'], first_name=attrs['first_name'], last_name=attrs['last_name'],
+            ))
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': exc.messages}) from exc
+        return attrs
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
@@ -338,7 +385,12 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             inn = validate_company_inn(value)
         except ValueError as exc:
             raise serializers.ValidationError(str(exc)) from exc
-        if inn_already_registered(inn, exclude_user_id=user.id):
+        if inn_already_registered(inn, exclude_user_id=user.id) or (
+            user.login_name
+            and inn != user.company_inn
+            and Company.objects.filter(pk=inn).exists()
+            and not CompanyMember.objects.filter(company_id=inn, user=user).exists()
+        ):
             raise serializers.ValidationError(
                 'Bu STIR bilan akkaunt allaqachon mavjud. Mavjud akkauntingizga kiring.'
             )

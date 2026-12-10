@@ -7,6 +7,7 @@ from apps.advertisements.models import Advertisement
 from apps.bids.models import Bid
 from apps.locations.models import City, Country
 from apps.orders.models import OrderStatus
+from apps.payments.test_helpers import fund_client, fund_driver
 from apps.vehicles.models import Vehicle
 
 User = get_user_model()
@@ -60,6 +61,10 @@ class BidNegotiationFixTests(TestCase):
             load_capacity=5000,
             is_verified=True,
         )
+        # Accepting a price creates a funded order: the client's transport hold
+        # + commission and the driver's commission come from prepaid balances.
+        fund_client(self.client_user)
+        fund_driver(self.driver_user)
         OrderStatus.objects.get_or_create(
             code='pending',
             defaults={'name_ru': 'Pending', 'name_en': 'Pending', 'name_uz': 'Pending'},
@@ -84,7 +89,7 @@ class BidNegotiationFixTests(TestCase):
         self.api.force_authenticate(user=self.client_user)
         response = self.api.post(f'/api/bids/{bid.id}/accept-price/')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('not agreed', response.data['error'])
+        self.assertIn("rozi bo'lmagan", response.data['error'])
 
     def test_driver_can_agree_to_client_counter(self):
         bid = Bid.objects.create(

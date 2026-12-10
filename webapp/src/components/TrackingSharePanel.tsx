@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Orders } from '../api/endpoints';
 import { haptic } from '../telegram';
+import { copyLink, shareLink } from '../share';
 import { toast } from './ui';
 import { t } from '../i18n';
 
@@ -64,9 +65,7 @@ export default function TrackingSharePanel({
     try {
       const result = await ensureLink();
       const text = t('Отслеживание заказа №{id}: {url}', { id: orderId, url: result.webapp_url });
-      await navigator.clipboard.writeText(text);
-      haptic('success');
-      toast(t('Ссылка скопирована'));
+      await copyLink(text);
     } catch (e) {
       haptic('error');
       toast(e instanceof Error ? e.message : t('Не удалось создать ссылку'));
@@ -79,16 +78,13 @@ export default function TrackingSharePanel({
     setBusy(true);
     try {
       const result = await ensureLink();
-      const text = t('Отслеживание заказа №{id}: {url}', { id: orderId, url: result.webapp_url });
-      if (navigator.share) {
-        await navigator.share({ title: t('Отслеживание заказа'), text, url: result.webapp_url });
-      } else {
-        await navigator.clipboard.writeText(text);
-        toast(t('Ссылка скопирована'));
-      }
-      haptic('success');
+      // Telegram share sheet inside the Mini App, system sheet or clipboard elsewhere.
+      await shareLink({
+        url: result.webapp_url,
+        text: t('Отслеживание заказа №{id}', { id: orderId }),
+        title: t('Отслеживание заказа'),
+      });
     } catch (e) {
-      if (e instanceof Error && e.name === 'AbortError') return;
       haptic('error');
       toast(e instanceof Error ? e.message : t('Не удалось поделиться'));
     } finally {
@@ -98,7 +94,7 @@ export default function TrackingSharePanel({
 
   return (
     <div className="card" style={{ marginTop: 10 }}>
-      <b>{t('Публичная ссылка трекинга')}</b>
+      <b>{t('Ссылка для получателя')}</b>
       <p className="muted small" style={{ margin: '4px 0 10px' }}>
         {t('Получатель увидит статус и местоположение без входа.')}
       </p>

@@ -53,3 +53,21 @@ class Vehicle(models.Model):
 
     def __str__(self):
         return f"{self.make} {self.model} ({self.number})"
+
+
+class VehiclePhoto(models.Model):
+    """One angle of the vehicle. The first photo is mirrored into ``Vehicle.photo`` as the cover."""
+
+    MAX_PER_VEHICLE = 8
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='vehicles/photos/')
+    position = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'vehicle_photos'
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return f'{self.vehicle.number} #{self.pk}'

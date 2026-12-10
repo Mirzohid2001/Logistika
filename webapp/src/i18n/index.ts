@@ -6,6 +6,9 @@
  *   t('Заказ №{id}', { id: 5 })      → 'Buyurtma №5'
  *
  * A string missing from the dictionary falls back to Russian (and warns in dev).
+ *
+ * Uzbek Cyrillic ("uz-Cyrl") has no dictionaries of its own: it is transliterated
+ * from the Latin ones at runtime (see translit.ts), and talks to the API as "uz".
  */
 import uzCommon from './uz/common';
 import uzScreens from './uz/screens';
@@ -15,15 +18,19 @@ import uzCommonExtras from './uz/commonExtras';
 import uzDispatcher from './uz/dispatcher';
 import uzOperator from './uz/operator';
 import uzParity from './uz/parity';
+import uzGrowth from './uz/growth';
 import enCommon from './en/common';
 import enScreens from './en/screens';
 import enMore from './en/more';
 import enStaff from './en/staff';
 import enRemaining from './en/remaining';
+import enGrowth from './en/growth';
+import { latinToCyrillic } from './translit';
 
-export type Lang = 'ru' | 'uz' | 'en';
+export type Lang = 'ru' | 'uz' | 'uz-Cyrl' | 'en';
 export const LANGS: { id: Lang; label: string }[] = [
   { id: 'uz', label: "O'zbekcha" },
+  { id: 'uz-Cyrl', label: 'Ўзбекча' },
   { id: 'ru', label: 'Русский' },
   { id: 'en', label: 'English' },
 ];
@@ -33,7 +40,7 @@ const STORAGE_KEY = 'lg.lang';
 function detect(): Lang {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'ru' || saved === 'uz' || saved === 'en') return saved;
+    if (saved === 'ru' || saved === 'uz' || saved === 'uz-Cyrl' || saved === 'en') return saved;
   } catch {
     /* storage unavailable */
   }
@@ -53,6 +60,23 @@ function detect(): Lang {
 export const lang: Lang = detect();
 document.documentElement.lang = lang;
 
+/** Uzbek in either script. */
+export const isUzbek = lang === 'uz' || lang === 'uz-Cyrl';
+/** Language sent to the backend (Accept-Language): it only knows ru / uz / en. */
+export const apiLang: 'ru' | 'uz' | 'en' = isUzbek ? 'uz' : (lang as 'ru' | 'en');
+
+const cyrCache = new Map<string, string>();
+/** Latin Uzbek → the script of the current UI (identity unless uz-Cyrl). */
+export function uzScript(latin: string): string {
+  if (lang !== 'uz-Cyrl') return latin;
+  let hit = cyrCache.get(latin);
+  if (hit === undefined) {
+    hit = latinToCyrillic(latin);
+    cyrCache.set(latin, hit);
+  }
+  return hit;
+}
+
 
 const UZ: Record<string, string> = {
   ...uzCommon,
@@ -63,6 +87,7 @@ const UZ: Record<string, string> = {
   ...uzDispatcher,
   ...uzOperator,
   ...uzParity,
+  ...uzGrowth,
 };
 
 const EN: Record<string, string> = {
@@ -71,15 +96,16 @@ const EN: Record<string, string> = {
   ...enMore,
   ...enStaff,
   ...enRemaining,
+  ...enGrowth,
 };
 
 const missing = new Set<string>();
 
 export function t(text: string, vars?: Record<string, string | number>): string {
   let out = text;
-  if (lang === 'uz') {
+  if (isUzbek) {
     const hit = UZ[text];
-    if (hit) out = hit;
+    if (hit) out = uzScript(hit);
     else if (import.meta.env.DEV && !missing.has(text)) {
       missing.add(text);
       console.warn('[i18n] missing uz:', text);
@@ -116,7 +142,7 @@ const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', '
 const UZ_MONTHS_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
 
 export function formatTime(d: Date): string {
-  if (lang === 'uz') {
+  if (isUzbek) {
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
     return `${hh}:${mm}`;
@@ -138,7 +164,7 @@ export function formatDate(
       ...(time ? { hour: '2-digit', minute: '2-digit' } : {}),
     });
   }
-  if (lang !== 'uz') {
+  if (!isUzbek) {
     return d.toLocaleString('ru-RU', {
       day: 'numeric',
       month,
@@ -147,7 +173,7 @@ export function formatDate(
     });
   }
   const names = month === 'long' ? UZ_MONTHS : UZ_MONTHS_SHORT;
-  let out = `${d.getDate()}-${names[d.getMonth()]}`;
+  let out = `${d.getDate()}-${uzScript(names[d.getMonth()])}`;
   if (year) out += `, ${d.getFullYear()}`;
   if (time) out += `, ${formatTime(d)}`;
   return out;

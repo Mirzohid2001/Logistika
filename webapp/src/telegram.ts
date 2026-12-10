@@ -53,6 +53,8 @@ interface TgWebApp {
   showConfirm(message: string, cb: (ok: boolean) => void): void;
   showAlert(message: string, cb?: () => void): void;
   openLink(url: string): void;
+  /** Opens a t.me link natively (share sheet, bot, chat) — Bot API 6.1+. */
+  openTelegramLink?(url: string): void;
   onEvent(event: string, cb: (...args: unknown[]) => void): void;
   offEvent(event: string, cb: (...args: unknown[]) => void): void;
   BackButton: TgButton;
@@ -110,6 +112,40 @@ export function requestContact(): Promise<string | null> {
 export function openExternal(url: string) {
   if (insideTelegram && tg) tg.openLink(url);
   else window.open(url, '_blank', 'noopener');
+}
+
+/** Open a https://t.me/… link inside Telegram (share sheet, chats). Returns false outside Telegram. */
+export function openTelegramLink(url: string): boolean {
+  if (!insideTelegram || !tg) return false;
+  try {
+    if (typeof tg.openTelegramLink === 'function') {
+      tg.openTelegramLink(url);
+      return true;
+    }
+    tg.openLink(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Go to the bot's own chat. The Mini App is opened from that chat, so
+ * openTelegramLink to it does nothing visible: Telegram keeps the Mini App on
+ * top. Closing the Mini App right after reveals the chat underneath.
+ */
+export function openOwnBotChat(url: string): void {
+  if (!insideTelegram || !tg) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  try {
+    tg.disableClosingConfirmation();
+  } catch {
+    /* older clients */
+  }
+  openTelegramLink(url);
+  window.setTimeout(() => tg?.close(), 300);
 }
 
 /** Ask before closing while a trip is active (Bot API 6.2+). */
@@ -199,8 +235,14 @@ export function parseDeepLink(): string | null {
   if (typeof startParam === 'string' && startParam) {
     return resolveDeepLink(startParam);
   }
-  // 2. Try URL hash query ?startapp= (some Telegram clients)
+  // 2. Try URL hash query ?startapp= (some Telegram clients) and Telegram's own
+  //    tgWebAppStartParam (passed in the query or the hash of direct links).
   try {
+    const search = new URLSearchParams(window.location.search);
+    const fromSearch = search.get('tgWebAppStartParam') || search.get('startapp');
+    if (fromSearch) return resolveDeepLink(fromSearch);
+    const tgHash = window.location.hash.match(/[#&?]tgWebAppStartParam=([^&]+)/);
+    if (tgHash) return resolveDeepLink(decodeURIComponent(tgHash[1]));
     const hash = window.location.hash;
     const qIdx = hash.indexOf('?');
     if (qIdx >= 0) {
@@ -214,7 +256,8 @@ export function parseDeepLink(): string | null {
   return null;
 }
 
-function resolveDeepLink(param: string): string | null {
+/** Map a start_param (ad_5, order_7, chat_3, track_TOKEN) to an in-app route. */
+export function resolveDeepLink(param: string): string | null {
   // order_123 → /orders/123
   const orderMatch = param.match(/^order[_-]?(\d+)$/i);
   if (orderMatch) return `/orders/${orderMatch[1]}`;

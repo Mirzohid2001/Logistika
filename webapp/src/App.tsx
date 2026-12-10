@@ -8,7 +8,6 @@ const MyAds = lazy(() => import('./screens/client/MyAds'));
 const CreateAd = lazy(() => import('./screens/client/CreateAd'));
 const ClientAdDetail = lazy(() => import('./screens/client/ClientAdDetail'));
 const BrowseAds = lazy(() => import('./screens/client/BrowseAds'));
-const DriverDashboard = lazy(() => import('./screens/driver/DriverDashboard'));
 const FindCargo = lazy(() => import('./screens/driver/FindCargo'));
 const DriverAdDetail = lazy(() => import('./screens/driver/DriverAdDetail'));
 const MyBids = lazy(() => import('./screens/driver/MyBids'));
@@ -42,7 +41,7 @@ const moduleRoutes = (role: 'client' | 'driver') =>
     .map((r) => <Route key={r.path} path={r.path} element={r.element} />);
 import { t } from './i18n';
 import Icon from './components/Icon';
-import { parseDeepLink } from './telegram';
+import { parseDeepLink, tg } from './telegram';
 import { resumeDriverLocationSessions, stopDriverLocationSession } from './realtime/driverLocationSession';
 
 type TabIcon = 'box' | 'search' | 'tag' | 'truck' | 'user' | 'chat' | 'home';
@@ -116,10 +115,20 @@ function Shell({ isDriver }: { isDriver: boolean }) {
   const unread = useUnread();
   const navigate = useNavigate();
 
-  // Deep link: on first mount parse Telegram startapp param and navigate
+  // Deep link: on first mount parse Telegram startapp param (ad_<id>, order_<id>,
+  // chat_<id>, track_<token>) and navigate — once per launch, so an in-app reload
+  // (e.g. switching language) does not jump back to the shared screen.
   useEffect(() => {
     const dest = parseDeepLink();
-    if (dest) navigate(dest, { replace: true });
+    if (!dest) return;
+    const launch = `${dest}|${(tg?.initDataUnsafe as { auth_date?: number } | undefined)?.auth_date ?? ''}`;
+    try {
+      if (sessionStorage.getItem('lg.deeplink') === launch) return;
+      sessionStorage.setItem('lg.deeplink', launch);
+    } catch {
+      /* storage unavailable: navigate anyway */
+    }
+    navigate(dest, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -140,8 +149,8 @@ function Shell({ isDriver }: { isDriver: boolean }) {
       <Routes>
         {isDriver ? (
           <>
-            <Route path="/" element={<DriverDashboard />} />
-            <Route path="/find" element={<FindCargo />} />
+            <Route path="/" element={<FindCargo />} />
+            <Route path="/find" element={<Navigate to="/" replace />} />
             <Route path="/ads/:id" element={<DriverAdDetail />} />
             <Route path="/bids" element={<MyBids />} />
             <Route path="/documents" element={<Documents />} />
@@ -176,8 +185,7 @@ function Shell({ isDriver }: { isDriver: boolean }) {
       <nav className="tabbar">
         {isDriver ? (
           <>
-            <Tab to="/" icon="home" label={t('Главная')} />
-            <Tab to="/find" icon="search" label={t('Грузы')} />
+            <Tab to="/" icon="search" label={t('Грузы')} />
             <Tab to="/bids" icon="tag" label={t('Ставки')} />
           </>
         ) : (

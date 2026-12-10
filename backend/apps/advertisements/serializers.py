@@ -3,6 +3,7 @@ from django.db.models import Q
 from .models import Advertisement, AdvertisementExecution, FavoriteAdvertisement, SavedSearch
 from apps.locations.serializers import CountrySerializer, CitySerializer
 from apps.common.services import get_language_from_request
+from apps.common.moderation import objectionable_text
 from apps.users.serializers import UserReputationSerializer
 
 
@@ -54,7 +55,7 @@ class AdvertisementListSerializer(serializers.ModelSerializer):
             'required_body_type', 'requires_adr', 'requires_reefer', 'is_heavy',
             'pickup_window_start', 'pickup_window_end', 'delivery_deadline',
             'departure_country', 'departure_city', 'destination_country', 'destination_city',
-            'is_closed', 'is_favorite', 'client_user', 'created_at',
+            'is_closed', 'is_favorite', 'client_user', 'source', 'created_at',
         ]
 
 
@@ -111,6 +112,9 @@ class AdvertisementDetailSerializer(serializers.ModelSerializer):
             return False
         if user.pk == obj.client_id or user.is_staff or user.is_superuser:
             return True
+        if obj.source:
+            # Imported loads: the original post was public; the contact is how drivers take it.
+            return True
         if any(
             getattr(user, flag, False)
             for flag in ('is_admin', 'is_operator', 'is_dispatcher', 'is_updater')
@@ -139,13 +143,29 @@ class AdvertisementDetailSerializer(serializers.ModelSerializer):
             'route_preference', 'route_stops',
             'departure_address', 'departure_country', 'departure_city',
             'destination_address', 'destination_country', 'destination_city',
-            'is_closed', 'client_user', 'private_details_visible', 'created_at', 'updated_at',
+            'is_closed', 'client_user', 'private_details_visible', 'source', 'source_url',
+            'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'client', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'client', 'source', 'source_url', 'created_at', 'updated_at']
 
 
 class AdvertisementCreateSerializer(serializers.ModelSerializer):
     route_stops = serializers.ListField(child=serializers.DictField(), required=False, allow_empty=True)
+
+    def contains_objectionable_content(self):
+        data = self.validated_data
+        text_fields = (
+            'title_ru', 'title_uz', 'title_en', 'description_ru', 'description_uz', 'description_en',
+            'departure_address', 'destination_address', 'contact_name', 'receiver_name',
+        )
+        stop_text = (
+            stop[field] for stop in data.get('route_stops', []) for field in ('label', 'address')
+        )
+        return objectionable_text(
+            *(data.get(field) for field in text_fields),
+            *(str(requirement) for requirement in data.get('special_requirements', [])),
+            *stop_text,
+        )
 
     def validate_route_stops(self, value):
         if not value:

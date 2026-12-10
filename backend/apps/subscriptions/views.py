@@ -29,6 +29,7 @@ from .services import (
     get_active_subscription,
     get_plans_for_user,
     get_subscription_status_payload,
+    subscriptions_enforced,
     user_requires_subscription,
 )
 
@@ -40,6 +41,9 @@ class SubscriptionPlanListView(APIView):
 
     @extend_schema(responses={200: SubscriptionPlanSerializer(many=True)})
     def get(self, request):
+        if not subscriptions_enforced():
+            return Response([])
+
         plans = get_plans_for_user(request.user)
         serializer = SubscriptionPlanSerializer(plans, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -70,6 +74,12 @@ class SubscribeView(APIView):
 
     @extend_schema(request=SubscribeSerializer, responses={201: UserSubscriptionSerializer})
     def post(self, request):
+        if not subscriptions_enforced():
+            return Response(
+                {'code': 'subscription_unavailable', 'error': 'Subscription purchases are currently unavailable.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not user_requires_subscription(request.user):
             raise PermissionDeniedError(detail='Sizning rolingiz uchun obuna talab qilinmaydi')
 

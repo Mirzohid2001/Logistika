@@ -5,6 +5,7 @@ import {
   Text,
   StyleSheet,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   TouchableOpacity,
 } from 'react-native';
@@ -15,6 +16,7 @@ import { useAppTheme } from '../../theme/useAppTheme';
 import { useTranslation } from '../../hooks/useTranslation';
 import { ScreenBackground } from '../ScreenBackground';
 import { Card } from '../Card';
+import { toastService } from '../../services/toastService';
 
 interface AuthLayoutProps {
   title: string;
@@ -27,6 +29,12 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, childre
   const { colors, shadows: themedShadows } = useAppTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(colors, themedShadows), [colors, themedShadows]);
+
+  const openLegalPage = (page: 'privacy' | 'support') => {
+    void Linking.openURL(`https://logivo.uz/${page}/`).catch(() => {
+      toastService.error(t('authLayout.linkOpenFailed'));
+    });
+  };
 
   return (
     <ScreenBackground>
@@ -67,6 +75,14 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, childre
           <View style={styles.trustRow}>
             <MaterialIcons name="verified-user" size={16} color={colors.success} />
             <Text style={styles.trustText}>{t('authLayout.secureLogin')}</Text>
+          </View>
+          <View style={styles.legalLinks}>
+            <TouchableOpacity accessibilityRole="link" onPress={() => openLegalPage('privacy')} style={styles.legalLink}>
+              <Text style={styles.legalLinkText}>{t('authLayout.privacyPolicy')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="link" onPress={() => openLegalPage('support')} style={styles.legalLink}>
+              <Text style={styles.legalLinkText}>{t('authLayout.support')}</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -176,6 +192,22 @@ const createStyles = (
       justifyContent: 'center',
       gap: spacing.xs,
       marginTop: spacing.lg,
+    },
+    legalLinks: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      columnGap: spacing.md,
+    },
+    legalLink: {
+      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: spacing.xs,
+    },
+    legalLinkText: {
+      color: colors.primary,
+      fontSize: fontSize.sm,
+      fontWeight: fontWeight.semibold,
     },
     trustText: {
       fontSize: fontSize.xs,

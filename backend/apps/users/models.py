@@ -27,7 +27,8 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     username = None
-    phone = models.CharField(max_length=20, unique=True)
+    phone = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    login_name = models.CharField(max_length=24, unique=True, null=True, blank=True)
     telegram_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True, db_index=True)
     telegram_username = models.CharField(max_length=64, blank=True, default='')
     telegram_photo_url = models.URLField(max_length=1000, blank=True, default='')
@@ -69,6 +70,21 @@ class User(AbstractUser):
         blank=True,
         help_text='Last-known FCM token (legacy fallback; devices live in DeviceFcmToken)',
     )
+    referral_code = models.CharField(
+        max_length=16,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='Taklif kodi (lazily generated, see apps/users/referrals.py)',
+    )
+    referred_by = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='referrals',
+        help_text='Kim taklif qilgan (only set when the account is created)',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -81,6 +97,12 @@ class User(AbstractUser):
         db_table = 'users'
         verbose_name = _('User')
         verbose_name_plural = _('Users')
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(login_name__isnull=True) | models.Q(login_name__regex=r'^[a-z][a-z0-9._-]{3,23}$'),
+                name='user_valid_login_name',
+            ),
+        ]
         indexes = [
             models.Index(fields=['phone']),  # Already unique, but explicit index for lookups
             models.Index(fields=['is_driver', 'is_verified']),
@@ -90,7 +112,29 @@ class User(AbstractUser):
         ]
 
     def __str__(self):
-        return f"{self.first_name} {self.last_name} ({self.phone})"
+        name = self.get_full_name()
+        identifier = self.login_name or self.phone
+        return f'{name} ({identifier})' if identifier else name or f'Account {self.pk}'
+
+
+class AccountDeletionRequest(models.Model):
+    user = models.OneToOneField(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='account_deletion_request',
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    blockers = models.JSONField(default=list, blank=True)
+    pending_files = models.JSONField(default=list, blank=True)
+    account_removed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'Account deletion request {self.pk}'
+
+
+class AccountDeletionReceipt(models.Model):
+    deletion = models.ForeignKey(AccountDeletionRequest, on_delete=models.CASCADE, related_name='receipts')
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField(editable=False)
 
 
 class DriverDocument(models.Model):

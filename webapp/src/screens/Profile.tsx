@@ -12,6 +12,7 @@ import * as driverExtras from '../modules/driverExtras';
 import * as clientExtras from '../modules/clientExtras';
 import * as commonExtras from '../modules/commonExtras';
 import type { MarketplaceRole } from '../utils/marketplaceRole';
+import { userHasPassword } from './account/logic';
 import TrustScoreCard from '../components/TrustScoreCard';
 import { useThemePreference } from '../theme/ThemeContext';
 
@@ -34,6 +35,8 @@ const MENU_ICONS: Record<string, IconName> = {
   '/statistics': 'chart',
   '/client-analytics': 'chart',
   '/browse': 'search',
+  '/settings/password': 'shield',
+  '/invite': 'users',
 };
 
 function MenuItem({ to, title, hint, badge }: { to: string; title: string; hint?: ReactNode; badge?: ReactNode }) {
@@ -168,7 +171,6 @@ export default function Profile() {
         </div>
       </div>
 
-      <TrustScoreCard trust_score={user.trust_score} trust_tier={user.trust_tier} />
 
       {canSwitchRole && (
         <>
@@ -260,12 +262,20 @@ export default function Profile() {
               : undefined
           }
         />
+        <MenuItem
+          to="/settings/password"
+          title={t('Пароль для входа')}
+          hint={userHasPassword(user) ? t('Задан') : t('Не задан')}
+        />
         {extraMenu.map((m) => (
           <MenuItem key={m.to} to={m.to} title={m.title} hint={m.hint} />
         ))}
       </div>
       </>
       )}
+
+      <div className="section-title">{t('Репутация')}</div>
+      <TrustScoreCard trust_score={user.trust_score} trust_tier={user.trust_tier} />
 
       <div className="section-title">{t('Оформление')}</div>
       <div className="menu">

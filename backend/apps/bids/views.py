@@ -28,10 +28,16 @@ class BidCreateView(APIView):
             proposed_amount = serializer.validated_data['proposed_amount']
             
             if advertisement.client == request.user:
-                return Response({'error': 'You cannot create a bid for your own advertisement'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "O'z e'loningizga taklif bera olmaysiz."}, status=status.HTTP_400_BAD_REQUEST)
 
             if advertisement.is_closed:
-                return Response({'error': 'Advertisement is closed'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Bu e'lon yopilgan."}, status=status.HTTP_400_BAD_REQUEST)
+
+            if advertisement.source:
+                return Response({
+                    'error': "Bu yuk Telegram kanalidan olingan: yuk egasiga to'g'ridan-to'g'ri qo'ng'iroq qiling.",
+                    'code': 'imported_advertisement',
+                }, status=status.HTTP_400_BAD_REQUEST)
 
             from apps.payments.completion_fees import completion_fee_forbidden_response
 
@@ -81,7 +87,7 @@ class BidCreateView(APIView):
             ).first()
             
             if existing_bid:
-                return Response({'error': 'You already have an active bid for this advertisement'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Bu yuk bo'yicha sizda faol taklif bor. Uni «Mening takliflarim» bo'limida ko'ring: mijoz narxiga rozi bo'ling yoki taklifni qaytarib oling.", 'code': 'active_bid_exists'}, status=status.HTTP_400_BAD_REQUEST)
 
             if driver_has_active_order(request.user.id):
                 return Response({
@@ -112,15 +118,22 @@ class BidAcceptPriceView(APIView):
     def post(self, request, pk):
         try:
             bid = Bid.objects.select_related('advertisement').get(pk=pk, client=request.user)
+            from apps.orders.services import lock_active_order_parties
+
+            if not lock_active_order_parties(request.user.pk, bid.driver_id):
+                return Response(
+                    {'error': 'Buyurtma ishtirokchisi faol emas', 'code': 'order_party_inactive'},
+                    status=status.HTTP_409_CONFLICT,
+                )
             
             if bid.is_accepted_by_client:
-                return Response({'error': 'Bid is already accepted'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Taklif allaqachon qabul qilingan."}, status=status.HTTP_400_BAD_REQUEST)
             
             if bid.is_rejected_by_client:
-                return Response({'error': 'Bid is already rejected'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Taklif allaqachon rad etilgan."}, status=status.HTTP_400_BAD_REQUEST)
             
             if bid.is_rejected_by_driver:
-                return Response({'error': 'Bid is rejected by driver'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Haydovchi taklifni qaytarib olgan."}, status=status.HTTP_400_BAD_REQUEST)
 
             from apps.payments.completion_fees import (
                 completion_fee_forbidden_response,
@@ -140,7 +153,7 @@ class BidAcceptPriceView(APIView):
             # Client cannot "accept" their own counter-offer until driver agrees.
             if bid.last_counter_by == 'client' and not bid.is_driver_agreed_to_amount:
                 return Response(
-                    {'error': 'Driver has not agreed to your latest counter-offer yet'},
+                    {'error': "Haydovchi hali sizning so'nggi narxingizga rozi bo'lmagan."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
@@ -164,9 +177,9 @@ class BidAcceptPriceView(APIView):
 
             advertisement = Advertisement.objects.select_for_update().get(pk=bid.advertisement_id)
             if advertisement.is_closed:
-                return Response({'error': 'Advertisement is already closed'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Bu e'lon allaqachon yopilgan."}, status=status.HTTP_400_BAD_REQUEST)
             if advertisement_has_active_order(advertisement.id):
-                return Response({'error': 'This advertisement already has an active order'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': "Bu e'lon bo'yicha allaqachon faol buyurtma mavjud."}, status=status.HTTP_400_BAD_REQUEST)
             
             bid.is_accepted_by_client = True
             bid.save()
@@ -256,7 +269,7 @@ class BidAcceptPriceView(APIView):
                 status=status.HTTP_200_OK,
             )
         except Bid.DoesNotExist:
-            return Response({'error': 'Bid not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': "Taklif topilmadi."}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -274,11 +287,11 @@ class BidRejectView(APIView):
             
             if request.user == bid.client:
                 if bid.is_accepted_by_client or bid.is_rejected_by_client:
-                    return Response({'error': 'Bid is already processed'}, status=status.HTTP_400_BAD_REQUEST)
+                    return Response({'error': "Taklif allaqachon ko'rib chiqilgan."}, status=status.HTTP_400_BAD_REQUEST)
                 bid.is_rejected_by_client = True
             elif request.user == bid.driver:
                 if bid.is_rejected_by_driver:
-                    return Response({'error': 'Bid is already rejected by driver'}, status=status.HTTP_400_BAD_REQUEST)
+                    return Response({'error': "Haydovchi taklifni allaqachon qaytarib olgan."}, status=status.HTTP_400_BAD_REQUEST)
                 bid.is_rejected_by_driver = True
             else:
                 return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
@@ -286,7 +299,7 @@ class BidRejectView(APIView):
             bid.save()
             return Response(BidSerializer(bid).data, status=status.HTTP_200_OK)
         except Bid.DoesNotExist:
-            return Response({'error': 'Bid not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': "Taklif topilmadi."}, status=status.HTTP_404_NOT_FOUND)
 
 
 class BidCounterOfferView(APIView):
@@ -312,7 +325,7 @@ class BidCounterOfferView(APIView):
                 
                 if request.user == bid.client:
                     if not bid.can_counter_offer_by_client():
-                        return Response({'error': 'You cannot make a counter-offer at this time'}, status=status.HTTP_400_BAD_REQUEST)
+                        return Response({'error': "Hozir qarshi narx taklif qilib bo'lmaydi: javobni kuting."}, status=status.HTTP_400_BAD_REQUEST)
                     
                     bid.proposed_amounts.append({
                         'amount': amount_str,
@@ -337,7 +350,7 @@ class BidCounterOfferView(APIView):
                         return blocked
 
                     if not bid.can_counter_offer_by_driver():
-                        return Response({'error': 'You cannot make a counter-offer at this time'}, status=status.HTTP_400_BAD_REQUEST)
+                        return Response({'error': "Hozir qarshi narx taklif qilib bo'lmaydi: javobni kuting."}, status=status.HTTP_400_BAD_REQUEST)
                     
                     bid.proposed_amounts.append({
                         'amount': amount_str,
@@ -355,7 +368,7 @@ class BidCounterOfferView(APIView):
                 bid.save()
                 return Response(BidSerializer(bid).data, status=status.HTTP_200_OK)
             except Bid.DoesNotExist:
-                return Response({'error': 'Bid not found'}, status=status.HTTP_404_NOT_FOUND)
+                return Response({'error': "Taklif topilmadi."}, status=status.HTTP_404_NOT_FOUND)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -368,7 +381,7 @@ class BidAgreeCounterView(APIView):
         try:
             bid = Bid.objects.get(pk=pk, driver=request.user)
         except Bid.DoesNotExist:
-            return Response({'error': 'Bid not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': "Taklif topilmadi."}, status=status.HTTP_404_NOT_FOUND)
 
         from apps.payments.completion_fees import completion_fee_forbidden_response
 
@@ -378,7 +391,7 @@ class BidAgreeCounterView(APIView):
 
         if not bid.can_agree_to_counter_by_driver():
             return Response(
-                {'error': 'You cannot agree to this counter-offer at this time'},
+                {'error': "Hozir bu narxga rozi bo'lib bo'lmaydi."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -418,13 +431,16 @@ class AdvertisementBidsView(APIView):
     def get(self, request, advertisement_id):
         try:
             advertisement = Advertisement.objects.get(pk=advertisement_id)
+            bids = Bid.objects.filter(advertisement=advertisement).select_related('driver')
             if (
                 advertisement.client != request.user
                 and not request.user.is_dispatcher
                 and not request.user.is_updater
             ):
-                return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
-            bids = Bid.objects.filter(advertisement=advertisement).select_related('driver')
+                if not request.user.is_driver:
+                    return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+                # A driver sees only their own bids on this cargo (to answer counter-offers).
+                bids = bids.filter(driver=request.user)
             sort_mode = request.query_params.get('sort', 'date')
             if sort_mode == 'trust':
                 from apps.users.trust import sort_entities_by_user_trust

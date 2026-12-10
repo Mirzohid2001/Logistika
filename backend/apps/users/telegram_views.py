@@ -58,6 +58,8 @@ class TelegramAuthStartSerializer(serializers.Serializer):
     is_driver = serializers.BooleanField(required=False)
     company_inn = serializers.CharField(required=False, allow_blank=True, max_length=14)
     device_id = serializers.CharField(required=False, allow_blank=True, max_length=128)
+    # Optional invite code (``ABCD2345`` or ``ref_ABCD2345``); only used for new accounts.
+    referral_code = serializers.CharField(required=False, allow_blank=True, max_length=64)
 
     def validate(self, attrs):
         if attrs['mode'] != 'register':
@@ -164,14 +166,35 @@ def _exchange_authorization_code(code: str, code_verifier: str) -> str:
     return id_token
 
 
+JWKS_CACHE_KEY = 'telegram_oidc_jwks'
+JWKS_CACHE_SECONDS = 300
+
+
+def _fetch_jwks(force: bool = False) -> dict:
+    """Telegram's JWKS. Fetched with requests: oauth.telegram.org gzips the body
+    even without Accept-Encoding, which PyJWKClient (urllib) cannot decode."""
+    if not force:
+        cached = cache.get(JWKS_CACHE_KEY)
+        if cached:
+            return cached
+    response = requests.get(settings.TELEGRAM_AUTH_JWKS_URL, timeout=5)
+    response.raise_for_status()
+    data = response.json()
+    cache.set(JWKS_CACHE_KEY, data, timeout=JWKS_CACHE_SECONDS)
+    return data
+
+
+def _signing_key(id_token: str):
+    kid = jwt.get_unverified_header(id_token).get('kid')
+    for force in (False, True):
+        for key_data in _fetch_jwks(force=force).get('keys', []):
+            if key_data.get('kid') == kid:
+                return jwt.PyJWK(key_data)
+    raise jwt.PyJWKError(f'Telegram signing key {kid!r} not found')
+
+
 def _validate_id_token(id_token: str, expected_nonce: str) -> dict:
-    jwks_client = jwt.PyJWKClient(
-        settings.TELEGRAM_AUTH_JWKS_URL,
-        cache_jwk_set=True,
-        lifespan=300,
-        timeout=5,
-    )
-    signing_key = jwks_client.get_signing_key_from_jwt(id_token)
+    signing_key = _signing_key(id_token)
     claims = jwt.decode(
         id_token,
         signing_key.key,
@@ -284,6 +307,10 @@ def _find_or_create_user(identity: dict, flow: dict) -> User:
 
         ensure_company_membership(user, company_inn)
     initialize_marketplace_trial(user, device_id=flow.get('device_id'))
+    if flow.get('referral_code'):
+        from .referrals import attach_referrer
+
+        attach_referrer(user, flow.get('referral_code'))
     return user
 
 

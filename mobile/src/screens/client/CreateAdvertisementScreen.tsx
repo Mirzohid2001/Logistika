@@ -29,12 +29,15 @@ import { useAppTheme } from '../../theme/useAppTheme';
 import { useTranslation } from '../../hooks/useTranslation';
 import { toastService } from '../../services/toastService';
 import { PriceInsightCard } from '../../components/PriceInsightCard';
+import { PriceHintCard } from '../../components/PriceHintCard';
+import { usePriceHint } from '../../hooks/usePriceHint';
 import { MapPointPicker, type MapPointPickerRef } from '../../components/map/MapPointPicker';
 import { regionFromCenter, type MapRegion } from '../../utils/mapGeo';
 import { reverseGeocodeAddress, geocodeAddress, cityFallbackCoordinate } from '../../utils/orderRoute';
 import Geolocation from 'react-native-geolocation-service';
 import { getMediaUrl } from '../../services/api';
 import { promptMarketplaceGateError } from '../../utils/marketplaceGate';
+import { getApiErrorCode } from '../../utils/apiErrorCode';
 
 const COORDS_IN_ADDRESS_RE = /\((-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)\s*$/;
 
@@ -154,6 +157,16 @@ const CreateAdvertisementScreen = () => {
   const [routeHealth, setRouteHealth] = useState<RouteHealthInsight | null>(null);
   const [duplicateRisk, setDuplicateRisk] = useState<DuplicateRiskInsight | null>(null);
   const [marketInsightLoading, setMarketInsightLoading] = useState(false);
+  const { hint: priceHint, loading: priceHintLoading } = usePriceHint({
+    departureCity: selectedDepartureCity,
+    destinationCity: selectedDestinationCity,
+    weight,
+    currency,
+  });
+  const applyPriceHint = useCallback((amount: number) => {
+    setProposedCost(String(amount));
+    toastService.success(t('advertisementsCreate.priceHint.appliedToast'));
+  }, [t]);
 
   const getCityCountryId = (city: City): number | null => {
     const country = (city as any).country;
@@ -1031,6 +1044,10 @@ const CreateAdvertisementScreen = () => {
       ) {
         return;
       }
+      if (getApiErrorCode(error) === 'objectionable_content') {
+        Alert.alert(t('common.error'), t('moderation.rejectedText'));
+        return;
+      }
       const responseData = error?.response?.data;
       let message: string | null = responseData?.error || null;
       if (!message && responseData && typeof responseData === 'object') {
@@ -1143,6 +1160,12 @@ const CreateAdvertisementScreen = () => {
         onChangeText={setProposedCost}
         keyboardType="numeric"
         placeholder={t('advertisementsCreate.placeholders.proposedCost')}
+      />
+      <PriceHintCard
+        hint={priceHint}
+        loading={priceHintLoading}
+        currentPrice={proposedCost}
+        onApply={applyPriceHint}
       />
       <Text style={styles.inlineLabel}>{t('balances.currency')}</Text>
       <View style={styles.chipWrap}>
@@ -1493,6 +1516,19 @@ const CreateAdvertisementScreen = () => {
 
       {formStep === 2 ? (
       <>
+      <Input
+        label={t('advertisementsCreate.fields.proposedCost', { currency })}
+        value={proposedCost}
+        onChangeText={setProposedCost}
+        keyboardType="numeric"
+        placeholder={t('advertisementsCreate.placeholders.proposedCost')}
+      />
+      <PriceHintCard
+        hint={priceHint}
+        loading={priceHintLoading}
+        currentPrice={proposedCost}
+        onApply={applyPriceHint}
+      />
       <PriceInsightCard
         fromCityId={selectedDepartureCity}
         toCityId={selectedDestinationCity}

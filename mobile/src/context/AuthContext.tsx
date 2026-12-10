@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect, ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 import i18n from '../i18n';
-import { User } from '../types';
+import type { PasswordLoginIdentifier, PasswordRegistrationInput, User, UsernameRegistrationInput } from '../types';
 import { authService } from '../services/authService';
 import { pushNotificationService } from '../services/pushNotificationService';
 import { ErrorCode } from '../services/errorService';
@@ -187,32 +187,37 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     void loadUser();
   }, [loadUser]);
 
-  const login = async (phone: string, password: string) => {
-    const response = await authService.login(phone, password);
-    if (await rejectDispatcherAccount(response.user)) {
+  const acceptAuthenticatedUser = async (authenticatedUser: User) => {
+    if (await rejectDispatcherAccount(authenticatedUser)) {
       throw createDispatcherAccessError();
     }
-    setUser(response.user);
-    await authService.saveUser(response.user);
-    await syncActiveMarketplaceRole(response.user);
+    setUser(authenticatedUser);
+    await authService.saveUser(authenticatedUser);
+    await syncActiveMarketplaceRole(authenticatedUser);
 
-    if (userCanAccessPlatform(response.user)) {
-      await pushNotificationService.updateFCMToken(response.user);
+    if (userCanAccessPlatform(authenticatedUser)) {
+      await pushNotificationService.updateFCMToken(authenticatedUser);
     }
   };
 
-  const completeTelegramAuth = async (ticket: string) => {
-    const response = await authService.completeTelegramAuth(ticket);
-    if (await rejectDispatcherAccount(response.user)) {
-      throw createDispatcherAccessError();
-    }
-    setUser(response.user);
-    await authService.saveUser(response.user);
-    await syncActiveMarketplaceRole(response.user);
+  const login = async (identifier: PasswordLoginIdentifier, password: string) => {
+    const {user: authenticatedUser} = await authService.login(identifier, password);
+    await acceptAuthenticatedUser(authenticatedUser);
+  };
 
-    if (userCanAccessPlatform(response.user)) {
-      await pushNotificationService.updateFCMToken(response.user);
-    }
+  const register = async (data: PasswordRegistrationInput) => {
+    const {user: authenticatedUser} = await authService.register(data);
+    await acceptAuthenticatedUser(authenticatedUser);
+  };
+
+  const registerUsername = async (data: UsernameRegistrationInput) => {
+    const {user: authenticatedUser} = await authService.registerUsername(data);
+    await acceptAuthenticatedUser(authenticatedUser);
+  };
+
+  const completeTelegramAuth = async (ticket: string) => {
+    const {user: authenticatedUser} = await authService.completeTelegramAuth(ticket);
+    await acceptAuthenticatedUser(authenticatedUser);
   };
 
   const logout = async () => {
@@ -299,6 +304,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     canSwitchMarketplaceRole: canSwitchMarketplaceRole(user),
     setActiveMarketplaceRole,
     login,
+    register,
+    registerUsername,
     completeTelegramAuth,
     logout,
     updateUser,

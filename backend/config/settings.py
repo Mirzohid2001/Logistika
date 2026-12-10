@@ -65,12 +65,11 @@ SUBSCRIPTION_TRIAL_ONE_ACCOUNT_PER_DEVICE = config(
 SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER = config(
     'SUBSCRIPTION_REQUIRE_DEVICE_ID_ON_REGISTER', default=True, cast=bool
 )
-SMS_VERIFICATION_REQUIRED = config('SMS_VERIFICATION_REQUIRED', default=False, cast=bool)
+SMS_VERIFICATION_REQUIRED = config('SMS_VERIFICATION_REQUIRED', default=True, cast=bool)
+USERNAME_REGISTRATION_ENABLED = config('USERNAME_REGISTRATION_ENABLED', default=False, cast=bool)
 
-# Telegram is the only public registration provider. Existing password accounts
-# can still sign in while they are progressively linked to Telegram by the
-# verified phone_number claim returned by Telegram OIDC.
-TELEGRAM_ONLY_REGISTRATION = config('TELEGRAM_ONLY_REGISTRATION', default=True, cast=bool)
+# Password registration also requires SMS verification and Eskiz configuration.
+TELEGRAM_ONLY_REGISTRATION = config('TELEGRAM_ONLY_REGISTRATION', default=False, cast=bool)
 TELEGRAM_AUTH_CLIENT_ID = config('TELEGRAM_AUTH_CLIENT_ID', default='')
 TELEGRAM_AUTH_CLIENT_SECRET = config('TELEGRAM_AUTH_CLIENT_SECRET', default='')
 TELEGRAM_AUTH_REDIRECT_URI = config('TELEGRAM_AUTH_REDIRECT_URI', default='')
@@ -82,6 +81,23 @@ TELEGRAM_BOT_TOKEN = config('TELEGRAM_BOT_TOKEN', default='')
 TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS = config(
     'TELEGRAM_WEBAPP_AUTH_MAX_AGE_SECONDS', default=86400, cast=int
 )
+# Telegram bot delivery of notifications to Mini App users (no FCM there).
+TELEGRAM_NOTIFICATIONS_ENABLED = config('TELEGRAM_NOTIFICATIONS_ENABLED', default=True, cast=bool)
+# Public Mini App URL (e.g. https://app.logivo.uz/); hash routes are appended for deep links.
+TELEGRAM_WEBAPP_URL = config('TELEGRAM_WEBAPP_URL', default='')
+TELEGRAM_BOT_USERNAME = config('TELEGRAM_BOT_USERNAME', default='logivo_bot')
+# '' = the bot's Main Mini App (t.me/<bot>?startapp=…); a BotFather /newapp short name otherwise.
+TELEGRAM_WEBAPP_SHORT_NAME = config('TELEGRAM_WEBAPP_SHORT_NAME', default='')
+# Public cargo channel (@name or -100... id). Empty disables channel posting.
+TELEGRAM_CARGO_CHANNEL_ID = config('TELEGRAM_CARGO_CHANNEL_ID', default='')
+# Shared secret Telegram sends with every webhook update (manage.py telegram_setup_bot).
+TELEGRAM_WEBHOOK_SECRET = config('TELEGRAM_WEBHOOK_SECRET', default='')
+
+# Loads imported from public Telegram cargo channels (apps.cargo_import).
+CARGO_IMPORT_ENABLED = config('CARGO_IMPORT_ENABLED', default=False, cast=bool)
+CARGO_IMPORT_TTL_HOURS = config('CARGO_IMPORT_TTL_HOURS', default=48, cast=int)
+CARGO_IMPORT_CLIENT_PHONE = config('CARGO_IMPORT_CLIENT_PHONE', default='+998000000001')
+TELEGRAM_API_BASE_URL = 'https://api.telegram.org'
 TELEGRAM_AUTH_ISSUER = 'https://oauth.telegram.org'
 TELEGRAM_AUTH_AUTHORIZE_URL = 'https://oauth.telegram.org/auth'
 TELEGRAM_AUTH_TOKEN_URL = 'https://oauth.telegram.org/token'
@@ -166,6 +182,7 @@ INSTALLED_APPS = [
     'apps.updater',
     'apps.notifications',
     'apps.subscriptions',
+    'apps.cargo_import',
 ]
 
 MIDDLEWARE = [
@@ -324,6 +341,7 @@ AUTH_USER_MODEL = 'users.User'
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
+    'apps.users.auth_backends.LoginNameBackend',
 ]
 
 REST_FRAMEWORK = {
@@ -439,6 +457,9 @@ import sys
 if 'test' in sys.argv:
     MATCHING_OFFERS_ASYNC = False
     CELERY_TASK_ALWAYS_EAGER = True
+    # Never talk to api.telegram.org from the test suite; tests opt in via override_settings.
+    TELEGRAM_NOTIFICATIONS_ENABLED = False
+    TELEGRAM_CARGO_CHANNEL_ID = ''
 GOOGLE_MAPS_API_KEY = config('GOOGLE_MAPS_API_KEY', default='')
 YANDEX_ROUTING_API_KEY = config('YANDEX_ROUTING_API_KEY', default='')
 ROUTING_PROVIDER_PRIORITY = config('ROUTING_PROVIDER_PRIORITY', default='google,yandex,haversine')
@@ -456,6 +477,10 @@ CELERY_BEAT_SCHEDULE = {
     'check-stopped-drivers': {
         'task': 'apps.orders.tasks.check_stopped_drivers',
         'schedule': 300.0,
+    },
+    'remind-drivers-live-location': {
+        'task': 'apps.orders.tasks.remind_drivers_live_location',
+        'schedule': 900.0,
     },
     'generate-daily-operations-report': {
         'task': 'apps.orders.tasks.generate_daily_operations_report',
@@ -476,6 +501,14 @@ CELERY_BEAT_SCHEDULE = {
     'check-driver-document-expiry': {
         'task': 'apps.users.tasks.check_driver_document_expiry',
         'schedule': 86400.0,
+    },
+    'import-cargo-channels': {
+        'task': 'apps.cargo_import.tasks.import_cargo_channels',
+        'schedule': float(config('CARGO_IMPORT_POLL_SECONDS', default=180, cast=int)),
+    },
+    'close-expired-cargo-imports': {
+        'task': 'apps.cargo_import.tasks.close_expired_cargo_imports',
+        'schedule': 1800.0,
     },
 }
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { DeleteAccountLink } from '../components/profile/DeleteAccountLink';
 import {
   Alert,
   RefreshControl,
@@ -132,6 +133,7 @@ const ServiceFeesScreen = () => {
           actionText={t('payments.retry')}
           onActionPress={() => void loadFees()}
         />
+        <DeleteAccountLink />
       </ScreenBackground>
     );
   }
@@ -231,6 +233,7 @@ const ServiceFeesScreen = () => {
             />
           </Card>
         )}
+        <DeleteAccountLink />
       </ScrollView>
     </ScreenBackground>
   );

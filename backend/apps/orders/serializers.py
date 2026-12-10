@@ -62,6 +62,7 @@ class OrderSerializer(serializers.ModelSerializer):
     active_sos = serializers.SerializerMethodField()
     escrow = serializers.SerializerMethodField()
     documents = serializers.SerializerMethodField()
+    telegram_live_location = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -79,7 +80,7 @@ class OrderSerializer(serializers.ModelSerializer):
                   'driver_last_seen_at', 'driver_app_state', 'driver_presence',
                   'estimated_eta_minutes', 'tracking_summary',
                   'proof_of_delivery', 'return_quality', 'tracking_share',
-                  'custody_events', 'active_sos', 'escrow', 'documents',
+                  'custody_events', 'active_sos', 'escrow', 'documents', 'telegram_live_location',
                   'total_amount', 'prepaid_funded', 'paid_amount', 'remaining_amount', 'is_fully_paid', 'payment_progress',
                   'payment_disputed',
                   'client_paid_reported', 'client_paid_reported_at',
@@ -352,6 +353,11 @@ class OrderSerializer(serializers.ModelSerializer):
             'classified_by': quality.classified_by_id,
             'classified_at': quality.classified_at.isoformat(),
         }
+
+    def get_telegram_live_location(self, obj):
+        from apps.orders.telegram_live import live_status
+
+        return live_status(obj.id)
 
     def get_tracking_share(self, obj):
         share = getattr(obj, 'tracking_share', None)

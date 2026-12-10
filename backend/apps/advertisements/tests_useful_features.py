@@ -15,6 +15,7 @@ from apps.advertisements.models import Advertisement
 from apps.advertisements.trip_estimate import estimate_trip_profit
 from apps.locations.models import City, Country
 from apps.orders.models import Order, OrderStatus
+from apps.payments.test_helpers import fund_client
 from apps.vehicles.models import Vehicle
 
 User = get_user_model()
@@ -82,9 +83,12 @@ class UsefulFeaturesTest(TestCase):
             client=self.client_user,
             status=self.status_completed,
         )
+        # The re-created ad is published immediately, so it reserves the
+        # transport price and client commission from prepaid balances.
+        fund_client(self.client_user)
         api = auth_client(APIClient(), self.client_user)
         response = api.post(f'/api/advertisements/reorder-from-order/{order.id}/')
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertIn('(qayta)', response.data['title'])
         new_ad = Advertisement.objects.order_by('-id').first()
         self.assertEqual(len(new_ad.route_stops), 3)

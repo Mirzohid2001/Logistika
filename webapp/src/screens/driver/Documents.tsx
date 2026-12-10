@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ApiError } from '../../api/client';
 import { Verification, Vehicles } from '../../api/endpoints';
 import type { DocumentType } from '../../api/types';
 import { BackHeader, Empty, ErrorBox, SkeletonList, toast, useAsync } from '../../components/ui';
@@ -31,11 +32,43 @@ const VERIFICATION: Record<string, { label: string; tone: string; hint: string }
   rejected: {
     label: t('Отклонено'),
     tone: 'danger',
-    hint: t('Документы не прошли проверку. Загрузите чёткие фото заново.'),
+    hint: t('Документы не прошли проверку. Новый комплект фотографий заменит отклонённый.'),
   },
 };
 
 const MAX_PER_UPLOAD = 5;
+
+function DocumentPhoto({
+  file,
+  disabled,
+  onRemove,
+}: {
+  file: File;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="document-thumb">
+      {src && <img src={src} alt={file.name} />}
+      <button
+        type="button"
+        className="btn icon document-thumb-remove"
+        aria-label={t('Удалить фото {name}', { name: file.name })}
+        onClick={onRemove}
+        disabled={disabled}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
 
 const expiry = (iso: string) =>
   formatDate(new Date(iso), { year: true });
@@ -50,7 +83,8 @@ export default function Documents() {
   const docs = useAsync(() => Verification.documents());
   const vehicles = useAsync(() => Vehicles.list());
   const fileRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
+  const nextPhotoId = useRef(0);
+  const [photos, setPhotos] = useState<Array<{ id: number; file: File }>>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<unknown>(null);
 
@@ -67,26 +101,47 @@ export default function Documents() {
   if (!user) return null;
   const status = VERIFICATION[user.verification_status] ?? VERIFICATION.not_submitted;
 
-  const pick = (list: FileList | null) => {
-    if (!list) return;
-    const picked = Array.from(list).slice(0, MAX_PER_UPLOAD);
-    if (list.length > MAX_PER_UPLOAD) toast(t('За раз можно отправить до {n} фото', { n: MAX_PER_UPLOAD }));
-    setFiles(picked);
+  // Telegram's Android WebView may return only one photo per selection.
+  const pick = (input: HTMLInputElement) => {
+    const picked = Array.from(input.files ?? []);
+    input.value = '';
+    if (uploading || picked.length === 0) return;
+
+    const selectedFiles = photos.map(({ file }) => file);
+    for (const file of picked) {
+      if (!selectedFiles.some((other) => other.name === file.name && other.size === file.size)) {
+        selectedFiles.push(file);
+      }
+    }
+    if (selectedFiles.length > MAX_PER_UPLOAD) {
+      toast(t('За раз можно отправить до {n} фото', { n: MAX_PER_UPLOAD }));
+    }
+    const added = selectedFiles.slice(photos.length, MAX_PER_UPLOAD)
+      .map((file) => ({ id: nextPhotoId.current++, file }));
+    setPhotos((previous) => [...previous, ...added].slice(0, MAX_PER_UPLOAD));
+    setUploadError(null);
+  };
+
+  const removePhoto = (id: number) => {
+    setPhotos((previous) => previous.filter((photo) => photo.id !== id));
     setUploadError(null);
   };
 
   const upload = async () => {
+    if (uploading || photos.length === 0) return;
     setUploading(true);
     setUploadError(null);
     try {
-      await Verification.uploadPhotos(files);
-      await refreshUser();
-      setFiles([]);
-      if (fileRef.current) fileRef.current.value = '';
+      await Verification.uploadPhotos(photos.map((photo) => photo.file));
+      setPhotos([]);
+      void refreshUser().catch(() => undefined);
       haptic('success');
       toast(t('Документы отправлены на проверку'));
     } catch (e) {
-      setUploadError(e);
+      const error = e instanceof ApiError && e.status >= 500
+        ? new Error(t('Не удалось сохранить фото. Попробуйте ещё раз.'))
+        : e;
+      setUploadError(error);
       haptic('error');
     } finally {
       setUploading(false);
@@ -151,23 +206,28 @@ export default function Documents() {
           accept="image/jpeg,image/png,image/webp"
           multiple
           hidden
-          onChange={(e) => pick(e.target.files)}
+          disabled={uploading || photos.length >= MAX_PER_UPLOAD}
+          onChange={(e) => pick(e.currentTarget)}
         />
-        {files.length > 0 && (
+        {photos.length > 0 && (
           <div className="thumbs">
-            {files.map((f) => (
-              <img key={f.name + f.size} src={URL.createObjectURL(f)} alt={f.name} />
+            {photos.map(({ id, file }) => (
+              <DocumentPhoto key={id} file={file} disabled={uploading} onRemove={() => removePhoto(id)} />
             ))}
           </div>
         )}
         <ErrorBox error={uploadError} />
         <div className="btn-row">
-          <button className="btn secondary" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {files.length ? t('Выбрать другие') : t('Выбрать фото')}
+          <button
+            className="btn secondary"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading || photos.length >= MAX_PER_UPLOAD}
+          >
+            {photos.length ? t('Добавить ещё фото') : t('Выбрать фото')}
           </button>
-          {files.length > 0 && (
+          {photos.length > 0 && (
             <button className="btn" onClick={upload} disabled={uploading}>
-              {uploading ? t('Отправка…') : t('Отправить ({n})', { n: files.length })}
+              {uploading ? t('Отправка…') : t('Отправить ({n})', { n: photos.length })}
             </button>
           )}
         </div>

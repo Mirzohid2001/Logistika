@@ -37,6 +37,8 @@ export interface OrderSOSAlert {
 }
 
 export interface User {
+  /** False for accounts created via Telegram until a password is set (/auth/set-password/). */
+  has_password?: boolean;
   id: number;
   phone: string;
   first_name: string;
@@ -108,8 +110,11 @@ export interface Advertisement {
   destination_city: Place | null;
   is_closed: boolean;
   client_user?: PublicUser;
+  /** 'telegram' = imported from a public cargo channel: no bids, call the contact directly. */
+  source?: string;
   created_at: string;
   // detail only
+  source_url?: string;
   client?: number;
   description?: string;
   volume_m3?: Num | null;
@@ -173,6 +178,8 @@ export interface Order {
     photo?: string | null;
   } | null;
   tracking_share?: { token?: string | null; public_url?: string | null } | null;
+  /** Driver shares Telegram live location with the bot (backend telegram_live.py). */
+  telegram_live_location?: { active: boolean; until?: string | null; last_at?: string | null } | null;
 }
 
 /** Live driver fix from WS `location_update` (or seeded from order fields). */
@@ -231,6 +238,8 @@ export interface Vehicle {
   model: string;
   number: string;
   photo: string | null;
+  /** All angles; the first one is also ``photo``. Missing on older API versions. */
+  photos?: { id: number; url: string }[];
   cargo_volume: Num;
   load_capacity: Num;
   body_type: string | null;

@@ -45,6 +45,9 @@ msgstr "Vehicle verification"
 msgid "Complaints queue"
 msgstr "Complaints queue"
 
+msgid "Content reports"
+msgstr "Content reports"
+
 #: config/admin.py:59
 msgid "Trial monitoring"
 msgstr "Trial monitoring"

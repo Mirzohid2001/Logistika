@@ -59,7 +59,7 @@ export default function Favorites() {
         <Empty>
           {t('В избранном пока пусто. Отмечайте интересные грузы, чтобы вернуться к ним позже.')}
           <div style={{ marginTop: 12 }}>
-            <Link to="/find" className="btn secondary">
+            <Link to="/" className="btn secondary">
               {t('Найти груз')}
             </Link>
           </div>

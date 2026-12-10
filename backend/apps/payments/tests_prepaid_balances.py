@@ -370,6 +370,56 @@ class PrepaidBalanceFlowTests(TestCase):
         self.assertEqual(client_commission.available, Decimal('0'))
         self.assertEqual(driver_commission.available, Decimal('0'))
 
+    def _assigned_order(self, status_obj=None):
+        advertisement = self._create_funded_advertisement()
+        self._top_up(self.driver_user, 'commission', '40', 'USD')
+        order = Order.objects.create(
+            advertisement=advertisement,
+            driver=self.driver_user,
+            client=self.client_user,
+            status=status_obj or self.pending,
+            agreed_amount=Decimal('10000000'),
+        )
+        fund_order_assignment(advertisement, self.driver_user, order.agreed_amount, order)
+        return order
+
+    def _commissions(self):
+        client = get_balance(self.client_user, AccountBalance.TYPE_COMMISSION, 'USD')
+        driver = get_balance(self.driver_user, AccountBalance.TYPE_COMMISSION, 'USD')
+        return client.available, driver.available
+
+    def test_client_cancel_before_start_refunds_only_driver_commission(self):
+        from apps.payments.escrow import settle_order_cancellation
+
+        order = self._assigned_order()
+        settle_order_cancellation(order, actor='client')
+        self.assertEqual(self._commissions(), (Decimal('0'), Decimal('40')))
+
+    def test_driver_cancel_before_start_refunds_only_client_commission(self):
+        from apps.payments.escrow import settle_order_cancellation
+
+        order = self._assigned_order()
+        settle_order_cancellation(order, actor='driver')
+        self.assertEqual(self._commissions(), (Decimal('50'), Decimal('0')))
+
+    def test_dispatcher_cancel_before_start_refunds_both_commissions_once(self):
+        from apps.payments.escrow import settle_order_cancellation
+
+        order = self._assigned_order()
+        settle_order_cancellation(order, actor='dispatcher')
+        settle_order_cancellation(order, actor='dispatcher')
+        self.assertEqual(self._commissions(), (Decimal('50'), Decimal('40')))
+
+    def test_cancel_after_start_keeps_commissions(self):
+        from apps.payments.escrow import settle_order_cancellation
+
+        started, _ = OrderStatus.objects.get_or_create(
+            code='in_transit', defaults={'name_ru': 'В пути', 'name_en': 'In transit', 'name_uz': "Yo'lda"},
+        )
+        order = self._assigned_order(started)
+        settle_order_cancellation(order, actor='client')
+        self.assertEqual(self._commissions(), (Decimal('0'), Decimal('0')))
+
     def test_cancelled_ad_is_not_reopened_without_next_client_commission(self):
         advertisement = self._create_funded_advertisement()
         self._top_up(self.driver_user, 'commission', '40', 'USD')

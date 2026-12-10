@@ -45,6 +45,9 @@ msgstr "Transport verifikatsiyasi"
 msgid "Complaints queue"
 msgstr "Jalobalar navbati"
 
+msgid "Content reports"
+msgstr "Kontent shikoyatlari"
+
 #: config/admin.py:59
 msgid "Trial monitoring"
 msgstr "Trial monitoring"

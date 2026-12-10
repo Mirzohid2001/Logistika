@@ -26,6 +26,25 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneDelegateClassName</key>
+					<string>LogivoSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>yandexnavi</string>
@@ -60,6 +79,10 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Logivo uses the camera to scan delivery QR codes and take photos for shipment records and chat messages.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Logivo lets you select photos to upload for your profile, vehicle, verification documents, shipments and chat messages.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ovozli xabar yuborish uchun mikrofon ruxsati kerak</string>
 	<key>UILaunchStoryboardName</key>

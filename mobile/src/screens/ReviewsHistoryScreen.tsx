@@ -12,6 +12,8 @@ import { useTranslation } from '../hooks/useTranslation';
 import { ratingsService, ReviewsStatistics, ReviewsRecommendations } from '../services/ratingsService';
 import { Rating } from '../types';
 import { Card } from '../components/Card';
+import { ReportContentButton } from '../components/ReportContentButton';
+import { useAuth } from '../context/AuthContext';
 import { AppHeader } from '../components/AppHeader';
 import { SkeletonCard } from '../components/Skeleton';
 import { ScreenBackground } from '../components/ScreenBackground';
@@ -23,6 +25,7 @@ import { useThemedStyles } from '../theme/useThemedStyles';
 import { useAppTheme } from '../theme/useAppTheme';
 
 const ReviewsHistoryScreen = () => {
+  const { user } = useAuth();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -115,6 +118,9 @@ const ReviewsHistoryScreen = () => {
                 {t('reviews.order')} #{typeof review.order === 'number' ? review.order : review.order.id}
               </Text>
             </View>
+            {user && review.from_user.id !== user.id && (
+              <ReportContentButton kind="review" targetId={review.id} />
+            )}
           </Card>
         ))}
       </View>

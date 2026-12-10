@@ -1,10 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth, wasLoggedOut } from '../auth';
 import { ErrorBox } from '../components/ui';
 import Icon from '../components/Icon';
 import { insideTelegram, requestContact } from '../telegram';
 import { t, tMap } from '../i18n';
 import { ApiError } from '../api/client';
+import { Auth, type AuthMethods } from '../api/endpoints';
+import { isValidUzPhone, loginPlan, normalizeUzPhone, type LoginPlan } from './account/logic';
+import { PasswordError, PhoneField } from './account/PasswordFields';
+import SmsRegister from './account/SmsRegister';
+import SmsReset from './account/SmsReset';
 
 /** Steps of the sign-up flow, not errors: the screen itself reacts to them. */
 const FLOW_CODES = new Set(['phone_required', 'account_not_found']);
@@ -42,10 +47,85 @@ const DEMO = [
 const BOT = ((import.meta.env.VITE_TELEGRAM_BOT as string | undefined) || 'logivo_bot').replace(/^@/, '');
 
 export default function Login() {
-  // Same rule as the mobile app: sign-in is Telegram-only; the password form exists for local dev.
+  return <LoginScreen inTelegram={insideTelegram} dev={import.meta.env.DEV} />;
+}
+
+let methodsCache: Promise<AuthMethods | null> | null = null;
+
+/** GET /auth/methods/ once per page load; null when the server does not answer. */
+function useAuthMethods(): AuthMethods | null {
+  const [methods, setMethods] = useState<AuthMethods | null>(null);
+  useEffect(() => {
+    let alive = true;
+    methodsCache ??= Auth.methods().catch(() => {
+      methodsCache = null; // try again on the next mount
+      return null;
+    });
+    methodsCache.then((m) => alive && setMethods(m));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return methods;
+}
+
+type View = 'main' | 'password' | 'register' | 'reset';
+
+/**
+ * Inside Telegram: Telegram onboarding first, password form behind "Войти по паролю".
+ * Outside Telegram (production too): phone + password form. See loginPlan().
+ */
+export function LoginScreen({ inTelegram, dev }: { inTelegram: boolean; dev: boolean }) {
+  const methods = useAuthMethods();
+  const plan = loginPlan({ insideTelegram: inTelegram, dev }, methods);
+  const [view, setView] = useState<View>('main');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [phone, setPhone] = useState('+998');
+
+  if (view === 'register' && plan.smsRegistration) {
+    return (
+      <div className="page">
+        <SmsRegister initialPhone={phone} onBack={() => setView(plan.primary === 'telegram' ? 'password' : 'main')} />
+      </div>
+    );
+  }
+  if (view === 'reset' && plan.smsReset) {
+    return (
+      <div className="page">
+        <SmsReset
+          initialPhone={phone}
+          onBack={() => setView(plan.primary === 'telegram' ? 'password' : 'main')}
+          onDone={(p) => {
+            setPhone(p);
+            setNotice(t('Пароль обновлён. Войдите с новым паролем.'));
+            setView(plan.primary === 'telegram' ? 'password' : 'main');
+          }}
+        />
+      </div>
+    );
+  }
+
+  const showPassword = plan.primary === 'password' || view === 'password';
   return (
     <div className="page">
-      {insideTelegram ? <TelegramOnboarding /> : import.meta.env.DEV ? <PasswordLogin /> : <OpenInTelegram />}
+      {showPassword ? (
+        <PasswordLogin
+          plan={plan}
+          phone={phone}
+          onPhone={setPhone}
+          notice={notice}
+          onRegister={() => setView('register')}
+          onReset={() => setView('reset')}
+          onTelegram={plan.passwordBehindToggle ? () => setView('main') : undefined}
+        />
+      ) : (
+        <>
+          <TelegramOnboarding />
+          <button type="button" className="btn ghost block mt-3" onClick={() => setView('password')}>
+            {t('Войти по паролю')}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -182,20 +262,41 @@ function TelegramOnboarding() {
   );
 }
 
-/** Outside Telegram (local dev / desktop browser): legacy phone + password login. */
-function PasswordLogin() {
+/** Phone + password sign-in (works in production; demo buttons only in local dev). */
+function PasswordLogin({
+  plan,
+  phone,
+  onPhone,
+  notice,
+  onRegister,
+  onReset,
+  onTelegram,
+}: {
+  plan: LoginPlan;
+  phone: string;
+  onPhone: (v: string) => void;
+  notice: string | null;
+  onRegister: () => void;
+  onReset: () => void;
+  /** Inside Telegram: back to the Telegram sign-in. */
+  onTelegram?: () => void;
+}) {
   const { loginWithPassword } = useAuth();
-  const [phone, setPhone] = useState('+998');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const submit = async (e?: FormEvent, override?: { phone: string; password: string }) => {
     e?.preventDefault();
+    const target = override?.phone ?? phone;
+    if (!override && !isValidUzPhone(target)) {
+      setError(new Error(t('Нужен узбекский номер телефона (+998).')));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await loginWithPassword(override?.phone ?? phone, override?.password ?? password);
+      await loginWithPassword(normalizeUzPhone(target), override?.password ?? password);
     } catch (err) {
       setError(err);
     } finally {
@@ -205,27 +306,51 @@ function PasswordLogin() {
 
   return (
     <>
-      <Hero subtitle={t('Откройте приложение через бота в Telegram или войдите по паролю')} />
-      <form onSubmit={submit} className="card">
-        <label className="field">
-          <span>{t('Телефон')}</span>
-          <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </label>
+      <Hero subtitle={t('Войдите по номеру телефона и паролю')} />
+      {notice && <div className="notice mb-3">{notice}</div>}
+      <form onSubmit={submit} className="card" aria-label={t('Вход по паролю')}>
+        <PhoneField value={phone} onChange={onPhone} />
         <label className="field">
           <span>{t('Пароль')}</span>
           <input
             className="input"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <ErrorBox error={error} />
+        <PasswordError error={error} />
         <button className="btn block" disabled={busy || !password} style={{ marginTop: 4 }}>
           {t('Войти')}
         </button>
+        {plan.smsReset ? (
+          <button type="button" className="btn ghost block mt-2" onClick={onReset}>
+            {t('Забыли пароль?')}
+          </button>
+        ) : (
+          <p className="muted small mb-0 mt-3" style={{ textAlign: 'center' }}>
+            {t('Забыли пароль? Откройте бота и задайте новый пароль в профиле')}
+          </p>
+        )}
       </form>
-      {import.meta.env.DEV && (
+      {plan.smsRegistration && (
+        <button type="button" className="btn secondary block mt-3" onClick={onRegister}>
+          {t('Регистрация')}
+        </button>
+      )}
+      {onTelegram ? (
+        <button type="button" className="btn ghost block mt-3" onClick={onTelegram}>
+          {t('Войти через Telegram')}
+        </button>
+      ) : (
+        plan.openInTelegram && (
+          <a className="btn ghost block mt-3" href={`https://t.me/${BOT}`} target="_blank" rel="noreferrer">
+            {t('Открыть в Telegram')}
+          </a>
+        )
+      )}
+      {plan.demoAccounts && (
         <>
           <div className="section-title">{t('Демо-аккаунты (только локально)')}</div>
           <div className="btn-row">

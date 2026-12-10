@@ -1,6 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from apps.users.permissions import IsDriver
@@ -23,19 +24,21 @@ class VehicleListView(APIView):
         try:
             data = {}
             for key, value in request.data.items():
-                if key != 'document_photos':
+                if key not in ('document_photos', 'photos'):
                     data[key] = value
-            
-            if 'document_photos' in request.FILES:
-                document_photos = request.FILES.getlist('document_photos')
-                if document_photos:
-                    data['document_photos'] = document_photos
-            
+
+            for list_key in ('document_photos', 'photos'):
+                files = request.FILES.getlist(list_key)
+                if files:
+                    data[list_key] = files
+
             serializer = VehicleCreateSerializer(data=data)
             if serializer.is_valid():
                 vehicle = serializer.save(user=request.user)
                 return Response(VehicleSerializer(vehicle).data, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except ValidationError:
+            raise
         except Exception as e:
             import traceback
             traceback.print_exc()

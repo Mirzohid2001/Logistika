@@ -45,6 +45,9 @@ msgstr "Верификация транспорта"
 msgid "Complaints queue"
 msgstr "Очередь жалоб"
 
+msgid "Content reports"
+msgstr "Жалобы на контент"
+
 #: config/admin.py:59
 msgid "Trial monitoring"
 msgstr "Мониторинг trial"

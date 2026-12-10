@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, ApiError, hasSession, onSessionExpired, setTokens } from './api/client';
 import type { User } from './api/types';
 import { stopDriverLocationSession } from './realtime/driverLocationSession';
+import { Auth, type AuthTokens, type RegisterInput } from './api/endpoints';
 import { insideTelegram, tg } from './telegram';
+import { captureReferral, clearReferral, storedReferral } from './screens/account/logic';
 import {
   canSwitchMarketplaceRole,
   resolveMarketplaceRole,
@@ -24,6 +26,8 @@ interface AuthState {
   telegramError: unknown;
   loginWithTelegram: (extra?: TelegramExtra) => Promise<void>;
   loginWithPassword: (phone: string, password: string) => Promise<void>;
+  /** SMS-verified password sign-up (only when /auth/methods/ allows it). */
+  registerWithPassword: (input: Omit<RegisterInput, 'device_id' | 'referral_code'>) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => void;
 }
@@ -35,10 +39,20 @@ export interface TelegramExtra {
   company_inn?: string;
 }
 
-interface TokenResponse {
-  user: User;
-  access: string;
-  refresh: string;
+type TokenResponse = AuthTokens;
+
+/** Remember a referral code from the launch (start_param ref_<code>, ?ref=<code>). */
+export function captureLaunchReferral(): string | null {
+  const unsafe = tg?.initDataUnsafe as Record<string, unknown> | undefined;
+  try {
+    return captureReferral({
+      startParam: unsafe?.start_param,
+      search: window.location.search,
+      hash: window.location.hash,
+    });
+  } catch {
+    return storedReferral();
+  }
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -98,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (data: TokenResponse) => {
       setTokens(data.access, data.refresh);
       setLoggedOut(false);
+      clearReferral();
       applyUser(data.user);
       setTelegramCode(null);
       setTelegramError(null);
@@ -131,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             is_driver: extra.is_driver,
             company_inn: extra.company_inn,
             device_id: deviceId(),
+            referral_code: storedReferral() ?? undefined,
           },
         });
         accept(data);
@@ -156,6 +172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [accept],
   );
 
+  const registerWithPassword = useCallback(
+    async (input: Omit<RegisterInput, 'device_id' | 'referral_code'>) => {
+      const data = await Auth.register({
+        ...input,
+        device_id: deviceId(),
+        referral_code: storedReferral() ?? undefined,
+      });
+      accept(data);
+    },
+    [accept],
+  );
+
   const refreshUser = useCallback(async () => {
     applyUser(await api<User>('/auth/me/'));
   }, [applyUser]);
@@ -169,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyUser]);
 
   useEffect(() => {
+    captureLaunchReferral();
     onSessionExpired(() => {
       stopDriverLocationSession();
       applyUser(null);
@@ -204,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       telegramError,
       loginWithTelegram,
       loginWithPassword,
+      registerWithPassword,
       refreshUser,
       logout,
     }),
@@ -216,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       telegramError,
       loginWithTelegram,
       loginWithPassword,
+      registerWithPassword,
       refreshUser,
       logout,
     ],

@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -29,7 +30,10 @@ class CompanyProfileView(APIView):
     def _company(self, user):
         if not user.company_inn:
             return None
-        return Company.objects.filter(inn=user.company_inn).first()
+        companies = Company.objects.filter(inn=user.company_inn)
+        if user.login_name:
+            companies = companies.filter(members__user=user)
+        return companies.first()
 
     @extend_schema(responses={200: {'type': 'object'}})
     def get(self, request):
@@ -87,6 +91,8 @@ class CompanyMembersView(APIView):
             return Response({'members': [], 'company_inn': None, 'company': None})
         company = Company.objects.filter(inn=request.user.company_inn).first()
         members = CompanyMember.objects.filter(company_id=request.user.company_inn).select_related('user')
+        if request.user.login_name and company and not members.filter(user=request.user).exists():
+            return Response({'error': 'Kompaniyaga aʼzolik talab qilinadi'}, status=status.HTTP_403_FORBIDDEN)
         return Response({
             'company_inn': request.user.company_inn,
             'company': serialize_company(company) if company else None,
@@ -152,7 +158,12 @@ class CompanyBootstrapView(APIView):
         except ValueError as exc:
             return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Never promotes: an existing member keeps their role, and a newcomer is admin
-        # only if the company has no admin yet.
-        membership = ensure_company_membership(request.user, inn)
+        if request.user.login_name:
+            with transaction.atomic():
+                company, created = Company.objects.select_for_update().get_or_create(inn=inn)
+                if not created and not company.members.filter(user=request.user).exists():
+                    return Response({'error': 'Kompaniyaga aʼzolik talab qilinadi'}, status=status.HTTP_403_FORBIDDEN)
+                membership = ensure_company_membership(request.user, inn)
+        else:
+            membership = ensure_company_membership(request.user, inn)
         return Response({'company_inn': membership.company_id, 'role': membership.role})

@@ -12,7 +12,7 @@ describe('shareTrackingLink', () => {
   });
 
   it('parses api share url', () => {
-    expect(parseTrackingShareToken(`https://api.logistika.uz/api/orders/share/${token}/`)).toBe(token);
+    expect(parseTrackingShareToken(`https://api.logivo.uz/api/orders/share/${token}/`)).toBe(token);
   });
 
   it('parses deep link url', () => {

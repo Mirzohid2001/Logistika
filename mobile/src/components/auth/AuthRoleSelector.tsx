@@ -9,6 +9,7 @@ interface AuthRoleSelectorProps {
   onChange: (isDriver: boolean) => void;
   clientLabel: string;
   driverLabel: string;
+  disabled?: boolean;
 }
 
 export const AuthRoleSelector: React.FC<AuthRoleSelectorProps> = ({
@@ -16,6 +17,7 @@ export const AuthRoleSelector: React.FC<AuthRoleSelectorProps> = ({
   onChange,
   clientLabel,
   driverLabel,
+  disabled = false,
 }) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -25,9 +27,10 @@ export const AuthRoleSelector: React.FC<AuthRoleSelectorProps> = ({
       <TouchableOpacity
         style={[styles.option, !isDriver && styles.optionActive]}
         onPress={() => onChange(false)}
+        disabled={disabled}
         activeOpacity={0.85}
         accessibilityRole="radio"
-        accessibilityState={{ selected: !isDriver }}>
+        accessibilityState={{ selected: !isDriver, disabled }}>
         <MaterialIcons
           name="business-center"
           size={20}
@@ -38,9 +41,10 @@ export const AuthRoleSelector: React.FC<AuthRoleSelectorProps> = ({
       <TouchableOpacity
         style={[styles.option, isDriver && styles.optionActive]}
         onPress={() => onChange(true)}
+        disabled={disabled}
         activeOpacity={0.85}
         accessibilityRole="radio"
-        accessibilityState={{ selected: isDriver }}>
+        accessibilityState={{ selected: isDriver, disabled }}>
         <MaterialIcons
           name="local-shipping"
           size={20}

@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { SUBSCRIPTIONS_ENFORCED } from '../config/appConfig';
 import { errorService, ErrorCode } from '../services/errorService';
 import { navigateRoot, type NavigationLike } from './navigationHelpers';
 
@@ -40,6 +41,13 @@ export function promptMarketplaceGateError(
     parsed.code === ErrorCode.SUBSCRIPTION_REQUIRED ||
     parsed.code === ErrorCode.PAYMENT_REQUIRED
   ) {
+    if (!SUBSCRIPTIONS_ENFORCED) {
+      Alert.alert(
+        options.fallbackTitle || options.t('common.error'),
+        options.t('subscriptions.purchaseUnavailable'),
+      );
+      return true;
+    }
     Alert.alert(
       options.t('subscriptions.requiredTitle'),
       parsed.message || options.t('subscriptions.requiredMessage'),

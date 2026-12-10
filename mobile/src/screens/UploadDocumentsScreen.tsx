@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { launchImageLibrary, ImagePickerResponse } from 'react-native-image-picker';
-import { authService } from '../services/authService';
+import { launchImageLibrary } from 'react-native-image-picker';
+import { authService, VerificationDocumentPhoto } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -14,62 +14,120 @@ import { useAppTheme } from '../theme/useAppTheme';
 import { spacing, borderRadius, fontSize, fontWeight } from '../theme';
 import { getMediaUrl } from '../services/api';
 import { getVerificationBannerPalette } from '../theme/bannerPalette';
+import { getApiErrorText } from '../utils/apiErrorCode';
+
+const MAX_PHOTOS_PER_UPLOAD = 5;
+const MAX_ACCOUNT_PHOTOS = 10;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 const UploadDocumentsScreen = () => {
   const navigation = useNavigation();
-  const { user, refreshUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [documents, setDocuments] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [documents, setDocuments] = useState<VerificationDocumentPhoto[]>([]);
+  const [pending, setPending] = useState<'pick' | 'upload' | null>(null);
+  const operationInFlight = useRef(false);
   const existingDocuments: string[] = Array.isArray(user?.document_photos)
     ? (user?.document_photos ?? [])
     : [];
 
-  const handlePickImage = (index: number) => {
-    launchImageLibrary({ mediaType: 'photo', quality: 0.8 }, (response: ImagePickerResponse) => {
-      if (response.assets && response.assets[0]) {
-        const newDocs = [...documents];
-        newDocs[index] = {
-          uri: response.assets[0].uri,
-          type: response.assets[0].type || 'image/jpeg',
-          fileName: response.assets[0].fileName || `document_${index}.jpg`,
-        };
-        setDocuments(newDocs);
+  const replacingRejected = user?.verification_status === 'rejected';
+  const storedPhotoCount = replacingRejected ? 0 : existingDocuments.length;
+  const maxSelected = Math.max(0, Math.min(MAX_PHOTOS_PER_UPLOAD, MAX_ACCOUNT_PHOTOS - storedPhotoCount));
+  const remaining = maxSelected - documents.length;
+
+  const handlePickImages = async () => {
+    if (operationInFlight.current || remaining <= 0) {return;}
+    operationInFlight.current = true;
+    setPending('pick');
+    try {
+      const response = await launchImageLibrary({
+        mediaType: 'photo',
+        quality: 0.8,
+        assetRepresentationMode: 'compatible',
+        selectionLimit: remaining,
+      });
+      if (response.didCancel) {return;}
+      if (response.errorCode || !response.assets?.length) {
+        Alert.alert(t('common.error'), t('uploadDocuments.pickError'));
+        return;
       }
-    });
+
+      const selected: VerificationDocumentPhoto[] = [];
+      const warnings = new Set<string>();
+      for (const asset of response.assets) {
+        if (selected.length >= remaining) {
+          warnings.add(t('uploadDocuments.selectionLimit', { limit: maxSelected }));
+          break;
+        }
+        const type = asset.type?.toLowerCase() || 'image/jpeg';
+        const extension = PHOTO_EXTENSIONS[type];
+        if (!asset.uri || asset.fileSize === 0) {
+          warnings.add(t('uploadDocuments.pickError'));
+        } else if (!extension) {
+          warnings.add(t('uploadDocuments.unsupportedPhoto'));
+        } else if (asset.fileSize !== undefined && asset.fileSize > MAX_PHOTO_BYTES) {
+          warnings.add(t('uploadDocuments.photoTooLarge'));
+        } else {
+          selected.push({
+            uri: asset.uri,
+            type,
+            fileName: `document_${documents.length + selected.length + 1}.${extension}`,
+          });
+        }
+      }
+      setDocuments(current => [...current, ...selected]);
+      if (warnings.size) {
+        Alert.alert(t('common.error'), Array.from(warnings).join('\n'));
+      }
+    } catch {
+      Alert.alert(t('common.error'), t('uploadDocuments.pickError'));
+    } finally {
+      operationInFlight.current = false;
+      setPending(null);
+    }
   };
 
-  const handleRemoveImage = (index: number) => {
-    const newDocs = [...documents];
-    newDocs.splice(index, 1);
-    setDocuments(newDocs);
-  };
-
-  const handleAddMore = () => {
-    setDocuments([...documents, null]);
+  const handleRemoveImage = (document: VerificationDocumentPhoto) => {
+    if (!operationInFlight.current) {
+      setDocuments(current => current.filter(photo => photo !== document));
+    }
   };
 
   const handleSubmit = async () => {
-    const validDocs = documents.filter((doc) => doc !== null);
+    if (operationInFlight.current) {return;}
 
-    if (validDocs.length === 0) {
+    if (documents.length === 0) {
       Alert.alert(t('common.error'), t('uploadDocuments.minOneDocument'));
       return;
     }
+    if (documents.length > maxSelected) {
+      Alert.alert(t('common.error'), t('uploadDocuments.selectionLimit', { limit: maxSelected }));
+      return;
+    }
 
-    setLoading(true);
+    operationInFlight.current = true;
+    setPending('upload');
     try {
-      await authService.uploadDocuments(validDocs);
-      await refreshUser();
+      const updatedUser = await authService.uploadDocuments(documents);
+      updateUser(updatedUser);
+      setDocuments([]);
       Alert.alert(t('common.success'), t('uploadDocuments.uploadSuccess'), [
-        { text: 'OK', onPress: () => navigation.goBack() },
+        { text: t('common.ok'), onPress: () => navigation.goBack() },
       ]);
-    } catch (error: any) {
-      Alert.alert(t('common.error'), error.response?.data?.error || t('uploadDocuments.uploadError'));
+    } catch (error: unknown) {
+      Alert.alert(t('common.error'), getApiErrorText(error) || t('uploadDocuments.uploadError'));
     } finally {
-      setLoading(false);
+      operationInFlight.current = false;
+      setPending(null);
     }
   };
 
@@ -84,7 +142,7 @@ const UploadDocumentsScreen = () => {
           <Text style={styles.statusMessage}>{t('driverVerification.pendingMessage')}</Text>
         </Card>
       )}
-      {user?.verification_status === 'rejected' && (
+      {replacingRejected && (
         <Card
           style={[
             styles.statusCard,
@@ -97,7 +155,7 @@ const UploadDocumentsScreen = () => {
             {t('driverVerification.rejectedTitle')}
           </Text>
           <Text style={[styles.statusMessage, { color: getVerificationBannerPalette(colors, 'rejected').message }]}>
-            {t('driverVerification.rejectedMessage')}
+            {t('uploadDocuments.replaceRejected')}
           </Text>
         </Card>
       )}
@@ -122,36 +180,44 @@ const UploadDocumentsScreen = () => {
         <Text style={styles.note}>{t('uploadDocuments.note')}</Text>
       </Card>
 
+      <Text accessibilityLiveRegion="polite" style={styles.selectionCount}>
+        {maxSelected > 0
+          ? t('uploadDocuments.selectedPhotos', { selected: documents.length, limit: maxSelected })
+          : t('uploadDocuments.accountPhotoLimit', { limit: MAX_ACCOUNT_PHOTOS })}
+      </Text>
+      <Button
+        title={t('uploadDocuments.addDocument')}
+        onPress={handlePickImages}
+        disabled={remaining <= 0 || pending !== null}
+        loading={pending === 'pick'}
+        variant="outline"
+        style={styles.addButton}
+      />
+
       {documents.map((doc, index) => (
-        <Card key={index} style={styles.documentCard}>
+        <Card key={`${doc.uri}-${index}`} style={styles.documentCard}>
           <Text style={styles.documentLabel}>
             {t('uploadDocuments.documentLabel', { number: index + 1 })}
           </Text>
-          {doc ? (
-            <View style={styles.imageContainer}>
-              <Image source={{ uri: doc.uri }} style={styles.image} />
-              <TouchableOpacity style={styles.removeButton} onPress={() => handleRemoveImage(index)}>
-                <Text style={styles.removeButtonText}>{t('uploadDocuments.remove')}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <TouchableOpacity style={styles.uploadButton} onPress={() => handlePickImage(index)}>
-              <Text style={styles.uploadButtonText}>{t('uploadDocuments.pickImage')}</Text>
+          <View style={styles.imageContainer}>
+            <Image source={{ uri: doc.uri }} style={styles.image} />
+            <TouchableOpacity
+              style={styles.removeButton}
+              onPress={() => handleRemoveImage(doc)}
+              disabled={pending !== null}
+              accessibilityRole="button"
+            >
+              <Text style={styles.removeButtonText}>{t('uploadDocuments.remove')}</Text>
             </TouchableOpacity>
-          )}
+          </View>
         </Card>
       ))}
 
       <Button
-        title={t('uploadDocuments.addDocument')}
-        onPress={handleAddMore}
-        variant="outline"
-        style={styles.addButton}
-      />
-      <Button
         title={t('uploadDocuments.submit')}
         onPress={handleSubmit}
-        loading={loading}
+        disabled={documents.length === 0 || documents.length > maxSelected || pending !== null}
+        loading={pending === 'upload'}
         variant="primary"
         style={styles.submitButton}
       />
@@ -245,21 +311,10 @@ const createStyles = (colors: ReturnType<typeof useAppTheme>['colors']) =>
       fontSize: fontSize.md,
       fontWeight: fontWeight.semibold,
     },
-    uploadButton: {
-      width: '100%',
-      height: 200,
-      borderRadius: borderRadius.sm,
-      backgroundColor: colors.backgroundTertiary,
-      borderWidth: 2,
-      borderColor: colors.border,
-      borderStyle: 'dashed',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    uploadButtonText: {
-      fontSize: fontSize.base,
+    selectionCount: {
+      fontSize: fontSize.sm,
       color: colors.textSecondary,
-      fontWeight: fontWeight.semibold,
+      marginBottom: spacing.md,
     },
     addButton: {
       marginBottom: spacing.lg,

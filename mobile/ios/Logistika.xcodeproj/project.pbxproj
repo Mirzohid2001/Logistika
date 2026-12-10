@@ -121,6 +121,7 @@
 				51C3606DFD63432113335BA3 /* [CP] Embed Pods Frameworks */,
 				FBE8ABD3421FADBECA9E1D7F /* [CP] Copy Pods Resources */,
 				96E6E42AF29B3788B1392E56 /* [CP-User] [RNFB] Core Configuration */,
+				863D821EFFAB401980CC146E /* Deduplicate MapLibre archive signature */,
 			);
 			buildRules = (
 			);
@@ -237,6 +238,25 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Logistika/Pods-Logistika-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
+		863D821EFFAB401980CC146E /* Deduplicate MapLibre archive signature */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Deduplicate MapLibre archive signature";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Xcode stages the same XCFramework signature for the app and the CocoaPod.\nif [ \"$ACTION\" = install ]; then\n  file=MapLibre.xcframework-ios.signature\n  app_signature=\"$CONFIGURATION_BUILD_DIR/$file\"\n  pod_signature=\"$CONFIGURATION_BUILD_DIR/maplibre-react-native/$file\"\n  if [ -f \"$app_signature\" ] && [ -f \"$pod_signature\" ] && cmp -s \"$app_signature\" \"$pod_signature\"; then\n    rm -f \"$app_signature\"\n  fi\nfi\n";
+		};
 		96E6E42AF29B3788B1392E56 /* [CP-User] [RNFB] Core Configuration */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -289,7 +309,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 86S82QKMHK;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = i386;
 				INFOPLIST_FILE = Logistika/Info.plist;
@@ -304,11 +326,12 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
+				PRODUCT_BUNDLE_IDENTIFIER = uz.logivo.app;
 				PRODUCT_NAME = Logistika;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
@@ -319,7 +342,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 86S82QKMHK;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = i386;
 				INFOPLIST_FILE = Logistika/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -333,9 +358,10 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
+				PRODUCT_BUNDLE_IDENTIFIER = uz.logivo.app;
 				PRODUCT_NAME = Logistika;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;

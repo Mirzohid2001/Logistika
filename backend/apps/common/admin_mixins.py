@@ -47,7 +47,8 @@ class OperatorUserMixin(OperatorMixin):
             from django.utils.translation import gettext_lazy as _
             restricted_fieldsets = [
                 (None, {'fields': ('phone',)}),
-                (_('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'avatar', 'document_photos')}),
+                ('Проверка документов', {'fields': ('verification_status_display', 'document_photos_display', 'vehicles_overview', 'verification_actions')}),
+                (_('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'avatar')}),
                 (_('Permissions'), {'fields': ('is_verified',)}),
                 (_('Important dates'), {'fields': ('created_at', 'updated_at', 'last_login', 'date_joined')}),
             ]
