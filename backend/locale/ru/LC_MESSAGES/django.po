@@ -1,0 +1,1420 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-07 11:51+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: apps/common/admin_mixins.py:50 apps/users/admin.py:22
+msgid "Personal info"
+msgstr "Личные данные"
+
+#: apps/common/admin_mixins.py:51 apps/users/admin.py:23
+msgid "Permissions"
+msgstr "Права"
+
+#: apps/common/admin_mixins.py:52 apps/users/admin.py:26
+msgid "Important dates"
+msgstr "Важные даты"
+
+#: config/admin.py:54
+msgid "Full statistics"
+msgstr "Полная статистика"
+
+#: config/admin.py:55 config/templates/admin/operations_intelligence.html:34
+msgid "Operations Intelligence"
+msgstr "Операционная аналитика"
+
+#: config/admin.py:56
+msgid "Driver verification"
+msgstr "Верификация водителей"
+
+#: config/admin.py:57
+msgid "Vehicle verification"
+msgstr "Верификация транспорта"
+
+#: config/admin.py:58
+msgid "Complaints queue"
+msgstr "Очередь жалоб"
+
+#: config/admin.py:59
+msgid "Trial monitoring"
+msgstr "Мониторинг trial"
+
+#: config/admin.py:60
+msgid "Orders"
+msgstr "Заказы"
+
+#: config/admin.py:61
+msgid "Payments"
+msgstr "Платежи"
+
+#: config/admin.py:62
+msgid "Service fee settings"
+msgstr "Настройки сервисного сбора"
+
+#: config/admin.py:63
+msgid "Pending service fees"
+msgstr "Ожидающие сервисные сборы"
+
+#: config/admin.py:64
+msgid "Users"
+msgstr "Пользователи"
+
+#: config/admin.py:65
+msgid "Chats"
+msgstr "Чаты"
+
+#: config/templates/admin/base_site.html:4
+msgid "Django site admin"
+msgstr "Админ-сайт Django"
+
+#: config/templates/admin/base_site.html:7
+msgid "Django administration"
+msgstr "Администрирование Django"
+
+#: config/templates/admin/base_site.html:17
+msgid "Welcome,"
+msgstr "Добро пожаловать,"
+
+#: config/templates/admin/base_site.html:22
+msgid "View site"
+msgstr "Открыть сайт"
+
+#: config/templates/admin/base_site.html:27
+msgid "Documentation"
+msgstr "Документация"
+
+#: config/templates/admin/base_site.html:31
+msgid "Change password"
+msgstr "Изменить пароль"
+
+#: config/templates/admin/base_site.html:35
+msgid "Log out"
+msgstr "Выйти"
+
+#: config/templates/admin/base_site.html:41
+msgid "Language"
+msgstr "Язык"
+
+#: config/templates/admin/control_center.html:75
+msgid "Logistika Control Center"
+msgstr "Центр управления Logistika"
+
+#: config/templates/admin/control_center.html:79
+msgid "Yangilash"
+msgstr "Обновить"
+
+#: config/templates/admin/control_center.html:84
+#: config/templates/admin/index.html:12
+msgid "Tasdiqlanmagan haydovchilar"
+msgstr "Неподтверждённые водители"
+
+#: config/templates/admin/control_center.html:85
+#: config/templates/admin/index.html:19
+msgid "Kutilayotgan buyurtmalar"
+msgstr "Ожидающие заказы"
+
+#: config/templates/admin/control_center.html:86
+#: config/templates/admin/index.html:24
+msgid "Faol buyurtmalar"
+msgstr "Активные заказы"
+
+#: config/templates/admin/control_center.html:87
+#: config/templates/admin/index.html:28
+msgid "Muammoli buyurtmalar"
+msgstr "Проблемные заказы"
+
+#: config/templates/admin/control_center.html:88
+#: config/templates/admin/index.html:38
+msgid "Bugungi to'lovlar"
+msgstr "Платежи за сегодня"
+
+#: config/templates/admin/control_center.html:89
+msgid "Haftalik yangi userlar"
+msgstr "Новые пользователи за неделю"
+
+#: config/templates/admin/control_center.html:90
+msgid "Tasdiqlanmagan transport"
+msgstr "Неподтверждённый транспорт"
+
+#: config/templates/admin/control_center.html:91
+#: config/templates/admin/control_center.html:600
+#: config/templates/admin/index.html:61
+msgid "Haydovchisiz buyurtmalar"
+msgstr "Заказы без водителя"
+
+#: config/templates/admin/control_center.html:95
+msgid "Infratuzilma holati"
+msgstr "Состояние инфраструктуры"
+
+#: config/templates/admin/control_center.html:98
+msgid "Umumiy holat"
+msgstr "Общий статус"
+
+#: config/templates/admin/control_center.html:105
+msgid "Redis (Celery broker)"
+msgstr "Redis (Celery broker)"
+
+#: config/templates/admin/control_center.html:115
+msgid "Redis (Cache)"
+msgstr "Redis (Cache)"
+
+#: config/templates/admin/control_center.html:125
+msgid "Celery workerlar"
+msgstr "Воркеры Celery"
+
+#: config/templates/admin/control_center.html:134
+msgid "Push retry navbati"
+msgstr "Очередь повторной отправки push"
+
+#: config/templates/admin/control_center.html:145
+msgid "Push yuborilgan"
+msgstr "Push отправлено"
+
+#: config/templates/admin/control_center.html:147
+msgid "Navbatni boshqarish →"
+msgstr "Управление очередью →"
+
+#: config/templates/admin/control_center.html:153
+msgid "SLA / Alert Engine"
+msgstr "SLA / Alert Engine"
+
+#: config/templates/admin/control_center.html:156
+msgid "Jami alertlar"
+msgstr "Всего алертов"
+
+#: config/templates/admin/control_center.html:158
+msgid "Qizil/sariq signal monitoring"
+msgstr "Мониторинг красных/жёлтых сигналов"
+
+#: config/templates/admin/control_center.html:161
+msgid "Stale lokatsiya (&gt;3 daqiqa)"
+msgstr "Устаревшая локация (>3 мин)"
+
+#: config/templates/admin/control_center.html:165
+msgid "Kechikkan pending (&gt;2 soat)"
+msgstr "Просроченный pending (>2 ч)"
+
+#: config/templates/admin/control_center.html:169
+msgid "Route deviation (24 soat)"
+msgstr "Отклонение маршрута (24 ч)"
+
+#: config/templates/admin/control_center.html:174
+msgid "Live incidents"
+msgstr "Живые инциденты"
+
+#: config/templates/admin/control_center.html:181
+#: config/templates/admin/control_center.html:441
+#: config/templates/admin/operations_intelligence.html:82
+msgid "Ochish"
+msgstr "Открыть"
+
+#: config/templates/admin/control_center.html:184
+msgid "Hozircha kritik incident yo'q"
+msgstr "Критических инцидентов пока нет"
+
+#: config/templates/admin/control_center.html:190
+msgid "Data quality monitor"
+msgstr "Монитор качества данных"
+
+#: config/templates/admin/control_center.html:193
+msgid "Haydovchisiz orderlar"
+msgstr "Заказы без водителя"
+
+#: config/templates/admin/control_center.html:197
+msgid "Lokatsiyasiz faol orderlar"
+msgstr "Активные заказы без локации"
+
+#: config/templates/admin/control_center.html:201
+msgid "To'lovsiz completed orderlar"
+msgstr "Completed без оплаты"
+
+#: config/templates/admin/control_center.html:205
+msgid "Reytingsiz completed orderlar"
+msgstr "Completed без рейтинга"
+
+#: config/templates/admin/control_center.html:212
+msgid "Real-time shafyor lokatsiyasi"
+msgstr "Локация водителей в реальном времени"
+
+#: config/templates/admin/control_center.html:221
+msgid "Replay order tanlang"
+msgstr "Выберите заказ для replay"
+
+#: config/templates/admin/control_center.html:227
+msgid "Oxirgi 1 soat"
+msgstr "Последний 1 час"
+
+#: config/templates/admin/control_center.html:228
+msgid "Oxirgi 2 soat"
+msgstr "Последние 2 часа"
+
+#: config/templates/admin/control_center.html:229
+msgid "Oxirgi 3 soat"
+msgstr "Последние 3 часа"
+
+#: config/templates/admin/control_center.html:231
+msgid "Replay yangilash"
+msgstr "Обновить replay"
+
+#: config/templates/admin/control_center.html:241
+msgid "Play"
+msgstr "Play"
+
+#: config/templates/admin/control_center.html:242
+msgid "Pause"
+msgstr "Пауза"
+
+#: config/templates/admin/control_center.html:243
+msgid "Reset"
+msgstr "Сброс"
+
+#: config/templates/admin/control_center.html:245
+msgid "1x tezlik"
+msgstr "Скорость 1x"
+
+#: config/templates/admin/control_center.html:246
+msgid "1.6x tezlik"
+msgstr "Скорость 1.6x"
+
+#: config/templates/admin/control_center.html:247
+msgid "3x tezlik"
+msgstr "Скорость 3x"
+
+#: config/templates/admin/control_center.html:250
+msgid "Light mapa"
+msgstr "Светлая карта"
+
+#: config/templates/admin/control_center.html:251
+msgid "Dark mapa"
+msgstr "Тёмная карта"
+
+#: config/templates/admin/control_center.html:252
+msgid "Satellite mapa"
+msgstr "Спутник"
+
+#: config/templates/admin/control_center.html:254
+msgid "Replay: tayyor"
+msgstr "Replay: готов"
+
+#: config/templates/admin/control_center.html:257
+msgid "Timeline"
+msgstr "Таймлайн"
+
+#: config/templates/admin/control_center.html:260
+msgid "|&lt;"
+msgstr "|<"
+
+#: config/templates/admin/control_center.html:261
+msgid "&gt;|"
+msgstr ">|"
+
+#: config/templates/admin/control_center.html:267
+msgid "Faol tabda har 20 soniyada yangilanadi."
+msgstr "Обновляется каждые 20 сек на активной вкладке."
+
+#: config/templates/admin/control_center.html:276
+#: config/templates/admin/control_center.html:424
+#: config/templates/admin/operations_intelligence.html:54
+#: config/templates/admin/operations_intelligence.html:117
+msgid "Shafyor"
+msgstr "Водитель"
+
+#: config/templates/admin/control_center.html:277
+#: config/templates/admin/control_center.html:422
+#: config/templates/admin/operations_intelligence.html:52
+msgid "Buyurtma"
+msgstr "Заказ"
+
+#: config/templates/admin/control_center.html:278
+#: config/templates/admin/control_center.html:427
+#: config/templates/admin/operations_intelligence.html:57
+#: config/templates/admin/operations_intelligence.html:97
+msgid "Dispatcher"
+msgstr "Диспетчер"
+
+#: config/templates/admin/control_center.html:279
+msgid "Koordinata"
+msgstr "Координаты"
+
+#: config/templates/admin/control_center.html:280
+msgid "Oxirgi yangilanish"
+msgstr "Последнее обновление"
+
+#: config/templates/admin/control_center.html:281
+msgid "Holat"
+msgstr "Статус"
+
+#: config/templates/admin/control_center.html:282
+msgid "Xarita"
+msgstr "Карта"
+
+#: config/templates/admin/control_center.html:300
+msgid "Yangi"
+msgstr "Свежий"
+
+#: config/templates/admin/control_center.html:302
+msgid "E'tibor"
+msgstr "Внимание"
+
+#: config/templates/admin/control_center.html:304
+msgid "Stale"
+msgstr "Устарело"
+
+#: config/templates/admin/control_center.html:306
+msgid "Offline"
+msgstr "Офлайн"
+
+#: config/templates/admin/control_center.html:309
+msgid "Xaritada ochish"
+msgstr "Открыть на карте"
+
+#: config/templates/admin/control_center.html:312
+msgid "Real-time lokatsiya ma'lumoti topilmadi."
+msgstr "Нет данных real-time локации."
+
+#: config/templates/admin/control_center.html:320
+msgid "Real vaqtga yaqin grafiklar (backend data)"
+msgstr "Почти realtime графики (backend)"
+
+#: config/templates/admin/control_center.html:323
+msgid "7 kunlik trend: User / Buyurtma / To'lov"
+msgstr "Тренд за 7 дней: User / Заказ / Платёж"
+
+#: config/templates/admin/control_center.html:327
+msgid "14 kunlik tushum (so'm)"
+msgstr "Выручка за 14 дней (сум)"
+
+#: config/templates/admin/control_center.html:331
+msgid "Buyurtma status taqsimoti"
+msgstr "Распределение статусов заказов"
+
+#: config/templates/admin/control_center.html:338
+msgid "Live operatsiyalar (siz so'ragan ko'rinish)"
+msgstr "Live операции"
+
+#: config/templates/admin/control_center.html:344
+msgid "Bulk amalni tanlang"
+msgstr "Выберите bulk-действие"
+
+#: config/templates/admin/control_center.html:345
+msgid "Dispatcher biriktirish"
+msgstr "Назначить диспетчера"
+
+#: config/templates/admin/control_center.html:346
+msgid "Qayta biriktirish"
+msgstr "Переназначить"
+
+#: config/templates/admin/control_center.html:347
+msgid "Status yangilash"
+msgstr "Обновить статус"
+
+#: config/templates/admin/control_center.html:350
+msgid "Dispatcher tanlang"
+msgstr "Выберите диспетчера"
+
+#: config/templates/admin/control_center.html:356
+msgid "Yangi status tanlang"
+msgstr "Выберите новый статус"
+
+#: config/templates/admin/control_center.html:363
+msgid "Hammasini tanlash"
+msgstr "Выбрать все"
+
+#: config/templates/admin/control_center.html:364
+msgid "Bulk bajarish"
+msgstr "Выполнить bulk"
+
+#: config/templates/admin/control_center.html:365
+msgid "Tanlangan: 0"
+msgstr "Выбрано: 0"
+
+#: config/templates/admin/control_center.html:371
+msgid "Barcha statuslar"
+msgstr "Все статусы"
+
+#: config/templates/admin/control_center.html:379
+msgid "Barcha dispatcherlar"
+msgstr "Все диспетчеры"
+
+#: config/templates/admin/control_center.html:387
+msgid "Barcha shafyorlar"
+msgstr "Все водители"
+
+#: config/templates/admin/control_center.html:395
+msgid "Barcha klientlar"
+msgstr "Все клиенты"
+
+#: config/templates/admin/control_center.html:403
+msgid "Lokatsiya: barchasi"
+msgstr "Локация: все"
+
+#: config/templates/admin/control_center.html:404
+msgid "Lokatsiya bor"
+msgstr "Есть локация"
+
+#: config/templates/admin/control_center.html:405
+#: config/templates/admin/operations_intelligence.html:71
+msgid "Lokatsiya yo'q"
+msgstr "Нет локации"
+
+#: config/templates/admin/control_center.html:409
+msgid "Filtrlash"
+msgstr "Фильтровать"
+
+#: config/templates/admin/control_center.html:410
+msgid "Filtrni tozalash"
+msgstr "Сбросить фильтр"
+
+#: config/templates/admin/control_center.html:411
+msgid "CSV export"
+msgstr "Экспорт CSV"
+
+#: config/templates/admin/control_center.html:412
+msgid "Excel export"
+msgstr "Экспорт Excel"
+
+#: config/templates/admin/control_center.html:413
+msgid "Kunlik report"
+msgstr "Дневной отчёт"
+
+#: config/templates/admin/control_center.html:414
+msgid "Haftalik report"
+msgstr "Недельный отчёт"
+
+#: config/templates/admin/control_center.html:423
+#: config/templates/admin/operations_intelligence.html:53
+msgid "Status"
+msgstr "Статус"
+
+#: config/templates/admin/control_center.html:425
+#: config/templates/admin/operations_intelligence.html:55
+msgid "Lokatsiya"
+msgstr "Локация"
+
+#: config/templates/admin/control_center.html:426
+#: config/templates/admin/operations_intelligence.html:56
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Klient"
+msgstr "Клиент"
+
+#: config/templates/admin/control_center.html:428
+#: config/templates/admin/operations_intelligence.html:58
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Amal"
+msgstr "Действие"
+
+#: config/templates/admin/control_center.html:444
+msgid "Faol operatsiyalar yo'q"
+msgstr "Нет активных операций"
+
+#: config/templates/admin/control_center.html:452
+msgid "Dispatcher / Shafyor / Klient statistikasi va reytinglar"
+msgstr "Статистика и рейтинги диспетчер / водитель / клиент"
+
+#: config/templates/admin/control_center.html:455
+msgid "Dispatcherlar"
+msgstr "Диспетчеры"
+
+#: config/templates/admin/control_center.html:462
+#: config/templates/admin/control_center.html:473
+#: config/templates/admin/control_center.html:484
+#: config/templates/admin/operations_intelligence.html:107
+#: config/templates/admin/operations_intelligence.html:128
+#: config/templates/admin/operations_intelligence.html:152
+#: config/templates/admin/statistics.html:157
+#: config/templates/admin/statistics.html:181
+#: config/templates/admin/statistics.html:207
+msgid "Ma'lumot yo'q"
+msgstr "Нет данных"
+
+#: config/templates/admin/control_center.html:466
+msgid "Shafyorlar"
+msgstr "Водители"
+
+#: config/templates/admin/control_center.html:477
+#: config/templates/admin/statistics.html:89
+msgid "Klientlar"
+msgstr "Клиенты"
+
+#: config/templates/admin/control_center.html:604
+#: config/templates/admin/index.html:53
+msgid "Tasdiqlanmagan transportlar"
+msgstr "Неподтверждённый транспорт"
+
+#: config/templates/admin/index.html:9
+msgid "Tezkor statistikalar"
+msgstr "Быстрая статистика"
+
+#: config/templates/admin/index.html:14
+msgid "Haydovchi →"
+msgstr "Водитель →"
+
+#: config/templates/admin/index.html:15
+msgid "Transport →"
+msgstr "Транспорт →"
+
+#: config/templates/admin/index.html:33
+msgid "Bugungi e'lonlar"
+msgstr "Объявления за сегодня"
+
+#: config/templates/admin/index.html:45
+msgid "Haftalik yangi foydalanuvchilar"
+msgstr "Новые пользователи за неделю"
+
+#: config/templates/admin/index.html:49
+msgid "Haftalik faol foydalanuvchilar"
+msgstr "Активные пользователи за неделю"
+
+#: config/templates/admin/index.html:58
+msgid "Operatsion holat"
+msgstr "Операционный статус"
+
+#: config/templates/admin/index.html:65
+msgid "Kutilayotgan to'lovlar"
+msgstr "Ожидающие платежи"
+
+#: config/templates/admin/index.html:69
+msgid "Ochiq takliflar"
+msgstr "Открытые ставки"
+
+#: config/templates/admin/index.html:74
+msgid "Tezkor bo'limlar"
+msgstr "Быстрые разделы"
+
+msgid "Yangilangan:"
+msgstr "Обновлено:"
+
+msgid "Faol userlar:"
+msgstr "Активные пользователи:"
+
+msgid "Pending to'lov:"
+msgstr "Ожидающий платёж:"
+
+msgid "Ochiq bid:"
+msgstr "Открытые ставки:"
+
+msgid "Tekshirilgan:"
+msgstr "Проверено:"
+
+msgid "Retry vaqti kelgan:"
+msgstr "Пора повторить:"
+
+msgid "Advertisements"
+msgstr "Объявления"
+
+msgid "Advertisement"
+msgstr "Объявление"
+
+msgid "Advertisement execution"
+msgstr "Показы объявлений"
+
+msgid "Advertisement executions"
+msgstr "Показы объявлений"
+
+msgid "Driver availability"
+msgstr "Доступность водителя"
+
+msgid "Driver availabilities"
+msgstr "Доступность водителей"
+
+msgid "Driver lane"
+msgstr "Маршрут водителя"
+
+msgid "Driver lanes"
+msgstr "Маршруты водителей"
+
+msgid "Favorite advertisement"
+msgstr "Избранное объявление"
+
+msgid "Favorite advertisements"
+msgstr "Избранные объявления"
+
+msgid "Saved search"
+msgstr "Сохранённый поиск"
+
+msgid "Saved searches"
+msgstr "Сохранённые поиски"
+
+msgid "Authentication and Authorization"
+msgstr "Аутентификация и авторизация"
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "Groups"
+msgstr "Группы"
+
+msgid "Bids"
+msgstr "Ставки"
+
+msgid "Bid"
+msgstr "Ставка"
+
+msgid "Chat"
+msgstr "Чат"
+
+msgid "Messages"
+msgstr "Сообщения"
+
+msgid "Message"
+msgstr "Сообщение"
+
+msgid "Content"
+msgstr "Контент"
+
+msgid "Static content"
+msgstr "Статический контент"
+
+msgid "Static contents"
+msgstr "Статический контент"
+
+msgid "Dispatcher assignment"
+msgstr "Назначение диспетчера"
+
+msgid "Dispatcher assignments"
+msgstr "Назначения диспетчеров"
+
+msgid "Dispatcher exception action"
+msgstr "Действие по исключению"
+
+msgid "Dispatcher exception actions"
+msgstr "Действия по исключениям"
+
+msgid "Dispatcher note"
+msgstr "Заметка диспетчера"
+
+msgid "Dispatcher notes"
+msgstr "Заметки диспетчера"
+
+msgid "Locations"
+msgstr "Локации"
+
+msgid "City"
+msgstr "Город"
+
+msgid "Cities"
+msgstr "Города"
+
+msgid "Country"
+msgstr "Страна"
+
+msgid "Countries"
+msgstr "Страны"
+
+msgid "News"
+msgstr "Новости"
+
+msgid "Notifications"
+msgstr "Уведомления"
+
+msgid "Notification"
+msgstr "Уведомление"
+
+msgid "Notification preference"
+msgstr "Настройка уведомлений"
+
+msgid "Notification preferences"
+msgstr "Настройки уведомлений"
+
+msgid "Push delivery queue"
+msgstr "Очередь push"
+
+msgid "Push delivery queues"
+msgstr "Очереди push"
+
+msgid "User notification settings"
+msgstr "Настройки уведомлений пользователя"
+
+msgid "Order"
+msgstr "Заказ"
+
+msgid "Order document"
+msgstr "Документ заказа"
+
+msgid "Order documents"
+msgstr "Документы заказа"
+
+msgid "Order location track"
+msgstr "Трек локации заказа"
+
+msgid "Order location tracks"
+msgstr "Треки локации заказа"
+
+msgid "Order proof of delivery"
+msgstr "Подтверждение доставки"
+
+msgid "Order proofs of delivery"
+msgstr "Подтверждения доставки"
+
+msgid "Order return quality"
+msgstr "Качество возврата"
+
+msgid "Order return qualities"
+msgstr "Качество возвратов"
+
+msgid "Order status"
+msgstr "Статус заказа"
+
+msgid "Order statuses"
+msgstr "Статусы заказов"
+
+msgid "Order tracking share link"
+msgstr "Ссылка трекинга"
+
+msgid "Order tracking share links"
+msgstr "Ссылки трекинга"
+
+msgid "Payment"
+msgstr "Платёж"
+
+msgid "Account balance"
+msgstr "Баланс счёта"
+
+msgid "Account balances"
+msgstr "Балансы счетов"
+
+msgid "Balance entry"
+msgstr "Запись баланса"
+
+msgid "Balance entries"
+msgstr "Записи баланса"
+
+msgid "Balance exchange rate settings"
+msgstr "Настройки курса баланса"
+
+msgid "Balance reservation"
+msgstr "Резерв баланса"
+
+msgid "Balance reservations"
+msgstr "Резервы баланса"
+
+msgid "Ledger entry"
+msgstr "Запись ledger"
+
+msgid "Ledger entries"
+msgstr "Записи ledger"
+
+msgid "Order completion fee"
+msgstr "Сервисный сбор"
+
+msgid "Order completion fees"
+msgstr "Сервисные сборы"
+
+msgid "Prepaid order commission settings"
+msgstr "Настройки предоплаченной комиссии"
+
+msgid "Order escrow"
+msgstr "Эскроу заказа"
+
+msgid "Order escrows"
+msgstr "Эскроу заказов"
+
+msgid "Payment history"
+msgstr "История платежей"
+
+msgid "Payment histories"
+msgstr "Истории платежей"
+
+msgid "Wallet"
+msgstr "Кошелёк"
+
+msgid "Wallets"
+msgstr "Кошельки"
+
+msgid "Ratings"
+msgstr "Рейтинги"
+
+msgid "Rating"
+msgstr "Рейтинг"
+
+msgid "Complaint"
+msgstr "Жалоба"
+
+msgid "Complaints"
+msgstr "Жалобы"
+
+msgid "Subscriptions"
+msgstr "Подписки"
+
+msgid "Marketplace trial account"
+msgstr "Trial-аккаунт маркетплейса"
+
+msgid "Marketplace trial accounts"
+msgstr "Trial-аккаунты маркетплейса"
+
+msgid "Subscription plan"
+msgstr "План подписки"
+
+msgid "Subscription plans"
+msgstr "Планы подписки"
+
+msgid "Trial device grant"
+msgstr "Trial на устройство"
+
+msgid "Trial device grants"
+msgstr "Trial на устройства"
+
+msgid "User subscription"
+msgstr "Подписка пользователя"
+
+msgid "User subscriptions"
+msgstr "Подписки пользователей"
+
+msgid "Token blacklist"
+msgstr "Чёрный список токенов"
+
+msgid "Blacklisted token"
+msgstr "Заблокированный токен"
+
+msgid "Blacklisted tokens"
+msgstr "Заблокированные токены"
+
+msgid "Outstanding token"
+msgstr "Активный токен"
+
+msgid "Outstanding tokens"
+msgstr "Активные токены"
+
+msgid "Updater"
+msgstr "Updater"
+
+msgid "Update log"
+msgstr "Лог обновлений"
+
+msgid "Update logs"
+msgstr "Логи обновлений"
+
+msgid "User"
+msgstr "Пользователь"
+
+msgid "Company"
+msgstr "Компания"
+
+msgid "Companies"
+msgstr "Компании"
+
+msgid "Device FCM token"
+msgstr "FCM-токен устройства"
+
+msgid "Device FCM tokens"
+msgstr "FCM-токены устройств"
+
+msgid "Driver document"
+msgstr "Документ водителя"
+
+msgid "Driver documents"
+msgstr "Документы водителя"
+
+msgid "Vehicles"
+msgstr "Транспорт"
+
+msgid "Vehicle"
+msgstr "Транспорт"
+
+msgid "Control panel"
+msgstr "Панель управления"
+
+msgid "Logistika Admin Panel"
+msgstr "Панель администратора Logistika"
+
+msgid "Logistika Admin"
+msgstr "Logistika Admin"
+
+msgid "Active"
+msgstr "Активный"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Amount"
+msgstr "Сумма"
+
+msgid "Bugungi notification"
+msgstr "Уведомления за сегодня"
+
+msgid "Client"
+msgstr "Клиент"
+
+msgid "Created at"
+msgstr "Создано"
+
+msgid "Currency"
+msgstr "Валюта"
+
+msgid "Date joined"
+msgstr "Дата регистрации"
+
+msgid "Dead:"
+msgstr "Dead:"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Dispatcher biriktirishlar"
+msgstr "Назначения диспетчеров"
+
+msgid "Dispatcher istisno amallari"
+msgstr "Действия по исключениям"
+
+msgid "Dispatcher izohlari"
+msgstr "Заметки диспетчера"
+
+msgid "Driver"
+msgstr "Водитель"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Failed:"
+msgstr "Failed:"
+
+msgid "Filter"
+msgstr "Фильтр"
+
+msgid "First name"
+msgstr "Имя"
+
+msgid "History"
+msgstr "История"
+
+msgid "Inactive"
+msgstr "Неактивный"
+
+msgid "Is active"
+msgstr "Активен"
+
+msgid "Is staff"
+msgstr "Staff"
+
+msgid "Is superuser"
+msgstr "Суперпользователь"
+
+msgid "Last login"
+msgstr "Последний вход"
+
+msgid "Last name"
+msgstr "Фамилия"
+
+msgid "Ledger yozuvlari"
+msgstr "Записи ledger"
+
+msgid "Marketplace trial akkauntlar"
+msgstr "Trial-аккаунты маркетплейса"
+
+msgid "Muammo"
+msgstr "Проблема"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "O'qilmagan notification"
+msgstr "Непрочитанные уведомления"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Ochiq bid muzokara"
+msgstr "Открытые переговоры по ставкам"
+
+msgid "Online"
+msgstr "Online"
+
+msgid "Operatsion queue"
+msgstr "Операционная очередь"
+
+msgid "O‘qilmagan notification"
+msgstr "Непрочитанные уведомления"
+
+msgid "Past 7 days"
+msgstr "Последние 7 дней"
+
+msgid "Payment method"
+msgstr "Способ оплаты"
+
+msgid "Payment status"
+msgstr "Статус оплаты"
+
+msgid "Pending to'lovlar"
+msgstr "Ожидающие платежи"
+
+msgid "Pending to‘lov:"
+msgstr "Ожидающий платёж:"
+
+msgid "Pending to‘lovlar"
+msgstr "Ожидающие платежи"
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "Price"
+msgstr "Цена"
+
+msgid "Qurilma trial bog'lanishlari"
+msgstr "Привязки trial к устройствам"
+
+msgid "Qurilma trial bog‘lanishlari"
+msgstr "Привязки trial к устройствам"
+
+msgid "Qurilma trial ro'yxati"
+msgstr "Список device trial"
+
+msgid "Qurilma trial ro‘yxati"
+msgstr "Список device trial"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Sort order"
+msgstr "Порядок сортировки"
+
+msgid "This month"
+msgstr "Этот месяц"
+
+msgid "This year"
+msgstr "Этот год"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Trial o'chirilgan"
+msgstr "Trial отключён"
+
+msgid "Trial o'chirilgan akkauntlar"
+msgstr "Аккаунты с отключённым trial"
+
+msgid "Trial o‘chirilgan"
+msgstr "Trial отключён"
+
+msgid "Trial o‘chirilgan akkauntlar"
+msgstr "Аккаунты с отключённым trial"
+
+msgid "Trial qurilma ruxsatlari"
+msgstr "Trial-разрешения устройств"
+
+msgid "Trial tugagan akkauntlar"
+msgstr "Аккаунты с истёкшим trial"
+
+msgid "Updated at"
+msgstr "Обновлено"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "payment method"
+msgstr "способ оплаты"
+
+msgid "payment status"
+msgstr "статус платежа"
+
+msgid "status"
+msgstr "статус"
+
+msgid "7 kunlik trend"
+msgstr "Тренд за 7 дней"
+
+msgid "Batafsil"
+msgstr "Подробнее"
+
+msgid "Batafsil ko'rish"
+msgstr "Смотреть подробнее"
+
+msgid "Batafsil ko‘rish"
+msgstr "Смотреть подробнее"
+
+msgid "Boshqarish"
+msgstr "Управление"
+
+msgid "Bugungi tushum"
+msgstr "Доход за сегодня"
+
+msgid "Bugungi xabarlar"
+msgstr "Сообщения за сегодня"
+
+msgid "Buyurtmalar"
+msgstr "Заказы"
+
+msgid "Buyurtmalar o'zgarishi (oxirgi 30 kun)"
+msgstr "Динамика заказов (30 дней)"
+
+msgid "Buyurtmalar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Динамика заказов (30 дней)"
+
+msgid "Buyurtmalar soni"
+msgstr "Количество заказов"
+
+msgid "Client rating (o‘rtacha)"
+msgstr "Рейтинг клиента (средний)"
+
+msgid "Client rating (o'rtacha)"
+msgstr "Рейтинг клиента (средний)"
+
+msgid "Client rating (soni)"
+msgstr "Рейтинг клиента (кол-во)"
+
+msgid "Dispatcher statistikasi"
+msgstr "Статистика диспетчеров"
+
+msgid "Driver rating (o‘rtacha)"
+msgstr "Рейтинг водителя (средний)"
+
+msgid "Driver rating (o'rtacha)"
+msgstr "Рейтинг водителя (средний)"
+
+msgid "Driver rating (soni)"
+msgstr "Рейтинг водителя (кол-во)"
+
+msgid "E'lonlar"
+msgstr "Объявления"
+
+msgid "E‘lonlar"
+msgstr "Объявления"
+
+msgid "Faol"
+msgstr "Активные"
+
+msgid "Faol operatsiyalar topilmadi."
+msgstr "Активных операций не найдено."
+
+msgid "Faol operatsiyalar: qaysi shafyor qayerda va qaysi buyurtmada"
+msgstr "Активные операции: какой водитель где и на каком заказе"
+
+msgid "Foydalanuvchilar o'zgarishi (oxirgi 30 kun)"
+msgstr "Динамика пользователей (30 дней)"
+
+msgid "Foydalanuvchilar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Динамика пользователей (30 дней)"
+
+msgid "Foydalanuvchilar soni"
+msgstr "Количество пользователей"
+
+msgid "Haftalik tushum"
+msgstr "Доход за неделю"
+
+msgid "Haydovchi verifikatsiyasi"
+msgstr "Верификация водителя"
+
+msgid "Haydovchilar"
+msgstr "Водители"
+
+msgid "Haydovchilar hujjatlarini tasdiqlash"
+msgstr "Подтверждение документов водителей"
+
+msgid "Hozircha muammoli buyurtma yo‘q"
+msgstr "Проблемных заказов пока нет"
+
+msgid "Hozircha muammoli buyurtma yo'q"
+msgstr "Проблемных заказов пока нет"
+
+msgid "Hujjat rasmlari yo'q"
+msgstr "Нет фото документов"
+
+msgid "Hujjat rasmlari yo‘q"
+msgstr "Нет фото документов"
+
+msgid "Hujjatlar yo'q"
+msgstr "Нет документов"
+
+msgid "Hujjatlar yo‘q"
+msgstr "Нет документов"
+
+msgid "Jalobalar (ko‘rib chiqilmoqda)"
+msgstr "Жалобы (на рассмотрении)"
+
+msgid "Jalobalar (ko'rib chiqilmoqda)"
+msgstr "Жалобы (на рассмотрении)"
+
+msgid "Jami"
+msgstr "Итого"
+
+msgid "Jami buyurtma"
+msgstr "Всего заказов"
+
+msgid "Jami foydalanuvchilar"
+msgstr "Всего пользователей"
+
+msgid "Jami summa (UZS)"
+msgstr "Общая сумма (UZS)"
+
+msgid "Klient statistikasi va reytinglari"
+msgstr "Статистика и рейтинги клиентов"
+
+msgid "Ko'rib chiqilmoqda"
+msgstr "На рассмотрении"
+
+msgid "Ko‘rib chiqilmoqda"
+msgstr "На рассмотрении"
+
+msgid "Ko'rib chiqish kutilayotgan transport vositalari"
+msgstr "Транспорт на проверке"
+
+msgid "Ko‘rib chiqish kutilayotgan transport vositalari"
+msgstr "Транспорт на проверке"
+
+msgid "Kutilayotgan haydovchi verifikatsiyasi"
+msgstr "Ожидает верификации водителя"
+
+msgid "Kutilayotgan haydovchilar yo'q"
+msgstr "Нет водителей на проверке"
+
+msgid "Kutilayotgan haydovchilar yo‘q"
+msgstr "Нет водителей на проверке"
+
+msgid "Kutilayotgan jalobalar"
+msgstr "Ожидающие жалобы"
+
+msgid "Kutilmoqda"
+msgstr "Ожидание"
+
+msgid "Qo'shish"
+msgstr "Добавить"
+
+msgid "Qo‘shish"
+msgstr "Добавить"
+
+msgid "Rad etish"
+msgstr "Отклонить"
+
+msgid "Shafyor statistikasi va reytinglari"
+msgstr "Статистика и рейтинги водителей"
+
+msgid "Tasdiqlash"
+msgstr "Подтвердить"
+
+msgid "Tezkor amallar"
+msgstr "Быстрые действия"
+
+msgid "To'lovlar"
+msgstr "Платежи"
+
+msgid "To‘lovlar"
+msgstr "Платежи"
+
+msgid "To‘lovlar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Динамика платежей (последние 30 дней)"
+
+msgid "To'lovlar o'zgarishi (oxirgi 30 kun)"
+msgstr "Динамика платежей (последние 30 дней)"
+
+msgid "To'lovlar soni"
+msgstr "Количество платежей"
+
+msgid "To‘lovlar soni"
+msgstr "Количество платежей"
+
+msgid "Transport verifikatsiyasi"
+msgstr "Верификация транспорта"
+
+msgid "Yangi foydalanuvchilar"
+msgstr "Новые пользователи"
+
+msgid "Mashinalar"
+msgstr "Машины"
+
+msgid "Moderatsiya navbati"
+msgstr "Очередь модерации"
+
+msgid "Modullar"
+msgstr "Модули"
+
+msgid "Moliya nazorati"
+msgstr "Финансовый контроль"
+
+msgid "Muammoli buyurtmalar (oxirgilari)"
+msgstr "Проблемные заказы (последние)"
+
+msgid "Muvaffaqiyatli to'lovlar"
+msgstr "Успешные платежи"
+
+msgid "O'qilmagan xabarlar"
+msgstr "Непрочитанные сообщения"
+
+msgid "Pending buyurtmalar"
+msgstr "Ожидающие заказы"
+
+msgid "Profil"
+msgstr "Профиль"
+
+msgid "Qo'shimcha boshqaruv bloklari"
+msgstr "Дополнительные блоки управления"
+
+msgid "Rating bugun / hafta / oy"
+msgstr "Рейтинг сегодня / неделя / месяц"
+
+msgid "Refund qilingan"
+msgstr "Возвращено"
+
+msgid "Reyting"
+msgstr "Рейтинг"
+
+msgid "Sana"
+msgstr "Дата"
+
+msgid "Statistikalar"
+msgstr "Статистика"
+
+msgid "Support / Aloqa nazorati"
+msgstr "Поддержка / контроль связи"
+
+msgid "Takliflar"
+msgstr "Ставки"
+
+msgid "Tasdiqlash kerak bo'lgan haydovchilar yo'q"
+msgstr "Нет водителей на подтверждение"
+
+msgid "Tasdiqlash kerak bo'lgan transport yo'q"
+msgstr "Нет транспорта на подтверждение"
+
+msgid "Tayinlanmagan"
+msgstr "Не назначено"
+
+msgid "Tayyor"
+msgstr "Готово"
+
+msgid "Yakunlangan"
+msgstr "Завершено"
+
+msgid "Yangiliklar"
+msgstr "Новости"
+
+msgid "Muvaffaqiyatli to‘lovlar"
+msgstr "Успешные платежи"
+
+msgid "O‘qilmagan xabarlar"
+msgstr "Непрочитанные сообщения"
+
+msgid "Qo‘shimcha boshqaruv bloklari"
+msgstr "Дополнительные блоки управления"
+
+msgid "Tasdiqlash kerak bo‘lgan haydovchilar yo‘q"
+msgstr "Нет водителей на подтверждение"
+
+msgid "Tasdiqlash kerak bo‘lgan transport yo‘q"
+msgstr "Нет транспорта на подтверждение"
+
+msgid "Statistics"
+msgstr "Статистика"
+
+msgid "Notification Engine"
+msgstr "Движок уведомлений"

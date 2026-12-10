@@ -1,0 +1,1782 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-07 11:51+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/common/admin_mixins.py:50 apps/users/admin.py:22
+msgid "Personal info"
+msgstr "Personal info"
+
+#: apps/common/admin_mixins.py:51 apps/users/admin.py:23
+msgid "Permissions"
+msgstr "Permissions"
+
+#: apps/common/admin_mixins.py:52 apps/users/admin.py:26
+msgid "Important dates"
+msgstr "Important dates"
+
+#: config/admin.py:54
+msgid "Full statistics"
+msgstr "Full statistics"
+
+#: config/admin.py:55 config/templates/admin/operations_intelligence.html:34
+msgid "Operations Intelligence"
+msgstr "Operations Intelligence"
+
+#: config/admin.py:56
+msgid "Driver verification"
+msgstr "Driver verification"
+
+#: config/admin.py:57
+msgid "Vehicle verification"
+msgstr "Vehicle verification"
+
+#: config/admin.py:58
+msgid "Complaints queue"
+msgstr "Complaints queue"
+
+#: config/admin.py:59
+msgid "Trial monitoring"
+msgstr "Trial monitoring"
+
+#: config/admin.py:60
+msgid "Orders"
+msgstr "Orders"
+
+#: config/admin.py:61
+msgid "Payments"
+msgstr "Payments"
+
+#: config/admin.py:62
+msgid "Service fee settings"
+msgstr "Service fee settings"
+
+#: config/admin.py:63
+msgid "Pending service fees"
+msgstr "Pending service fees"
+
+#: config/admin.py:64
+msgid "Users"
+msgstr "Users"
+
+#: config/admin.py:65
+msgid "Chats"
+msgstr "Chats"
+
+#: config/templates/admin/base_site.html:4
+msgid "Django site admin"
+msgstr "Django site admin"
+
+#: config/templates/admin/base_site.html:7
+msgid "Django administration"
+msgstr "Django administration"
+
+#: config/templates/admin/base_site.html:17
+msgid "Welcome,"
+msgstr "Welcome,"
+
+#: config/templates/admin/base_site.html:22
+msgid "View site"
+msgstr "View site"
+
+#: config/templates/admin/base_site.html:27
+msgid "Documentation"
+msgstr "Documentation"
+
+#: config/templates/admin/base_site.html:31
+msgid "Change password"
+msgstr "Change password"
+
+#: config/templates/admin/base_site.html:35
+msgid "Log out"
+msgstr "Log out"
+
+#: config/templates/admin/base_site.html:41
+msgid "Language"
+msgstr "Language"
+
+#: config/templates/admin/control_center.html:75
+msgid "Logistika Control Center"
+msgstr "Logistika Control Center"
+
+#: config/templates/admin/control_center.html:79
+msgid "Yangilash"
+msgstr "Refresh"
+
+#: config/templates/admin/control_center.html:84
+#: config/templates/admin/index.html:12
+msgid "Tasdiqlanmagan haydovchilar"
+msgstr "Unverified drivers"
+
+#: config/templates/admin/control_center.html:85
+#: config/templates/admin/index.html:19
+msgid "Kutilayotgan buyurtmalar"
+msgstr "Pending orders"
+
+#: config/templates/admin/control_center.html:86
+#: config/templates/admin/index.html:24
+msgid "Faol buyurtmalar"
+msgstr "Active orders"
+
+#: config/templates/admin/control_center.html:87
+#: config/templates/admin/index.html:28
+msgid "Muammoli buyurtmalar"
+msgstr "Problem orders"
+
+#: config/templates/admin/control_center.html:88
+#: config/templates/admin/index.html:38
+msgid "Bugungi to'lovlar"
+msgstr "Today's payments"
+
+#: config/templates/admin/control_center.html:89
+msgid "Haftalik yangi userlar"
+msgstr "New users this week"
+
+#: config/templates/admin/control_center.html:90
+msgid "Tasdiqlanmagan transport"
+msgstr "Unverified vehicles"
+
+#: config/templates/admin/control_center.html:91
+#: config/templates/admin/control_center.html:600
+#: config/templates/admin/index.html:61
+msgid "Haydovchisiz buyurtmalar"
+msgstr "Orders without driver"
+
+#: config/templates/admin/control_center.html:95
+msgid "Infratuzilma holati"
+msgstr "Infrastructure status"
+
+#: config/templates/admin/control_center.html:98
+msgid "Umumiy holat"
+msgstr "Overall status"
+
+#: config/templates/admin/control_center.html:105
+msgid "Redis (Celery broker)"
+msgstr "Redis (Celery broker)"
+
+#: config/templates/admin/control_center.html:115
+msgid "Redis (Cache)"
+msgstr "Redis (Cache)"
+
+#: config/templates/admin/control_center.html:125
+msgid "Celery workerlar"
+msgstr "Celery workers"
+
+#: config/templates/admin/control_center.html:134
+msgid "Push retry navbati"
+msgstr "Push retry queue"
+
+#: config/templates/admin/control_center.html:145
+msgid "Push yuborilgan"
+msgstr "Push sent"
+
+#: config/templates/admin/control_center.html:147
+msgid "Navbatni boshqarish →"
+msgstr "Manage queue →"
+
+#: config/templates/admin/control_center.html:153
+msgid "SLA / Alert Engine"
+msgstr "SLA / Alert Engine"
+
+#: config/templates/admin/control_center.html:156
+msgid "Jami alertlar"
+msgstr "Total alerts"
+
+#: config/templates/admin/control_center.html:158
+msgid "Qizil/sariq signal monitoring"
+msgstr "Red/yellow signal monitoring"
+
+#: config/templates/admin/control_center.html:161
+msgid "Stale lokatsiya (&gt;3 daqiqa)"
+msgstr "Stale location (>3 min)"
+
+#: config/templates/admin/control_center.html:165
+msgid "Kechikkan pending (&gt;2 soat)"
+msgstr "Delayed pending (>2 h)"
+
+#: config/templates/admin/control_center.html:169
+msgid "Route deviation (24 soat)"
+msgstr "Route deviation (24 h)"
+
+#: config/templates/admin/control_center.html:174
+msgid "Live incidents"
+msgstr "Live incidents"
+
+#: config/templates/admin/control_center.html:181
+#: config/templates/admin/control_center.html:441
+#: config/templates/admin/operations_intelligence.html:82
+msgid "Ochish"
+msgstr "Open"
+
+#: config/templates/admin/control_center.html:184
+msgid "Hozircha kritik incident yo'q"
+msgstr "No critical incidents yet"
+
+#: config/templates/admin/control_center.html:190
+msgid "Data quality monitor"
+msgstr "Data quality monitor"
+
+#: config/templates/admin/control_center.html:193
+msgid "Haydovchisiz orderlar"
+msgstr "Orders without driver"
+
+#: config/templates/admin/control_center.html:197
+msgid "Lokatsiyasiz faol orderlar"
+msgstr "Active orders without location"
+
+#: config/templates/admin/control_center.html:201
+msgid "To'lovsiz completed orderlar"
+msgstr "Completed without payment"
+
+#: config/templates/admin/control_center.html:205
+msgid "Reytingsiz completed orderlar"
+msgstr "Completed without rating"
+
+#: config/templates/admin/control_center.html:212
+msgid "Real-time shafyor lokatsiyasi"
+msgstr "Real-time driver location"
+
+#: config/templates/admin/control_center.html:221
+msgid "Replay order tanlang"
+msgstr "Select replay order"
+
+#: config/templates/admin/control_center.html:227
+msgid "Oxirgi 1 soat"
+msgstr "Last 1 hour"
+
+#: config/templates/admin/control_center.html:228
+msgid "Oxirgi 2 soat"
+msgstr "Last 2 hours"
+
+#: config/templates/admin/control_center.html:229
+msgid "Oxirgi 3 soat"
+msgstr "Last 3 hours"
+
+#: config/templates/admin/control_center.html:231
+msgid "Replay yangilash"
+msgstr "Refresh replay"
+
+#: config/templates/admin/control_center.html:241
+msgid "Play"
+msgstr "Play"
+
+#: config/templates/admin/control_center.html:242
+msgid "Pause"
+msgstr "Pause"
+
+#: config/templates/admin/control_center.html:243
+msgid "Reset"
+msgstr "Reset"
+
+#: config/templates/admin/control_center.html:245
+msgid "1x tezlik"
+msgstr "1x speed"
+
+#: config/templates/admin/control_center.html:246
+msgid "1.6x tezlik"
+msgstr "1.6x speed"
+
+#: config/templates/admin/control_center.html:247
+msgid "3x tezlik"
+msgstr "3x speed"
+
+#: config/templates/admin/control_center.html:250
+msgid "Light mapa"
+msgstr "Light map"
+
+#: config/templates/admin/control_center.html:251
+msgid "Dark mapa"
+msgstr "Dark map"
+
+#: config/templates/admin/control_center.html:252
+msgid "Satellite mapa"
+msgstr "Satellite map"
+
+#: config/templates/admin/control_center.html:254
+msgid "Replay: tayyor"
+msgstr "Replay: ready"
+
+#: config/templates/admin/control_center.html:257
+msgid "Timeline"
+msgstr "Timeline"
+
+#: config/templates/admin/control_center.html:260
+msgid "|&lt;"
+msgstr "|&lt;"
+
+#: config/templates/admin/control_center.html:261
+msgid "&gt;|"
+msgstr "&gt;|"
+
+#: config/templates/admin/control_center.html:267
+msgid "Faol tabda har 20 soniyada yangilanadi."
+msgstr "Refreshes every 20s on the active tab."
+
+#: config/templates/admin/control_center.html:276
+#: config/templates/admin/control_center.html:424
+#: config/templates/admin/operations_intelligence.html:54
+#: config/templates/admin/operations_intelligence.html:117
+msgid "Shafyor"
+msgstr "Driver"
+
+#: config/templates/admin/control_center.html:277
+#: config/templates/admin/control_center.html:422
+#: config/templates/admin/operations_intelligence.html:52
+msgid "Buyurtma"
+msgstr "Order"
+
+#: config/templates/admin/control_center.html:278
+#: config/templates/admin/control_center.html:427
+#: config/templates/admin/operations_intelligence.html:57
+#: config/templates/admin/operations_intelligence.html:97
+msgid "Dispatcher"
+msgstr "Dispatcher"
+
+#: config/templates/admin/control_center.html:279
+msgid "Koordinata"
+msgstr "Coordinates"
+
+#: config/templates/admin/control_center.html:280
+msgid "Oxirgi yangilanish"
+msgstr "Last update"
+
+#: config/templates/admin/control_center.html:281
+msgid "Holat"
+msgstr "Status"
+
+#: config/templates/admin/control_center.html:282
+msgid "Xarita"
+msgstr "Map"
+
+#: config/templates/admin/control_center.html:300
+msgid "Yangi"
+msgstr "New"
+
+#: config/templates/admin/control_center.html:302
+msgid "E'tibor"
+msgstr "Attention"
+
+#: config/templates/admin/control_center.html:304
+msgid "Stale"
+msgstr "Stale"
+
+#: config/templates/admin/control_center.html:306
+msgid "Offline"
+msgstr "Offline"
+
+#: config/templates/admin/control_center.html:309
+msgid "Xaritada ochish"
+msgstr "Open on map"
+
+#: config/templates/admin/control_center.html:312
+msgid "Real-time lokatsiya ma'lumoti topilmadi."
+msgstr "No real-time location data found."
+
+#: config/templates/admin/control_center.html:320
+msgid "Real vaqtga yaqin grafiklar (backend data)"
+msgstr "Near real-time charts (backend data)"
+
+#: config/templates/admin/control_center.html:323
+msgid "7 kunlik trend: User / Buyurtma / To'lov"
+msgstr "7-day trend: User / Order / Payment"
+
+#: config/templates/admin/control_center.html:327
+msgid "14 kunlik tushum (so'm)"
+msgstr "14-day revenue (UZS)"
+
+#: config/templates/admin/control_center.html:331
+msgid "Buyurtma status taqsimoti"
+msgstr "Order status distribution"
+
+#: config/templates/admin/control_center.html:338
+msgid "Live operatsiyalar (siz so'ragan ko'rinish)"
+msgstr "Live operations"
+
+#: config/templates/admin/control_center.html:344
+msgid "Bulk amalni tanlang"
+msgstr "Select bulk action"
+
+#: config/templates/admin/control_center.html:345
+msgid "Dispatcher biriktirish"
+msgstr "Assign dispatcher"
+
+#: config/templates/admin/control_center.html:346
+msgid "Qayta biriktirish"
+msgstr "Reassign"
+
+#: config/templates/admin/control_center.html:347
+msgid "Status yangilash"
+msgstr "Status yangilash"
+
+#: config/templates/admin/control_center.html:350
+msgid "Dispatcher tanlang"
+msgstr "Dispatcher tanlang"
+
+#: config/templates/admin/control_center.html:356
+msgid "Yangi status tanlang"
+msgstr "Yangi status tanlang"
+
+#: config/templates/admin/control_center.html:363
+msgid "Hammasini tanlash"
+msgstr "Hammasini tanlash"
+
+#: config/templates/admin/control_center.html:364
+msgid "Bulk bajarish"
+msgstr "Run bulk action"
+
+#: config/templates/admin/control_center.html:365
+msgid "Tanlangan: 0"
+msgstr "Tanlangan: 0"
+
+#: config/templates/admin/control_center.html:371
+msgid "Barcha statuslar"
+msgstr "All statuses"
+
+#: config/templates/admin/control_center.html:379
+msgid "Barcha dispatcherlar"
+msgstr "All dispatchers"
+
+#: config/templates/admin/control_center.html:387
+msgid "Barcha shafyorlar"
+msgstr "All drivers"
+
+#: config/templates/admin/control_center.html:395
+msgid "Barcha klientlar"
+msgstr "All clients"
+
+#: config/templates/admin/control_center.html:403
+msgid "Lokatsiya: barchasi"
+msgstr "Location: all"
+
+#: config/templates/admin/control_center.html:404
+msgid "Lokatsiya bor"
+msgstr "Has location"
+
+#: config/templates/admin/control_center.html:405
+#: config/templates/admin/operations_intelligence.html:71
+msgid "Lokatsiya yo'q"
+msgstr "No location"
+
+#: config/templates/admin/control_center.html:409
+msgid "Filtrlash"
+msgstr "Filter"
+
+#: config/templates/admin/control_center.html:410
+msgid "Filtrni tozalash"
+msgstr "Filtrni tozalash"
+
+#: config/templates/admin/control_center.html:411
+msgid "CSV export"
+msgstr "CSV export"
+
+#: config/templates/admin/control_center.html:412
+msgid "Excel export"
+msgstr "Excel export"
+
+#: config/templates/admin/control_center.html:413
+msgid "Kunlik report"
+msgstr "Kunlik report"
+
+#: config/templates/admin/control_center.html:414
+msgid "Haftalik report"
+msgstr "Haftalik report"
+
+#: config/templates/admin/control_center.html:423
+#: config/templates/admin/operations_intelligence.html:53
+msgid "Status"
+msgstr "Status"
+
+#: config/templates/admin/control_center.html:425
+#: config/templates/admin/operations_intelligence.html:55
+msgid "Lokatsiya"
+msgstr "Location"
+
+#: config/templates/admin/control_center.html:426
+#: config/templates/admin/operations_intelligence.html:56
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Klient"
+msgstr "Client"
+
+#: config/templates/admin/control_center.html:428
+#: config/templates/admin/operations_intelligence.html:58
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Amal"
+msgstr "Amal"
+
+#: config/templates/admin/control_center.html:444
+msgid "Faol operatsiyalar yo'q"
+msgstr "No active operations"
+
+#: config/templates/admin/control_center.html:452
+msgid "Dispatcher / Shafyor / Klient statistikasi va reytinglar"
+msgstr "Dispatcher / driver / client statistics and ratings"
+
+#: config/templates/admin/control_center.html:455
+msgid "Dispatcherlar"
+msgstr "Dispatchers"
+
+#: config/templates/admin/control_center.html:462
+#: config/templates/admin/control_center.html:473
+#: config/templates/admin/control_center.html:484
+#: config/templates/admin/operations_intelligence.html:107
+#: config/templates/admin/operations_intelligence.html:128
+#: config/templates/admin/operations_intelligence.html:152
+#: config/templates/admin/statistics.html:157
+#: config/templates/admin/statistics.html:181
+#: config/templates/admin/statistics.html:207
+msgid "Ma'lumot yo'q"
+msgstr "No data"
+
+#: config/templates/admin/control_center.html:466
+msgid "Shafyorlar"
+msgstr "Drivers"
+
+#: config/templates/admin/control_center.html:477
+#: config/templates/admin/statistics.html:89
+msgid "Klientlar"
+msgstr "Clients"
+
+#: config/templates/admin/control_center.html:491
+msgid "7 kunlik trend"
+msgstr "7 kunlik trend"
+
+#: config/templates/admin/control_center.html:494
+msgid "Yangi foydalanuvchilar"
+msgstr "New users"
+
+#: config/templates/admin/control_center.html:504
+#: config/templates/admin/statistics.html:112
+msgid "Buyurtmalar"
+msgstr "Orders"
+
+#: config/templates/admin/control_center.html:514
+msgid "Muvaffaqiyatli to'lovlar"
+msgstr "Successful payments"
+
+#: config/templates/admin/control_center.html:527
+msgid "Operatsion queue"
+msgstr "Operations queue"
+
+#: config/templates/admin/control_center.html:530
+msgid "Muammoli buyurtmalar (oxirgilari)"
+msgstr "Problematic orders (latest)"
+
+#: config/templates/admin/control_center.html:540
+msgid "Hozircha muammoli buyurtma yo'q"
+msgstr "No problematic orders yet"
+
+#: config/templates/admin/control_center.html:544
+msgid "Kutilayotgan haydovchi verifikatsiyasi"
+msgstr "Pending driver verification"
+
+#: config/templates/admin/control_center.html:553
+#: config/templates/admin/driver_verification.html:148
+msgid "Kutilmoqda"
+msgstr "Pending"
+
+#: config/templates/admin/control_center.html:556
+msgid "Kutilayotgan haydovchilar yo'q"
+msgstr "No pending drivers"
+
+#: config/templates/admin/control_center.html:563
+msgid "Qo'shimcha boshqaruv bloklari"
+msgstr "Additional control blocks"
+
+#: config/templates/admin/control_center.html:566
+msgid "Moliya nazorati"
+msgstr "Financial control"
+
+#: config/templates/admin/control_center.html:567
+msgid "Bugungi tushum"
+msgstr "Bugungi tushum"
+
+#: config/templates/admin/control_center.html:568
+msgid "Haftalik tushum"
+msgstr "Haftalik tushum"
+
+#: config/templates/admin/control_center.html:569
+#: config/templates/admin/control_center.html:601
+msgid "Pending to'lovlar"
+msgstr "Pending payments"
+
+#: config/templates/admin/control_center.html:570
+msgid "Refund qilingan"
+msgstr "Refunded"
+
+#: config/templates/admin/control_center.html:573
+msgid "Support / Aloqa nazorati"
+msgstr "Support / communications"
+
+#: config/templates/admin/control_center.html:574
+#: config/templates/admin/control_center.html:602
+msgid "O'qilmagan xabarlar"
+msgstr "Unread messages"
+
+#: config/templates/admin/control_center.html:575
+#: config/templates/admin/control_center.html:603
+msgid "O'qilmagan notification"
+msgstr "Unread notifications"
+
+#: config/templates/admin/control_center.html:576
+msgid "Bugungi xabarlar"
+msgstr "Messages today"
+
+#: config/templates/admin/control_center.html:577
+msgid "Bugungi notification"
+msgstr "Bugungi notification"
+
+#: config/templates/admin/control_center.html:580
+msgid "Moderatsiya navbati"
+msgstr "Moderation queue"
+
+#: config/templates/admin/control_center.html:581
+#: config/templates/admin/control_center.html:606
+msgid "Haydovchi verifikatsiyasi"
+msgstr "Driver verification"
+
+#: config/templates/admin/control_center.html:582
+#: config/templates/admin/control_center.html:605
+msgid "Transport verifikatsiyasi"
+msgstr "Vehicle verification"
+
+#: config/templates/admin/control_center.html:583
+msgid "Ochiq bid muzokara"
+msgstr "Ochiq bid muzokara"
+
+#: config/templates/admin/control_center.html:584
+#: config/templates/admin/control_center.html:607
+msgid "Kutilayotgan jalobalar"
+msgstr "Pending complaints"
+
+#: config/templates/admin/control_center.html:585
+msgid "Jalobalar (ko'rib chiqilmoqda)"
+msgstr "Complaints (under review)"
+
+#: config/templates/admin/control_center.html:586
+msgid "Trial o'chirilgan akkauntlar"
+msgstr "Accounts with trial disabled"
+
+#: config/templates/admin/control_center.html:587
+msgid "Trial tugagan akkauntlar"
+msgstr "Accounts with expired trial"
+
+#: config/templates/admin/control_center.html:588
+msgid "Qurilma trial bog'lanishlari"
+msgstr "Qurilma trial bog'lanishlari"
+
+#: config/templates/admin/control_center.html:594
+msgid "Tezkor amallar"
+msgstr "Quick actions"
+
+#: config/templates/admin/control_center.html:599
+msgid "Pending buyurtmalar"
+msgstr "Pending orders"
+
+#: config/templates/admin/control_center.html:604
+#: config/templates/admin/index.html:53
+msgid "Tasdiqlanmagan transportlar"
+msgstr "Unverified vehicles"
+
+#: config/templates/admin/control_center.html:608
+msgid "Trial o'chirilgan"
+msgstr "Trial disabled"
+
+#: config/templates/admin/control_center.html:609
+msgid "Qurilma trial ro'yxati"
+msgstr "Device trial list"
+
+#: config/templates/admin/control_center.html:614
+msgid "Modullar"
+msgstr "Modules"
+
+#: config/templates/admin/control_center.html:623
+msgid "Qo'shish"
+msgstr "Add"
+
+#: config/templates/admin/control_center.html:624
+msgid "Boshqarish"
+msgstr "Manage"
+
+#: config/templates/admin/driver_verification.html:133
+msgid "Haydovchilar hujjatlarini tasdiqlash"
+msgstr "Approve driver documents"
+
+#: config/templates/admin/driver_verification.html:146
+msgid "Tayyor"
+msgstr "Ready"
+
+#: config/templates/admin/driver_verification.html:150
+msgid "Hujjatlar yo'q"
+msgstr "No documents"
+
+#: config/templates/admin/driver_verification.html:180
+#: config/templates/admin/vehicle_verification.html:87
+msgid "Hujjat rasmlari yo'q"
+msgstr "No document images"
+
+#: config/templates/admin/driver_verification.html:185
+msgid "Batafsil ko'rish"
+msgstr "View details"
+
+#: config/templates/admin/driver_verification.html:190
+#: config/templates/admin/vehicle_verification.html:97
+msgid "Tasdiqlash"
+msgstr "Approve"
+
+#: config/templates/admin/driver_verification.html:196
+#: config/templates/admin/vehicle_verification.html:103
+msgid "Rad etish"
+msgstr "Reject"
+
+#: config/templates/admin/driver_verification.html:202
+msgid "Tasdiqlash kerak bo'lgan haydovchilar yo'q"
+msgstr "No drivers awaiting approval"
+
+#: config/templates/admin/index.html:9
+msgid "Tezkor statistikalar"
+msgstr "Quick stats"
+
+#: config/templates/admin/index.html:14
+msgid "Haydovchi →"
+msgstr "Driver →"
+
+#: config/templates/admin/index.html:15
+msgid "Transport →"
+msgstr "Vehicle →"
+
+#: config/templates/admin/index.html:33
+msgid "Bugungi e'lonlar"
+msgstr "Today's ads"
+
+#: config/templates/admin/index.html:45
+msgid "Haftalik yangi foydalanuvchilar"
+msgstr "New users this week"
+
+#: config/templates/admin/index.html:49
+msgid "Haftalik faol foydalanuvchilar"
+msgstr "Active users this week"
+
+#: config/templates/admin/index.html:58
+msgid "Operatsion holat"
+msgstr "Operational status"
+
+#: config/templates/admin/index.html:65
+msgid "Kutilayotgan to'lovlar"
+msgstr "Pending payments"
+
+#: config/templates/admin/index.html:69
+msgid "Ochiq takliflar"
+msgstr "Open bids"
+
+#: config/templates/admin/index.html:74
+msgid "Tezkor bo'limlar"
+msgstr "Quick sections"
+
+#: config/templates/admin/operations_intelligence.html:39
+msgid "Driver rating (o'rtacha)"
+msgstr "Driver rating (average)"
+
+#: config/templates/admin/operations_intelligence.html:40
+msgid "Driver rating (soni)"
+msgstr "Driver rating (soni)"
+
+#: config/templates/admin/operations_intelligence.html:41
+msgid "Client rating (o'rtacha)"
+msgstr "Client rating (average)"
+
+#: config/templates/admin/operations_intelligence.html:42
+msgid "Client rating (soni)"
+msgstr "Client rating (soni)"
+
+#: config/templates/admin/operations_intelligence.html:43
+msgid "Rating bugun / hafta / oy"
+msgstr "Rating today / week / month"
+
+#: config/templates/admin/operations_intelligence.html:47
+msgid "Faol operatsiyalar: qaysi shafyor qayerda va qaysi buyurtmada"
+msgstr "Active operations: which driver is where and on which order"
+
+#: config/templates/admin/operations_intelligence.html:79
+msgid "Tayinlanmagan"
+msgstr "Unassigned"
+
+#: config/templates/admin/operations_intelligence.html:85
+msgid "Faol operatsiyalar topilmadi."
+msgstr "No active operations found."
+
+#: config/templates/admin/operations_intelligence.html:94
+msgid "Dispatcher statistikasi"
+msgstr "Dispatcher statistikasi"
+
+#: config/templates/admin/operations_intelligence.html:97
+#: config/templates/admin/operations_intelligence.html:117
+msgid "Jami"
+msgstr "Total"
+
+#: config/templates/admin/operations_intelligence.html:97
+#: config/templates/admin/operations_intelligence.html:117
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Faol"
+msgstr "Active"
+
+#: config/templates/admin/operations_intelligence.html:97
+#: config/templates/admin/operations_intelligence.html:117
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Yakunlangan"
+msgstr "Completed"
+
+#: config/templates/admin/operations_intelligence.html:114
+msgid "Shafyor statistikasi va reytinglari"
+msgstr "Driver statistics and ratings"
+
+#: config/templates/admin/operations_intelligence.html:117
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Reyting"
+msgstr "Rating"
+
+#: config/templates/admin/operations_intelligence.html:137
+msgid "Klient statistikasi va reytinglari"
+msgstr "Client statistics and ratings"
+
+#: config/templates/admin/operations_intelligence.html:140
+msgid "Jami buyurtma"
+msgstr "Total orders"
+
+#: config/templates/admin/operations_intelligence.html:149
+msgid "Profil"
+msgstr "Profile"
+
+#: config/templates/admin/statistics.html:66
+msgid "Statistikalar"
+msgstr "Statistics"
+
+#: config/templates/admin/statistics.html:70
+msgid "Jami foydalanuvchilar"
+msgstr "Total users"
+
+#: config/templates/admin/statistics.html:80
+msgid "Haydovchilar"
+msgstr "Drivers"
+
+#: config/templates/admin/statistics.html:94
+msgid "Mashinalar"
+msgstr "Vehicles"
+
+#: config/templates/admin/statistics.html:103
+msgid "E'lonlar"
+msgstr "Advertisements"
+
+#: config/templates/admin/statistics.html:122
+msgid "Takliflar"
+msgstr "Bids"
+
+#: config/templates/admin/statistics.html:127
+msgid "To'lovlar"
+msgstr "Payments"
+
+#: config/templates/admin/statistics.html:135
+msgid "Yangiliklar"
+msgstr "News"
+
+#: config/templates/admin/statistics.html:141
+msgid "Foydalanuvchilar o'zgarishi (oxirgi 30 kun)"
+msgstr "Users trend (last 30 days)"
+
+#: config/templates/admin/statistics.html:145
+#: config/templates/admin/statistics.html:169
+#: config/templates/admin/statistics.html:193
+msgid "Sana"
+msgstr "Date"
+
+#: config/templates/admin/statistics.html:146
+msgid "Foydalanuvchilar soni"
+msgstr "Number of users"
+
+#: config/templates/admin/statistics.html:165
+msgid "Buyurtmalar o'zgarishi (oxirgi 30 kun)"
+msgstr "Orders trend (last 30 days)"
+
+#: config/templates/admin/statistics.html:170
+msgid "Buyurtmalar soni"
+msgstr "Number of orders"
+
+#: config/templates/admin/statistics.html:189
+msgid "To'lovlar o'zgarishi (oxirgi 30 kun)"
+msgstr "Payments trend (last 30 days)"
+
+#: config/templates/admin/statistics.html:194
+msgid "To'lovlar soni"
+msgstr "Number of payments"
+
+#: config/templates/admin/statistics.html:195
+msgid "Jami summa (UZS)"
+msgstr "Jami summa (UZS)"
+
+#: config/templates/admin/vehicle_verification.html:63
+msgid "Ko'rib chiqish kutilayotgan transport vositalari"
+msgstr "Vehicles awaiting review"
+
+#: config/templates/admin/vehicle_verification.html:75
+msgid "Ko'rib chiqilmoqda"
+msgstr "Under review"
+
+#: config/templates/admin/vehicle_verification.html:92
+msgid "Batafsil"
+msgstr "Details"
+
+#: config/templates/admin/vehicle_verification.html:109
+msgid "Tasdiqlash kerak bo'lgan transport yo'q"
+msgstr "No vehicles awaiting approval"
+
+msgid "Yangilangan:"
+msgstr "Updated:"
+
+msgid "Faol userlar:"
+msgstr "Active users:"
+
+msgid "Pending to'lov:"
+msgstr "Pending payment:"
+
+msgid "Ochiq bid:"
+msgstr "Open bids:"
+
+msgid "Tekshirilgan:"
+msgstr "Checked:"
+
+msgid "Retry vaqti kelgan:"
+msgstr "Due for retry:"
+
+msgid "Advertisements"
+msgstr "Advertisements"
+
+msgid "Advertisement"
+msgstr "Advertisement"
+
+msgid "Advertisement execution"
+msgstr "Advertisement execution"
+
+msgid "Advertisement executions"
+msgstr "Advertisement executions"
+
+msgid "Driver availability"
+msgstr "Driver availability"
+
+msgid "Driver availabilities"
+msgstr "Driver availabilities"
+
+msgid "Driver lane"
+msgstr "Driver lane"
+
+msgid "Driver lanes"
+msgstr "Driver lanes"
+
+msgid "Favorite advertisement"
+msgstr "Favorite advertisement"
+
+msgid "Favorite advertisements"
+msgstr "Favorite advertisements"
+
+msgid "Saved search"
+msgstr "Saved search"
+
+msgid "Saved searches"
+msgstr "Saved searches"
+
+msgid "Authentication and Authorization"
+msgstr "Authentication and Authorization"
+
+msgid "Group"
+msgstr "Group"
+
+msgid "Groups"
+msgstr "Groups"
+
+msgid "Bids"
+msgstr "Bids"
+
+msgid "Bid"
+msgstr "Bid"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Messages"
+msgstr "Messages"
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Content"
+msgstr "Content"
+
+msgid "Static content"
+msgstr "Static content"
+
+msgid "Static contents"
+msgstr "Static contents"
+
+msgid "Dispatcher assignment"
+msgstr "Dispatcher assignment"
+
+msgid "Dispatcher assignments"
+msgstr "Dispatcher assignments"
+
+msgid "Dispatcher exception action"
+msgstr "Dispatcher exception action"
+
+msgid "Dispatcher exception actions"
+msgstr "Dispatcher exception actions"
+
+msgid "Dispatcher note"
+msgstr "Dispatcher note"
+
+msgid "Dispatcher notes"
+msgstr "Dispatcher notes"
+
+msgid "Locations"
+msgstr "Locations"
+
+msgid "City"
+msgstr "City"
+
+msgid "Cities"
+msgstr "Cities"
+
+msgid "Country"
+msgstr "Country"
+
+msgid "Countries"
+msgstr "Countries"
+
+msgid "News"
+msgstr "News"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Notification"
+msgstr "Notification"
+
+msgid "Notification preference"
+msgstr "Notification preference"
+
+msgid "Notification preferences"
+msgstr "Notification preferences"
+
+msgid "Push delivery queue"
+msgstr "Push delivery queue"
+
+msgid "Push delivery queues"
+msgstr "Push delivery queues"
+
+msgid "User notification settings"
+msgstr "User notification settings"
+
+msgid "Order"
+msgstr "Order"
+
+msgid "Order document"
+msgstr "Order document"
+
+msgid "Order documents"
+msgstr "Order documents"
+
+msgid "Order location track"
+msgstr "Order location track"
+
+msgid "Order location tracks"
+msgstr "Order location tracks"
+
+msgid "Order proof of delivery"
+msgstr "Order proof of delivery"
+
+msgid "Order proofs of delivery"
+msgstr "Order proofs of delivery"
+
+msgid "Order return quality"
+msgstr "Order return quality"
+
+msgid "Order return qualities"
+msgstr "Order return qualities"
+
+msgid "Order status"
+msgstr "Order status"
+
+msgid "Order statuses"
+msgstr "Order statuses"
+
+msgid "Order tracking share link"
+msgstr "Order tracking share link"
+
+msgid "Order tracking share links"
+msgstr "Order tracking share links"
+
+msgid "Payment"
+msgstr "Payment"
+
+msgid "Account balance"
+msgstr "Account balance"
+
+msgid "Account balances"
+msgstr "Account balances"
+
+msgid "Balance entry"
+msgstr "Balance entry"
+
+msgid "Balance entries"
+msgstr "Balance entries"
+
+msgid "Balance exchange rate settings"
+msgstr "Balance exchange rate settings"
+
+msgid "Balance reservation"
+msgstr "Balance reservation"
+
+msgid "Balance reservations"
+msgstr "Balance reservations"
+
+msgid "Ledger entry"
+msgstr "Ledger entry"
+
+msgid "Ledger entries"
+msgstr "Ledger entries"
+
+msgid "Order completion fee"
+msgstr "Order completion fee"
+
+msgid "Order completion fees"
+msgstr "Order completion fees"
+
+msgid "Prepaid order commission settings"
+msgstr "Prepaid order commission settings"
+
+msgid "Order escrow"
+msgstr "Order escrow"
+
+msgid "Order escrows"
+msgstr "Order escrows"
+
+msgid "Payment history"
+msgstr "Payment history"
+
+msgid "Payment histories"
+msgstr "Payment histories"
+
+msgid "Wallet"
+msgstr "Wallet"
+
+msgid "Wallets"
+msgstr "Wallets"
+
+msgid "Ratings"
+msgstr "Ratings"
+
+msgid "Rating"
+msgstr "Rating"
+
+msgid "Complaint"
+msgstr "Complaint"
+
+msgid "Complaints"
+msgstr "Complaints"
+
+msgid "Subscriptions"
+msgstr "Subscriptions"
+
+msgid "Marketplace trial account"
+msgstr "Marketplace trial account"
+
+msgid "Marketplace trial accounts"
+msgstr "Marketplace trial accounts"
+
+msgid "Subscription plan"
+msgstr "Subscription plan"
+
+msgid "Subscription plans"
+msgstr "Subscription plans"
+
+msgid "Trial device grant"
+msgstr "Trial device grant"
+
+msgid "Trial device grants"
+msgstr "Trial device grants"
+
+msgid "User subscription"
+msgstr "User subscription"
+
+msgid "User subscriptions"
+msgstr "User subscriptions"
+
+msgid "Token blacklist"
+msgstr "Token blacklist"
+
+msgid "Blacklisted token"
+msgstr "Blacklisted token"
+
+msgid "Blacklisted tokens"
+msgstr "Blacklisted tokens"
+
+msgid "Outstanding token"
+msgstr "Outstanding token"
+
+msgid "Outstanding tokens"
+msgstr "Outstanding tokens"
+
+msgid "Updater"
+msgstr "Updater"
+
+msgid "Update log"
+msgstr "Update log"
+
+msgid "Update logs"
+msgstr "Update logs"
+
+msgid "User"
+msgstr "User"
+
+msgid "Company"
+msgstr "Company"
+
+msgid "Companies"
+msgstr "Companies"
+
+msgid "Device FCM token"
+msgstr "Device FCM token"
+
+msgid "Device FCM tokens"
+msgstr "Device FCM tokens"
+
+msgid "Driver document"
+msgstr "Driver document"
+
+msgid "Driver documents"
+msgstr "Driver documents"
+
+msgid "Vehicles"
+msgstr "Vehicles"
+
+msgid "Vehicle"
+msgstr "Vehicle"
+
+msgid "Control panel"
+msgstr "Control panel"
+
+msgid "Logistika Admin Panel"
+msgstr "Logistika Admin Panel"
+
+msgid "Logistika Admin"
+msgstr "Logistika Admin"
+
+msgid "Active"
+msgstr "Active"
+
+msgid "Add"
+msgstr "Add"
+
+msgid "All"
+msgstr "All"
+
+msgid "Amount"
+msgstr "Amount"
+
+msgid "Client"
+msgstr "Client"
+
+msgid "Created at"
+msgstr "Created at"
+
+msgid "Currency"
+msgstr "Currency"
+
+msgid "Date joined"
+msgstr "Date joined"
+
+msgid "Dead:"
+msgstr "Dead:"
+
+msgid "Delete"
+msgstr "Delete"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Dispatcher biriktirishlar"
+msgstr "Dispatcher assignments"
+
+msgid "Dispatcher istisno amallari"
+msgstr "Dispatcher exception actions"
+
+msgid "Dispatcher izohlari"
+msgstr "Dispatcher notes"
+
+msgid "Driver"
+msgstr "Driver"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Failed:"
+msgstr "Failed:"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "First name"
+msgstr "First name"
+
+msgid "History"
+msgstr "History"
+
+msgid "Inactive"
+msgstr "Inactive"
+
+msgid "Is active"
+msgstr "Is active"
+
+msgid "Is staff"
+msgstr "Is staff"
+
+msgid "Is superuser"
+msgstr "Is superuser"
+
+msgid "Last login"
+msgstr "Last login"
+
+msgid "Last name"
+msgstr "Last name"
+
+msgid "Ledger yozuvlari"
+msgstr "Ledger entries"
+
+msgid "Marketplace trial akkauntlar"
+msgstr "Marketplace trial accounts"
+
+msgid "Muammo"
+msgstr "Muammo"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "No"
+msgstr "No"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Online"
+msgstr "Online"
+
+msgid "O‘qilmagan notification"
+msgstr "Unread notifications"
+
+msgid "Past 7 days"
+msgstr "Past 7 days"
+
+msgid "Payment method"
+msgstr "Payment method"
+
+msgid "Payment status"
+msgstr "Payment status"
+
+msgid "Pending to‘lov:"
+msgstr "Pending payment:"
+
+msgid "Pending to‘lovlar"
+msgstr "Pending payments"
+
+msgid "Phone"
+msgstr "Phone"
+
+msgid "Price"
+msgstr "Price"
+
+msgid "Qurilma trial bog‘lanishlari"
+msgstr "Trial device links"
+
+msgid "Qurilma trial ro‘yxati"
+msgstr "Device trial list"
+
+msgid "Save"
+msgstr "Save"
+
+msgid "Search"
+msgstr "Search"
+
+msgid "Sort order"
+msgstr "Sort order"
+
+msgid "This month"
+msgstr "This month"
+
+msgid "This year"
+msgstr "This year"
+
+msgid "Today"
+msgstr "Today"
+
+msgid "Trial o‘chirilgan"
+msgstr "Trial disabled"
+
+msgid "Trial o‘chirilgan akkauntlar"
+msgstr "Accounts with trial disabled"
+
+msgid "Trial qurilma ruxsatlari"
+msgstr "Trial device grants"
+
+msgid "Updated at"
+msgstr "Updated at"
+
+msgid "Yes"
+msgstr "Yes"
+
+msgid "payment method"
+msgstr "payment method"
+
+msgid "payment status"
+msgstr "payment status"
+
+msgid "status"
+msgstr "status"
+
+msgid "Muvaffaqiyatli to‘lovlar"
+msgstr "Successful payments"
+
+msgid "O‘qilmagan xabarlar"
+msgstr "Unread messages"
+
+msgid "Qo‘shimcha boshqaruv bloklari"
+msgstr "Additional control blocks"
+
+msgid "Tasdiqlash kerak bo‘lgan haydovchilar yo‘q"
+msgstr "No drivers awaiting approval"
+
+msgid "Tasdiqlash kerak bo‘lgan transport yo‘q"
+msgstr "No vehicles awaiting approval"
+
+msgid "Statistics"
+msgstr "Statistics"
+
+msgid "Notification Engine"
+msgstr "Notification Engine"
+
+msgid "Batafsil ko‘rish"
+msgstr "View details"
+
+msgid "Buyurtmalar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Orders trend (last 30 days)"
+
+msgid "Client rating (o‘rtacha)"
+msgstr "Client rating (average)"
+
+msgid "Driver rating (o‘rtacha)"
+msgstr "Driver rating (average)"
+
+msgid "E‘lonlar"
+msgstr "Advertisements"
+
+msgid "Faol operatsiyalar yo‘q"
+msgstr "No active operations"
+
+msgid "Foydalanuvchilar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Users trend (last 30 days)"
+
+msgid "Hozircha muammoli buyurtma yo‘q"
+msgstr "No problematic orders yet"
+
+msgid "Hujjat rasmlari yo‘q"
+msgstr "No document images"
+
+msgid "Hujjatlar yo‘q"
+msgstr "No documents"
+
+msgid "Jalobalar (ko‘rib chiqilmoqda)"
+msgstr "Complaints (under review)"
+
+msgid "Ko‘rib chiqilmoqda"
+msgstr "Under review"
+
+msgid "Ko‘rib chiqish kutilayotgan transport vositalari"
+msgstr "Vehicles awaiting review"
+
+msgid "Kutilayotgan haydovchilar yo‘q"
+msgstr "No pending drivers"
+
+msgid "Lokatsiya yo‘q"
+msgstr "No location"
+
+msgid "Ma‘lumot yo‘q"
+msgstr "No data"
+
+msgid "Transport vositalari"
+msgstr "Vehicles"
+
+msgid "Transportlarni tasdiqlash"
+msgstr "Approve vehicles"
+
+msgid "Qayta ochish"
+msgstr "Reopen"
+
+msgid "Yopish"
+msgstr "Close"
+
+msgid "Saqlash"
+msgstr "Save"
+
+msgid "Bekor qilish"
+msgstr "Cancel"
+
+msgid "Qidirish"
+msgstr "Search"
+
+msgid "Ortga"
+msgstr "Back"
+
+msgid "Keyingi"
+msgstr "Next"
+
+msgid "Oldingi"
+msgstr "Previous"
+
+msgid "Nofaol"
+msgstr "Inactive"
+
+msgid "Amallar"
+msgstr "Actions"
+
+msgid "Ism"
+msgstr "Name"
+
+msgid "Telefon"
+msgstr "Phone"
+
+msgid "Manzil"
+msgstr "Address"
+
+msgid "Narx"
+msgstr "Price"
+
+msgid "Summa"
+msgstr "Amount"
+
+msgid "Sana / vaqt"
+msgstr "Date / time"
+
+msgid "Izoh"
+msgstr "Comment"
+
+msgid "Sabah"
+msgstr "Reason"
+
+msgid "Sabab"
+msgstr "Reason"
+
+msgid "Hujjatlar"
+msgstr "Documents"
+
+msgid "Verifikatsiya"
+msgstr "Verification"
+
+msgid "Tasdiqlangan"
+msgstr "Approved"
+
+msgid "Rad etilgan"
+msgstr "Rejected"
+
+msgid "Jarayonda"
+msgstr "In progress"
+
+msgid "Bugun"
+msgstr "Today"
+
+msgid "Hafta"
+msgstr "Week"
+
+msgid "Oy"
+msgstr "Month"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Control Center"
+msgstr "Control Center"
+
+msgid "So'nggi faoliyat"
+msgstr "Recent activity"
+
+msgid "So‘nggi faoliyat"
+msgstr "Recent activity"
+
+msgid "Xatolik"
+msgstr "Error"
+
+msgid "Muvaffaqiyat"
+msgstr "Success"
+
+msgid "Ogohlantirish"
+msgstr "Warning"
+
+msgid "Ma'lumot"
+msgstr "Info"
+
+msgid "Ma‘lumot"
+msgstr "Info"
+
+msgid "To‘lovlar"
+msgstr "Payments"
+
+msgid "Foydalanuvchilar"
+msgstr "Users"
+
+msgid "E'lon"
+msgstr "Advertisement"
+
+msgid "E‘lon"
+msgstr "Advertisement"
+
+msgid "Obunalar"
+msgstr "Subscriptions"
+
+msgid "Bildirishnomalar"
+msgstr "Notifications"
+
+msgid "Xabarlar"
+msgstr "Messages"
+
+msgid "Reytinglar"
+msgstr "Ratings"
+
+msgid "Lokatsiyalar"
+msgstr "Locations"
+
+msgid "Kontent"
+msgstr "Content"
+
+msgid "Yangilik"
+msgstr "News"
+
+msgid "O'rtacha reyting"
+msgstr "Average rating"
+
+msgid "O‘rtacha reyting"
+msgstr "Average rating"
+
+msgid "Eng yaxshi"
+msgstr "Top"
+
+msgid "Eng past"
+msgstr "Lowest"
+
+msgid "Ko'rish"
+msgstr "View"
+
+msgid "Ko‘rish"
+msgstr "View"
+
+msgid "Tahrirlash"
+msgstr "Edit"
+
+msgid "O'chirish"
+msgstr "Delete"
+
+msgid "O‘chirish"
+msgstr "Delete"
+
+msgid "Qo‘shish"
+msgstr "Add"
+
+msgid "Eksport"
+msgstr "Export"
+
+msgid "Import"
+msgstr "Import"
+
+msgid "Hisobot"
+msgstr "Report"
+
+msgid "Hisobotlar"
+msgstr "Reports"
+
+msgid "Monitoring"
+msgstr "Monitoring"
+
+msgid "Aloqa"
+msgstr "Communications"
+
+msgid "Support"
+msgstr "Support"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Tizim holati"
+msgstr "System status"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "RAM"
+msgstr "RAM"
+
+msgid "Disk"
+msgstr "Disk"
+
+msgid "Database"
+msgstr "Database"
+
+msgid "Celery"
+msgstr "Celery"
+
+msgid "Cache"
+msgstr "Cache"
+
+msgid "Broker"
+msgstr "Broker"
+
+msgid "Alert"
+msgstr "Alert"
+
+msgid "Alerts"
+msgstr "Alerts"
+
+msgid "SLA"
+msgstr "SLA"
+
+msgid "Queue"
+msgstr "Queue"
+
+msgid "Navbat"
+msgstr "Queue"
+
+msgid "Pending"
+msgstr "Pending"
+
+msgid "Completed"
+msgstr "Completed"
+
+msgid "Failed"
+msgstr "Failed"
+
+msgid "Cancelled"
+msgstr "Cancelled"
+
+msgid "Processing"
+msgstr "Processing"
+
+msgid "Refunded"
+msgstr "Refunded"
+
+msgid "To‘lovlar o‘zgarishi (oxirgi 30 kun)"
+msgstr "Payments trend (last 30 days)"
+
+msgid "To‘lovlar soni"
+msgstr "Number of payments"

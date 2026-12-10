@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from decimal import Decimal
 from apps.users.models import User
 from apps.orders.models import Order
@@ -33,8 +34,8 @@ class Payment(models.Model):
     )
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, default='UZS')
-    payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD_CHOICES)
-    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='pending')
+    payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD_CHOICES, verbose_name=_('Payment method'))
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='pending', verbose_name=_('Payment status'))
     transaction_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
     gateway_response = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -46,8 +47,8 @@ class Payment(models.Model):
 
     class Meta:
         db_table = 'payments'
-        verbose_name = 'Payment'
-        verbose_name_plural = 'Payments'
+        verbose_name = _('Payment')
+        verbose_name_plural = _('Payments')
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['user', 'payment_status', 'created_at']),
@@ -101,8 +102,8 @@ class OrderCompletionFeeSettings(models.Model):
 
     class Meta:
         db_table = 'order_completion_fee_settings'
-        verbose_name = 'Prepaid order commission settings'
-        verbose_name_plural = 'Prepaid order commission settings'
+        verbose_name = _('Prepaid order commission settings')
+        verbose_name_plural = _('Prepaid order commission settings')
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -131,8 +132,8 @@ class BalanceExchangeRateSettings(models.Model):
 
     class Meta:
         db_table = 'balance_exchange_rate_settings'
-        verbose_name = 'Balance exchange rate settings'
-        verbose_name_plural = 'Balance exchange rate settings'
+        verbose_name = _('Balance exchange rate settings')
+        verbose_name_plural = _('Balance exchange rate settings')
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -385,8 +386,8 @@ class OrderCompletionFee(models.Model):
     class Meta:
         db_table = 'order_completion_fees'
         ordering = ['-created_at']
-        verbose_name = 'Order completion fee'
-        verbose_name_plural = 'Order completion fees'
+        verbose_name = _('Order completion fee')
+        verbose_name_plural = _('Order completion fees')
         constraints = [
             models.UniqueConstraint(fields=['order', 'role'], name='unique_completion_fee_order_role'),
             models.CheckConstraint(condition=models.Q(amount__gt=0), name='completion_fee_amount_positive'),
@@ -410,8 +411,8 @@ class PaymentHistory(models.Model):
 
     class Meta:
         db_table = 'payment_history'
-        verbose_name = 'Payment History'
-        verbose_name_plural = 'Payment Histories'
+        verbose_name = _('Payment history')
+        verbose_name_plural = _('Payment histories')
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['payment', 'created_at']),

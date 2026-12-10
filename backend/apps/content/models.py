@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class StaticContent(models.Model):
@@ -18,8 +19,8 @@ class StaticContent(models.Model):
 
     class Meta:
         db_table = 'static_content'
-        verbose_name = 'Static Content'
-        verbose_name_plural = 'Static Contents'
+        verbose_name = _('Static content')
+        verbose_name_plural = _('Static contents')
 
     def __str__(self):
         return self.get_content_type_display()

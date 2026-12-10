@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class News(models.Model):
@@ -15,8 +16,8 @@ class News(models.Model):
 
     class Meta:
         db_table = 'news'
-        verbose_name = 'News'
-        verbose_name_plural = 'News'
+        verbose_name = _('News')
+        verbose_name_plural = _('News')
         ordering = ['-date']
 
     def __str__(self):

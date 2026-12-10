@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.orders.models import Order
 
@@ -12,8 +13,8 @@ class Chat(models.Model):
 
     class Meta:
         db_table = 'chats'
-        verbose_name = 'Chat'
-        verbose_name_plural = 'Chats'
+        verbose_name = _('Chat')
+        verbose_name_plural = _('Chats')
         unique_together = ['order', 'client', 'driver']
         ordering = ['-updated_at']
         indexes = [
@@ -72,8 +73,8 @@ class Message(models.Model):
 
     class Meta:
         db_table = 'messages'
-        verbose_name = 'Message'
-        verbose_name_plural = 'Messages'
+        verbose_name = _('Message')
+        verbose_name_plural = _('Messages')
         ordering = ['created_at']
         indexes = [
             models.Index(fields=['chat', 'created_at']),

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.orders.models import Order
 
@@ -22,8 +23,8 @@ class UpdateLog(models.Model):
 
     class Meta:
         db_table = 'update_logs'
-        verbose_name = 'Update Log'
-        verbose_name_plural = 'Update Logs'
+        verbose_name = _('Update log')
+        verbose_name_plural = _('Update logs')
         ordering = ['-created_at']
 
     def __str__(self):

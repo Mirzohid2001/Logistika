@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extrastyle %}
@@ -129,7 +130,7 @@
 {% endblock %}
 
 {% block content %}
-<h1>Haydovchilar hujjatlarini tasdiqlash</h1>
+<h1>{% trans "Haydovchilar hujjatlarini tasdiqlash" %}</h1>
 
 <div class="drivers-container">
     {% for item in drivers %}
@@ -142,11 +143,11 @@
             </div>
             <div>
                 {% if item.has_documents and item.has_verified_vehicles %}
-                <span class="status-badge status-ready">Tayyor</span>
+                <span class="status-badge status-ready">{% trans "Tayyor" %}</span>
                 {% elif item.has_documents or item.has_vehicles %}
-                <span class="status-badge status-pending">Kutilmoqda</span>
+                <span class="status-badge status-pending">{% trans "Kutilmoqda" %}</span>
                 {% else %}
-                <span class="status-badge status-missing">Hujjatlar yo'q</span>
+                <span class="status-badge status-missing">{% trans "Hujjatlar yo'q" %}</span>
                 {% endif %}
             </div>
         </div>
@@ -176,29 +177,29 @@
                 {% endfor %}
             </div>
             {% else %}
-            <p style="color: #999; font-style: italic;">Hujjat rasmlari yo'q</p>
+            <p style="color: #999; font-style: italic;">{% trans "Hujjat rasmlari yo'q" %}</p>
             {% endif %}
         </div>
         
         <div class="action-buttons">
-            <a href="/admin/users/user/{{ item.driver.id }}/change/" class="btn btn-view" target="_blank">Batafsil ko'rish</a>
+            <a href="/admin/users/user/{{ item.driver.id }}/change/" class="btn btn-view" target="_blank">{% trans "Batafsil ko'rish" %}</a>
             <form method="post" action="/admin/driver-verification/" style="display: inline;">
                 {% csrf_token %}
                 <input type="hidden" name="driver_id" value="{{ item.driver.id }}">
                 <input type="hidden" name="action" value="approve">
-                <button type="submit" class="btn btn-verify" onclick="return confirm('{{ item.driver.first_name }} {{ item.driver.last_name }} ni tasdiqlashni xohlaysizmi?');">Tasdiqlash</button>
+                <button type="submit" class="btn btn-verify" onclick="return confirm('{{ item.driver.first_name }} {{ item.driver.last_name }} ni tasdiqlashni xohlaysizmi?');">{% trans "Tasdiqlash" %}</button>
             </form>
             <form method="post" action="/admin/driver-verification/" style="display: inline;">
                 {% csrf_token %}
                 <input type="hidden" name="driver_id" value="{{ item.driver.id }}">
                 <input type="hidden" name="action" value="reject">
-                <button type="submit" class="btn btn-reject" onclick="return confirm('Rad etishni xohlaysizmi?');">Rad etish</button>
+                <button type="submit" class="btn btn-reject" onclick="return confirm('Rad etishni xohlaysizmi?');">{% trans "Rad etish" %}</button>
             </form>
         </div>
     </div>
     {% empty %}
     <div class="driver-card">
-        <p>Tasdiqlash kerak bo'lgan haydovchilar yo'q</p>
+        <p>{% trans "Tasdiqlash kerak bo'lgan haydovchilar yo'q" %}</p>
     </div>
     {% endfor %}
 </div>

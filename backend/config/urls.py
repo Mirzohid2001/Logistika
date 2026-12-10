@@ -16,6 +16,7 @@ from apps.common.health_views import health, ready
 urlpatterns = [
     path('health/', health, name='health'),
     path('ready/', ready, name='ready'),
+    path('i18n/', include('django.conf.urls.i18n')),
     path('admin/', admin_site.urls),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

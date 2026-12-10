@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from apps.users.models import User
 
@@ -30,13 +31,15 @@ class SubscriptionPlan(models.Model):
     currency = models.CharField(max_length=3, default='UZS')
     duration_days = models.PositiveIntegerField(default=30)
     is_active = models.BooleanField(default=True)
-    sort_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0, verbose_name=_('Sort order'))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'subscription_plans'
         ordering = ['sort_order', 'price']
+        verbose_name = _('Subscription plan')
+        verbose_name_plural = _('Subscription plans')
 
     def __str__(self):
         return f'{self.code} ({self.audience})'

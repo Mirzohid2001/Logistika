@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.orders.models import Order
 
@@ -22,8 +23,8 @@ class Rating(models.Model):
     
     class Meta:
         db_table = 'ratings'
-        verbose_name = 'Rating'
-        verbose_name_plural = 'Ratings'
+        verbose_name = _('Rating')
+        verbose_name_plural = _('Ratings')
         unique_together = ['order', 'from_user', 'to_user']
         ordering = ['-created_at']
     

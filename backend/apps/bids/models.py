@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.advertisements.models import Advertisement
 
@@ -23,8 +24,8 @@ class Bid(models.Model):
 
     class Meta:
         db_table = 'bids'
-        verbose_name = 'Bid'
-        verbose_name_plural = 'Bids'
+        verbose_name = _('Bid')
+        verbose_name_plural = _('Bids')
         ordering = ['-created_at']
 
     def __str__(self):

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 
 
@@ -46,8 +47,8 @@ class Vehicle(models.Model):
 
     class Meta:
         db_table = 'vehicles'
-        verbose_name = 'Vehicle'
-        verbose_name_plural = 'Vehicles'
+        verbose_name = _('Vehicle')
+        verbose_name_plural = _('Vehicles')
         ordering = ['-created_at']
 
     def __str__(self):

@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extrastyle %}
@@ -62,11 +63,11 @@
 {% endblock %}
 
 {% block content %}
-<h1>Statistikalar</h1>
+<h1>{% trans "Statistikalar" %}</h1>
 
 <div class="stats-container">
     <div class="stat-card">
-        <h3>Jami foydalanuvchilar</h3>
+        <h3>{% trans "Jami foydalanuvchilar" %}</h3>
         <div class="value">{{ stats.total_users }}</div>
         <div class="change">
             Bugun: {{ stats.users_today }} | 
@@ -76,7 +77,7 @@
     </div>
     
     <div class="stat-card">
-        <h3>Haydovchilar</h3>
+        <h3>{% trans "Haydovchilar" %}</h3>
         <div class="value">{{ stats.total_drivers }}</div>
         <div class="change">
             Tasdiqlangan: {{ stats.verified_drivers }} | 
@@ -85,12 +86,12 @@
     </div>
     
     <div class="stat-card">
-        <h3>Klientlar</h3>
+        <h3>{% trans "Klientlar" %}</h3>
         <div class="value">{{ stats.total_clients }}</div>
     </div>
     
     <div class="stat-card">
-        <h3>Mashinalar</h3>
+        <h3>{% trans "Mashinalar" %}</h3>
         <div class="value">{{ stats.total_vehicles }}</div>
         <div class="change">
             Tasdiqlangan: {{ stats.verified_vehicles }} | 
@@ -99,7 +100,7 @@
     </div>
     
     <div class="stat-card">
-        <h3>E'lonlar</h3>
+        <h3>{% trans "E'lonlar" %}</h3>
         <div class="value">{{ stats.total_advertisements }}</div>
         <div class="change">
             Faol: {{ stats.active_advertisements }} | 
@@ -108,7 +109,7 @@
     </div>
     
     <div class="stat-card">
-        <h3>Buyurtmalar</h3>
+        <h3>{% trans "Buyurtmalar" %}</h3>
         <div class="value">{{ stats.total_orders }}</div>
         <div class="change">
             Bugun: {{ stats.orders_today }} | 
@@ -118,12 +119,12 @@
     </div>
     
     <div class="stat-card">
-        <h3>Takliflar</h3>
+        <h3>{% trans "Takliflar" %}</h3>
         <div class="value">{{ stats.total_bids }}</div>
     </div>
     
     <div class="stat-card">
-        <h3>To'lovlar</h3>
+        <h3>{% trans "To'lovlar" %}</h3>
         <div class="value">{{ stats.total_payments }}</div>
         <div class="change">
             Jami summa: {{ stats.total_payment_amount|floatformat:2 }} UZS
@@ -131,18 +132,18 @@
     </div>
     
     <div class="stat-card">
-        <h3>Yangiliklar</h3>
+        <h3>{% trans "Yangiliklar" %}</h3>
         <div class="value">{{ stats.total_news }}</div>
     </div>
 </div>
 
 <div class="chart-container">
-    <h2>Foydalanuvchilar o'zgarishi (oxirgi 30 kun)</h2>
+    <h2>{% trans "Foydalanuvchilar o'zgarishi (oxirgi 30 kun)" %}</h2>
     <table>
         <thead>
             <tr>
-                <th>Sana</th>
-                <th>Foydalanuvchilar soni</th>
+                <th>{% trans "Sana" %}</th>
+                <th>{% trans "Foydalanuvchilar soni" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -153,7 +154,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="2">Ma'lumot yo'q</td>
+                <td colspan="2">{% trans "Ma'lumot yo'q" %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -161,12 +162,12 @@
 </div>
 
 <div class="chart-container">
-    <h2>Buyurtmalar o'zgarishi (oxirgi 30 kun)</h2>
+    <h2>{% trans "Buyurtmalar o'zgarishi (oxirgi 30 kun)" %}</h2>
     <table>
         <thead>
             <tr>
-                <th>Sana</th>
-                <th>Buyurtmalar soni</th>
+                <th>{% trans "Sana" %}</th>
+                <th>{% trans "Buyurtmalar soni" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -177,7 +178,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="2">Ma'lumot yo'q</td>
+                <td colspan="2">{% trans "Ma'lumot yo'q" %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -185,13 +186,13 @@
 </div>
 
 <div class="chart-container">
-    <h2>To'lovlar o'zgarishi (oxirgi 30 kun)</h2>
+    <h2>{% trans "To'lovlar o'zgarishi (oxirgi 30 kun)" %}</h2>
     <table>
         <thead>
             <tr>
-                <th>Sana</th>
-                <th>To'lovlar soni</th>
-                <th>Jami summa (UZS)</th>
+                <th>{% trans "Sana" %}</th>
+                <th>{% trans "To'lovlar soni" %}</th>
+                <th>{% trans "Jami summa (UZS)" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -203,7 +204,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="3">Ma'lumot yo'q</td>
+                <td colspan="3">{% trans "Ma'lumot yo'q" %}</td>
             </tr>
             {% endfor %}
         </tbody>

@@ -1,0 +1,19 @@
+# Production overlay for a host that already runs nginx on :80/:443
+# (e.g. Contabo VPS with Windexs). Logivo stays isolated in Docker;
+# nginx reverse-proxies api.logivo.uz / app.logivo.uz to localhost binds.
+#
+# Usage:
+#   docker compose -p logivo --env-file backend/.env \
+#     -f docker-compose.yml -f deploy/docker-compose.nginx.yml up -d --build
+
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:${API_PORT:-18000}:8000"
+    environment:
+      TRUST_X_FORWARDED_FOR: "True"
+      SECURE_SSL_REDIRECT: "False"
+
+  webapp:
+    ports: !override
+      - "127.0.0.1:${WEBAPP_PORT:-18080}:80"

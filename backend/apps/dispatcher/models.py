@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.orders.models import Order
 
@@ -25,8 +26,8 @@ class DispatcherAssignment(models.Model):
 
     class Meta:
         db_table = 'dispatcher_assignments'
-        verbose_name = 'Dispatcher Assignment'
-        verbose_name_plural = 'Dispatcher Assignments'
+        verbose_name = _('Dispatcher assignment')
+        verbose_name_plural = _('Dispatcher assignments')
         ordering = ['-assigned_at']
 
     def __str__(self):
@@ -41,8 +42,8 @@ class DispatcherNote(models.Model):
 
     class Meta:
         db_table = 'dispatcher_notes'
-        verbose_name = 'Dispatcher Note'
-        verbose_name_plural = 'Dispatcher Notes'
+        verbose_name = _('Dispatcher note')
+        verbose_name_plural = _('Dispatcher notes')
         ordering = ['-created_at']
 
     def __str__(self):
@@ -78,8 +79,8 @@ class DispatcherExceptionAction(models.Model):
 
     class Meta:
         db_table = 'dispatcher_exception_actions'
-        verbose_name = 'Dispatcher Exception Action'
-        verbose_name_plural = 'Dispatcher Exception Actions'
+        verbose_name = _('Dispatcher exception action')
+        verbose_name_plural = _('Dispatcher exception actions')
         unique_together = ['dispatcher', 'order', 'exception_type']
         indexes = [
             models.Index(fields=['dispatcher', 'exception_type']),

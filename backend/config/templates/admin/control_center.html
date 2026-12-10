@@ -1,5 +1,6 @@
 {% extends "admin/base_site.html" %}
 
+{% load i18n %}
 {% block extrastyle %}
 {{ block.super }}
 <style>
@@ -71,37 +72,37 @@
 {% block content %}
 <div class="cc-wrap">
   <div class="cc-top">
-    <h1>Logistika Control Center</h1>
+    <h1>{% trans "Logistika Control Center" %}</h1>
     <div class="cc-top-meta">
       <span class="cc-live-dot"></span>
-      <span>Yangilangan: <span id="lastUpdatedLabel">{{ last_updated_at|date:"d.m.Y H:i:s" }}</span></span>
-      <a href="" class="cc-link" style="padding:4px 8px;">Yangilash</a>
+      <span>{% trans "Yangilangan:" %} <span id="lastUpdatedLabel">{{ last_updated_at|date:"d.m.Y H:i:s" }}</span></span>
+      <a href="" class="cc-link" style="padding:4px 8px;">{% trans "Yangilash" %}</a>
     </div>
   </div>
 
   <div class="cc-grid">
-    <div class="cc-card"><p class="cc-title">Tasdiqlanmagan haydovchilar</p><p class="cc-value cc-danger">{{ quick_stats.unverified_drivers }}</p></div>
-    <div class="cc-card"><p class="cc-title">Kutilayotgan buyurtmalar</p><p id="kpiPendingOrders" class="cc-value cc-warn">{{ quick_stats.pending_orders }}</p></div>
-    <div class="cc-card"><p class="cc-title">Faol buyurtmalar</p><p id="kpiActiveOrders" class="cc-value cc-ok">{{ quick_stats.active_orders }}</p></div>
-    <div class="cc-card"><p class="cc-title">Muammoli buyurtmalar</p><p id="kpiProblemOrders" class="cc-value cc-danger">{{ quick_stats.problem_orders }}</p></div>
-    <div class="cc-card"><p class="cc-title">Bugungi to'lovlar</p><p class="cc-value cc-ok">{{ quick_stats.today_payments }}</p><div class="cc-sub">{{ quick_stats.today_payment_amount|floatformat:0 }} so'm</div></div>
-    <div class="cc-card"><p class="cc-title">Haftalik yangi userlar</p><p class="cc-value cc-info">{{ quick_stats.new_users_week }}</p><div class="cc-sub">Faol userlar: {{ quick_stats.active_users_week }}</div></div>
-    <div class="cc-card"><p class="cc-title">Tasdiqlanmagan transport</p><p class="cc-value cc-warn">{{ quick_stats.unverified_vehicles }}</p></div>
-    <div class="cc-card"><p class="cc-title">Haydovchisiz buyurtmalar</p><p class="cc-value cc-danger">{{ system_health.orders_without_driver }}</p><div class="cc-sub">Pending to'lov: {{ system_health.payments_pending }} | Ochiq bid: {{ system_health.bids_open }}</div></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Tasdiqlanmagan haydovchilar" %}</p><p class="cc-value cc-danger">{{ quick_stats.unverified_drivers }}</p></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Kutilayotgan buyurtmalar" %}</p><p id="kpiPendingOrders" class="cc-value cc-warn">{{ quick_stats.pending_orders }}</p></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Faol buyurtmalar" %}</p><p id="kpiActiveOrders" class="cc-value cc-ok">{{ quick_stats.active_orders }}</p></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Muammoli buyurtmalar" %}</p><p id="kpiProblemOrders" class="cc-value cc-danger">{{ quick_stats.problem_orders }}</p></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Bugungi to'lovlar" %}</p><p class="cc-value cc-ok">{{ quick_stats.today_payments }}</p><div class="cc-sub">{{ quick_stats.today_payment_amount|floatformat:0 }} so'm</div></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Haftalik yangi userlar" %}</p><p class="cc-value cc-info">{{ quick_stats.new_users_week }}</p><div class="cc-sub">{% trans "Faol userlar:" %} {{ quick_stats.active_users_week }}</div></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Tasdiqlanmagan transport" %}</p><p class="cc-value cc-warn">{{ quick_stats.unverified_vehicles }}</p></div>
+    <div class="cc-card"><p class="cc-title">{% trans "Haydovchisiz buyurtmalar" %}</p><p class="cc-value cc-danger">{{ system_health.orders_without_driver }}</p><div class="cc-sub">{% trans "Pending to'lov:" %} {{ system_health.payments_pending }} | {% trans "Ochiq bid:" %} {{ system_health.bids_open }}</div></div>
   </div>
 
   <div class="cc-section">
-    <h2>Infratuzilma holati</h2>
+    <h2>{% trans "Infratuzilma holati" %}</h2>
     <div class="cc-grid">
       <div class="cc-card">
-        <p class="cc-title">Umumiy holat</p>
+        <p class="cc-title">{% trans "Umumiy holat" %}</p>
         <p class="cc-value {% if infrastructure_snapshot.overall_ok %}cc-ok{% else %}cc-danger{% endif %}">
           {% if infrastructure_snapshot.overall_ok %}OK{% else %}Muammo{% endif %}
         </p>
-        <div class="cc-sub">Tekshirilgan: {{ infrastructure_snapshot.checked_at|date:"d.m.Y H:i:s" }}</div>
+        <div class="cc-sub">{% trans "Tekshirilgan:" %} {{ infrastructure_snapshot.checked_at|date:"d.m.Y H:i:s" }}</div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Redis (Celery broker)</p>
+        <p class="cc-title">{% trans "Redis (Celery broker)" %}</p>
         <p class="cc-value {% if infrastructure_snapshot.redis_broker.ok %}cc-ok{% else %}cc-danger{% endif %}">
           {% if infrastructure_snapshot.redis_broker.ok %}Online{% else %}Offline{% endif %}
         </p>
@@ -111,7 +112,7 @@
         </div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Redis (Cache)</p>
+        <p class="cc-title">{% trans "Redis (Cache)" %}</p>
         <p class="cc-value {% if infrastructure_snapshot.redis_cache.ok %}cc-ok{% elif infrastructure_snapshot.redis_cache.ok == False %}cc-danger{% else %}cc-warn{% endif %}">
           {% if infrastructure_snapshot.redis_cache.ok %}Online{% elif infrastructure_snapshot.redis_cache.ok == False %}Offline{% else %}LocMem (dev){% endif %}
         </p>
@@ -121,7 +122,7 @@
         </div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Celery workerlar</p>
+        <p class="cc-title">{% trans "Celery workerlar" %}</p>
         <p class="cc-value {% if infrastructure_snapshot.celery.ok %}cc-ok{% else %}cc-danger{% endif %}">
           {{ infrastructure_snapshot.celery.workers_online }}
         </p>
@@ -130,7 +131,7 @@
         </div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Push retry navbati</p>
+        <p class="cc-title">{% trans "Push retry navbati" %}</p>
         <p class="cc-value {% if infrastructure_snapshot.push_queue.failed or infrastructure_snapshot.push_queue.dead %}cc-warn{% else %}cc-ok{% endif %}">
           {{ infrastructure_snapshot.push_queue.pending }}
         </p>
@@ -141,74 +142,74 @@
         </div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Push yuborilgan</p>
+        <p class="cc-title">{% trans "Push yuborilgan" %}</p>
         <p class="cc-value cc-info">{{ infrastructure_snapshot.push_queue.sent }}</p>
-        <div class="cc-sub"><a href="{{ infrastructure_snapshot.push_queue.admin_url }}" class="cc-link" style="padding:0;border:0;background:transparent;color:#2563eb;">Navbatni boshqarish →</a></div>
+        <div class="cc-sub"><a href="{{ infrastructure_snapshot.push_queue.admin_url }}" class="cc-link" style="padding:0;border:0;background:transparent;color:#2563eb;">{% trans "Navbatni boshqarish →" %}</a></div>
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>SLA / Alert Engine</h2>
+    <h2>{% trans "SLA / Alert Engine" %}</h2>
     <div class="cc-grid">
       <div class="cc-card">
-        <p class="cc-title">Jami alertlar</p>
+        <p class="cc-title">{% trans "Jami alertlar" %}</p>
         <p id="slaTotalAlerts" class="cc-value cc-danger">{{ sla_alerts.total_alerts }}</p>
-        <div class="cc-sub">Qizil/sariq signal monitoring</div>
+        <div class="cc-sub">{% trans "Qizil/sariq signal monitoring" %}</div>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Stale lokatsiya (&gt;3 daqiqa)</p>
+        <p class="cc-title">{% trans "Stale lokatsiya (&gt;3 daqiqa)" %}</p>
         <p id="slaStaleLocation" class="cc-value cc-danger">{{ sla_alerts.stale_location_count }}</p>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Kechikkan pending (&gt;2 soat)</p>
+        <p class="cc-title">{% trans "Kechikkan pending (&gt;2 soat)" %}</p>
         <p id="slaDelayedPending" class="cc-value cc-warn">{{ sla_alerts.delayed_pending_count }}</p>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Route deviation (24 soat)</p>
+        <p class="cc-title">{% trans "Route deviation (24 soat)" %}</p>
         <p id="slaRouteDeviation" class="cc-value cc-warn">{{ sla_alerts.route_deviation_count }}</p>
       </div>
     </div>
     <div id="liveIncidentsList" class="cc-list-card" style="margin-top:12px;">
-      <p class="cc-trend-title">Live incidents</p>
+      <p class="cc-trend-title">{% trans "Live incidents" %}</p>
       {% for incident in live_incidents %}
         <div class="cc-list-item">
           <div>
             <div style="font-weight:700; color:#0f172a;">{{ incident.title }}</div>
             <div style="font-size:12px; color:#64748b;">{{ incident.message }}</div>
           </div>
-          <a class="cc-btn" href="/admin/orders/order/{{ incident.order_id }}/change/">Ochish</a>
+          <a class="cc-btn" href="/admin/orders/order/{{ incident.order_id }}/change/">{% trans "Ochish" %}</a>
         </div>
       {% empty %}
-        <div class="cc-empty">Hozircha kritik incident yo'q</div>
+        <div class="cc-empty">{% trans "Hozircha kritik incident yo'q" %}</div>
       {% endfor %}
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Data quality monitor</h2>
+    <h2>{% trans "Data quality monitor" %}</h2>
     <div class="cc-grid">
       <div class="cc-card">
-        <p class="cc-title">Haydovchisiz orderlar</p>
+        <p class="cc-title">{% trans "Haydovchisiz orderlar" %}</p>
         <p id="dqNoDriver" class="cc-value cc-danger">{{ data_quality.orders_without_driver }}</p>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Lokatsiyasiz faol orderlar</p>
+        <p class="cc-title">{% trans "Lokatsiyasiz faol orderlar" %}</p>
         <p id="dqNoLocation" class="cc-value cc-warn">{{ data_quality.orders_without_location }}</p>
       </div>
       <div class="cc-card">
-        <p class="cc-title">To'lovsiz completed orderlar</p>
+        <p class="cc-title">{% trans "To'lovsiz completed orderlar" %}</p>
         <p id="dqNoPayment" class="cc-value cc-danger">{{ data_quality.completed_without_payment }}</p>
       </div>
       <div class="cc-card">
-        <p class="cc-title">Reytingsiz completed orderlar</p>
+        <p class="cc-title">{% trans "Reytingsiz completed orderlar" %}</p>
         <p id="dqNoRating" class="cc-value cc-warn">{{ data_quality.completed_without_rating }}</p>
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Real-time shafyor lokatsiyasi</h2>
+    <h2>{% trans "Real-time shafyor lokatsiyasi" %}</h2>
     <div class="cc-filter-actions" style="justify-content:space-between; align-items:center; flex-wrap:wrap;">
       <form method="get" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="hidden" name="status" value="{{ filters.status }}">
@@ -217,17 +218,17 @@
         <input type="hidden" name="client_id" value="{{ filters.client_id }}">
         <input type="hidden" name="has_location" value="{{ filters.has_location }}">
         <select name="replay_order_id">
-          <option value="">Replay order tanlang</option>
+          <option value="">{% trans "Replay order tanlang" %}</option>
           {% for o in replay_order_options %}
             <option value="{{ o.id }}" {% if replay_order_id == o.id|stringformat:'s' %}selected{% endif %}>{{ o.label }}</option>
           {% endfor %}
         </select>
         <select name="replay_hours">
-          <option value="1" {% if replay_hours == 1 %}selected{% endif %}>Oxirgi 1 soat</option>
-          <option value="2" {% if replay_hours == 2 %}selected{% endif %}>Oxirgi 2 soat</option>
-          <option value="3" {% if replay_hours == 3 %}selected{% endif %}>Oxirgi 3 soat</option>
+          <option value="1" {% if replay_hours == 1 %}selected{% endif %}>{% trans "Oxirgi 1 soat" %}</option>
+          <option value="2" {% if replay_hours == 2 %}selected{% endif %}>{% trans "Oxirgi 2 soat" %}</option>
+          <option value="3" {% if replay_hours == 3 %}selected{% endif %}>{% trans "Oxirgi 3 soat" %}</option>
         </select>
-        <button class="cc-btn" type="submit">Replay yangilash</button>
+        <button class="cc-btn" type="submit">{% trans "Replay yangilash" %}</button>
       </form>
       <div class="cc-top-meta" style="gap:14px;">
         <label><input id="mapToggleDrivers" type="checkbox" checked> Drivers</label>
@@ -237,33 +238,33 @@
       </div>
     </div>
     <div class="cc-filter-actions" style="align-items:center; flex-wrap:wrap;">
-      <button class="cc-btn" type="button" id="replayPlayBtn">Play</button>
-      <button class="cc-btn" type="button" id="replayPauseBtn">Pause</button>
-      <button class="cc-btn" type="button" id="replayResetBtn">Reset</button>
+      <button class="cc-btn" type="button" id="replayPlayBtn">{% trans "Play" %}</button>
+      <button class="cc-btn" type="button" id="replayPauseBtn">{% trans "Pause" %}</button>
+      <button class="cc-btn" type="button" id="replayResetBtn">{% trans "Reset" %}</button>
       <select id="replaySpeedSelect">
-        <option value="1000">1x tezlik</option>
-        <option value="600">1.6x tezlik</option>
-        <option value="300">3x tezlik</option>
+        <option value="1000">{% trans "1x tezlik" %}</option>
+        <option value="600">{% trans "1.6x tezlik" %}</option>
+        <option value="300">{% trans "3x tezlik" %}</option>
       </select>
       <select id="mapStyleSelect">
-        <option value="light">Light mapa</option>
-        <option value="dark">Dark mapa</option>
-        <option value="satellite">Satellite mapa</option>
+        <option value="light">{% trans "Light mapa" %}</option>
+        <option value="dark">{% trans "Dark mapa" %}</option>
+        <option value="satellite">{% trans "Satellite mapa" %}</option>
       </select>
-      <span id="replayStatusText" class="cc-top-meta">Replay: tayyor</span>
+      <span id="replayStatusText" class="cc-top-meta">{% trans "Replay: tayyor" %}</span>
     </div>
     <div class="cc-filter-actions" style="align-items:center; gap:10px; flex-wrap:wrap;">
-      <label for="replayTimelineRange" class="cc-top-meta">Timeline</label>
+      <label for="replayTimelineRange" class="cc-top-meta">{% trans "Timeline" %}</label>
       <input id="replayTimelineRange" type="range" min="0" max="0" value="0" step="1" style="min-width:260px;">
       <span id="replayTimelineText" class="cc-top-meta">0 / 0</span>
-      <button class="cc-btn" type="button" id="replayStartBtn">|&lt;</button>
-      <button class="cc-btn" type="button" id="replayEndBtn">&gt;|</button>
+      <button class="cc-btn" type="button" id="replayStartBtn">{% trans "|&lt;" %}</button>
+      <button class="cc-btn" type="button" id="replayEndBtn">{% trans "&gt;|" %}</button>
     </div>
     <div class="cc-list-card" style="margin-bottom:10px;">
       <div id="driverLiveMap"></div>
     </div>
     <div class="cc-filter-actions" style="justify-content:space-between; align-items:center;">
-      <div class="cc-top-meta">Faol tabda har 20 soniyada yangilanadi.</div>
+      <div class="cc-top-meta">{% trans "Faol tabda har 20 soniyada yangilanadi." %}</div>
       <label style="font-size:12px; color:#334155; font-weight:700;">
         <input id="autoRefreshToggle" type="checkbox" checked style="vertical-align:middle;"> Auto-refresh
       </label>
@@ -272,13 +273,13 @@
       <table class="cc-table">
         <thead>
           <tr>
-            <th>Shafyor</th>
-            <th>Buyurtma</th>
-            <th>Dispatcher</th>
-            <th>Koordinata</th>
-            <th>Oxirgi yangilanish</th>
-            <th>Holat</th>
-            <th>Xarita</th>
+            <th>{% trans "Shafyor" %}</th>
+            <th>{% trans "Buyurtma" %}</th>
+            <th>{% trans "Dispatcher" %}</th>
+            <th>{% trans "Koordinata" %}</th>
+            <th>{% trans "Oxirgi yangilanish" %}</th>
+            <th>{% trans "Holat" %}</th>
+            <th>{% trans "Xarita" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -296,19 +297,19 @@
             </td>
             <td>
               {% if item.freshness == 'fresh' %}
-                <span class="cc-fresh cc-fresh-fresh">Yangi</span>
+                <span class="cc-fresh cc-fresh-fresh">{% trans "Yangi" %}</span>
               {% elif item.freshness == 'warm' %}
-                <span class="cc-fresh cc-fresh-warm">E'tibor</span>
+                <span class="cc-fresh cc-fresh-warm">{% trans "E'tibor" %}</span>
               {% elif item.freshness == 'stale' %}
-                <span class="cc-fresh cc-fresh-stale">Stale</span>
+                <span class="cc-fresh cc-fresh-stale">{% trans "Stale" %}</span>
               {% else %}
-                <span class="cc-fresh cc-fresh-offline">Offline</span>
+                <span class="cc-fresh cc-fresh-offline">{% trans "Offline" %}</span>
               {% endif %}
             </td>
-            <td>{% if item.map_url %}<a href="{{ item.map_url }}" target="_blank" rel="noopener">Xaritada ochish</a>{% else %}—{% endif %}</td>
+            <td>{% if item.map_url %}<a href="{{ item.map_url }}" target="_blank" rel="noopener">{% trans "Xaritada ochish" %}</a>{% else %}—{% endif %}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="7">Real-time lokatsiya ma'lumoti topilmadi.</td></tr>
+          <tr><td colspan="7">{% trans "Real-time lokatsiya ma'lumoti topilmadi." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -316,58 +317,58 @@
   </div>
 
   <div class="cc-section">
-    <h2>Real vaqtga yaqin grafiklar (backend data)</h2>
+    <h2>{% trans "Real vaqtga yaqin grafiklar (backend data)" %}</h2>
     <div class="cc-chart-grid">
       <div class="cc-chart-card">
-        <h3>7 kunlik trend: User / Buyurtma / To'lov</h3>
+        <h3>{% trans "7 kunlik trend: User / Buyurtma / To'lov" %}</h3>
         <div class="cc-chart-box"><canvas id="mainTrendChart"></canvas></div>
       </div>
       <div class="cc-chart-card">
-        <h3>14 kunlik tushum (so'm)</h3>
+        <h3>{% trans "14 kunlik tushum (so'm)" %}</h3>
         <div class="cc-chart-box"><canvas id="revenueChart"></canvas></div>
       </div>
       <div class="cc-chart-card">
-        <h3>Buyurtma status taqsimoti</h3>
+        <h3>{% trans "Buyurtma status taqsimoti" %}</h3>
         <div class="cc-chart-box"><canvas id="statusChart"></canvas></div>
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Live operatsiyalar (siz so'ragan ko'rinish)</h2>
+    <h2>{% trans "Live operatsiyalar (siz so'ragan ko'rinish)" %}</h2>
     <form id="bulkActionForm" method="post" action="/admin/bulk/live-operations/" style="margin-bottom:8px;">
       {% csrf_token %}
       <input type="hidden" name="order_ids" id="bulkOrderIds">
       <div class="cc-filter-grid">
         <select name="bulk_action" id="bulkActionType">
-          <option value="">Bulk amalni tanlang</option>
-          <option value="assign_dispatcher">Dispatcher biriktirish</option>
-          <option value="reassign_dispatcher">Qayta biriktirish</option>
-          <option value="update_status">Status yangilash</option>
+          <option value="">{% trans "Bulk amalni tanlang" %}</option>
+          <option value="assign_dispatcher">{% trans "Dispatcher biriktirish" %}</option>
+          <option value="reassign_dispatcher">{% trans "Qayta biriktirish" %}</option>
+          <option value="update_status">{% trans "Status yangilash" %}</option>
         </select>
         <select name="bulk_dispatcher_id" id="bulkDispatcherId">
-          <option value="">Dispatcher tanlang</option>
+          <option value="">{% trans "Dispatcher tanlang" %}</option>
           {% for d in dispatcher_options %}
             <option value="{{ d.id }}">{{ d.first_name }} {{ d.last_name }} ({{ d.phone }})</option>
           {% endfor %}
         </select>
         <select name="bulk_status_code" id="bulkStatusCode">
-          <option value="">Yangi status tanlang</option>
+          <option value="">{% trans "Yangi status tanlang" %}</option>
           {% for s in bulk_status_options %}
             <option value="{{ s.code }}">{{ s.name_ru|default:s.code }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="cc-filter-actions">
-        <button class="cc-btn" type="button" id="selectAllRowsBtn">Hammasini tanlash</button>
-        <button class="cc-btn primary" type="submit">Bulk bajarish</button>
-        <span id="selectedRowsCount" class="cc-top-meta">Tanlangan: 0</span>
+        <button class="cc-btn" type="button" id="selectAllRowsBtn">{% trans "Hammasini tanlash" %}</button>
+        <button class="cc-btn primary" type="submit">{% trans "Bulk bajarish" %}</button>
+        <span id="selectedRowsCount" class="cc-top-meta">{% trans "Tanlangan: 0" %}</span>
       </div>
     </form>
     <form method="get">
       <div class="cc-filter-grid">
         <select name="status">
-          <option value="">Barcha statuslar</option>
+          <option value="">{% trans "Barcha statuslar" %}</option>
           {% for s in status_options %}
             <option value="{{ s.status__code }}" {% if filters.status == s.status__code %}selected{% endif %}>
               {{ s.status__name_ru|default:s.status__code }}
@@ -375,7 +376,7 @@
           {% endfor %}
         </select>
         <select name="dispatcher_id">
-          <option value="">Barcha dispatcherlar</option>
+          <option value="">{% trans "Barcha dispatcherlar" %}</option>
           {% for d in dispatcher_options %}
             <option value="{{ d.id }}" {% if filters.dispatcher_id == d.id|stringformat:'s' %}selected{% endif %}>
               {{ d.first_name }} {{ d.last_name }} ({{ d.phone }})
@@ -383,7 +384,7 @@
           {% endfor %}
         </select>
         <select name="driver_id">
-          <option value="">Barcha shafyorlar</option>
+          <option value="">{% trans "Barcha shafyorlar" %}</option>
           {% for d in driver_options %}
             <option value="{{ d.id }}" {% if filters.driver_id == d.id|stringformat:'s' %}selected{% endif %}>
               {{ d.first_name }} {{ d.last_name }} ({{ d.phone }})
@@ -391,7 +392,7 @@
           {% endfor %}
         </select>
         <select name="client_id">
-          <option value="">Barcha klientlar</option>
+          <option value="">{% trans "Barcha klientlar" %}</option>
           {% for c in client_options %}
             <option value="{{ c.id }}" {% if filters.client_id == c.id|stringformat:'s' %}selected{% endif %}>
               {{ c.first_name }} {{ c.last_name }} ({{ c.phone }})
@@ -399,18 +400,18 @@
           {% endfor %}
         </select>
         <select name="has_location">
-          <option value="">Lokatsiya: barchasi</option>
-          <option value="yes" {% if filters.has_location == 'yes' %}selected{% endif %}>Lokatsiya bor</option>
-          <option value="no" {% if filters.has_location == 'no' %}selected{% endif %}>Lokatsiya yo'q</option>
+          <option value="">{% trans "Lokatsiya: barchasi" %}</option>
+          <option value="yes" {% if filters.has_location == 'yes' %}selected{% endif %}>{% trans "Lokatsiya bor" %}</option>
+          <option value="no" {% if filters.has_location == 'no' %}selected{% endif %}>{% trans "Lokatsiya yo'q" %}</option>
         </select>
       </div>
       <div class="cc-filter-actions">
-        <button class="cc-btn primary" type="submit">Filtrlash</button>
-        <a class="cc-btn" href="/admin/">Filtrni tozalash</a>
-        <a class="cc-btn" href="/admin/export/live-operations.csv?status={{ filters.status }}&dispatcher_id={{ filters.dispatcher_id }}&driver_id={{ filters.driver_id }}&client_id={{ filters.client_id }}&has_location={{ filters.has_location }}">CSV export</a>
-        <a class="cc-btn" href="/admin/export/live-operations.xlsx?status={{ filters.status }}&dispatcher_id={{ filters.dispatcher_id }}&driver_id={{ filters.driver_id }}&client_id={{ filters.client_id }}&has_location={{ filters.has_location }}">Excel export</a>
-        <a class="cc-btn" href="/media/reports/daily_operations_report_latest.csv" target="_blank" rel="noopener">Kunlik report</a>
-        <a class="cc-btn" href="/media/reports/weekly_operations_report_latest.csv" target="_blank" rel="noopener">Haftalik report</a>
+        <button class="cc-btn primary" type="submit">{% trans "Filtrlash" %}</button>
+        <a class="cc-btn" href="/admin/">{% trans "Filtrni tozalash" %}</a>
+        <a class="cc-btn" href="/admin/export/live-operations.csv?status={{ filters.status }}&dispatcher_id={{ filters.dispatcher_id }}&driver_id={{ filters.driver_id }}&client_id={{ filters.client_id }}&has_location={{ filters.has_location }}">{% trans "CSV export" %}</a>
+        <a class="cc-btn" href="/admin/export/live-operations.xlsx?status={{ filters.status }}&dispatcher_id={{ filters.dispatcher_id }}&driver_id={{ filters.driver_id }}&client_id={{ filters.client_id }}&has_location={{ filters.has_location }}">{% trans "Excel export" %}</a>
+        <a class="cc-btn" href="/media/reports/daily_operations_report_latest.csv" target="_blank" rel="noopener">{% trans "Kunlik report" %}</a>
+        <a class="cc-btn" href="/media/reports/weekly_operations_report_latest.csv" target="_blank" rel="noopener">{% trans "Haftalik report" %}</a>
       </div>
     </form>
     <div class="cc-table-wrap">
@@ -418,13 +419,13 @@
         <thead>
           <tr>
             <th><input type="checkbox" id="tableSelectAll"></th>
-            <th>Buyurtma</th>
-            <th>Status</th>
-            <th>Shafyor</th>
-            <th>Lokatsiya</th>
-            <th>Klient</th>
-            <th>Dispatcher</th>
-            <th>Amal</th>
+            <th>{% trans "Buyurtma" %}</th>
+            <th>{% trans "Status" %}</th>
+            <th>{% trans "Shafyor" %}</th>
+            <th>{% trans "Lokatsiya" %}</th>
+            <th>{% trans "Klient" %}</th>
+            <th>{% trans "Dispatcher" %}</th>
+            <th>{% trans "Amal" %}</th>
           </tr>
         </thead>
         <tbody id="liveOperationsBody">
@@ -437,10 +438,10 @@
             <td>{% if row.lat and row.lng %}{{ row.lat }}, {{ row.lng }}{% else %}N/A{% endif %}</td>
             <td>{{ row.client.first_name }} {{ row.client.last_name }}</td>
             <td>{% if row.dispatcher %}{{ row.dispatcher.first_name }} {{ row.dispatcher.last_name }}{% else %}Tayinlanmagan{% endif %}</td>
-            <td><a href="/admin/orders/order/{{ row.order.id }}/change/">Ochish</a></td>
+            <td><a href="/admin/orders/order/{{ row.order.id }}/change/">{% trans "Ochish" %}</a></td>
           </tr>
           {% empty %}
-          <tr><td colspan="8">Faol operatsiyalar yo'q</td></tr>
+          <tr><td colspan="8">{% trans "Faol operatsiyalar yo'q" %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -448,49 +449,49 @@
   </div>
 
   <div class="cc-section">
-    <h2>Dispatcher / Shafyor / Klient statistikasi va reytinglar</h2>
+    <h2>{% trans "Dispatcher / Shafyor / Klient statistikasi va reytinglar" %}</h2>
     <div class="cc-trend-grid">
       <div class="cc-list-card">
-        <p class="cc-trend-title">Dispatcherlar</p>
+        <p class="cc-trend-title">{% trans "Dispatcherlar" %}</p>
         {% for d in dispatcher_stats %}
           <div class="cc-kv">
             <span class="cc-kv-label">{{ d.first_name }} {{ d.last_name }}</span>
             <span class="cc-kv-value">Faol: {{ d.active_assignments }} | Jami: {{ d.assigned_count }}</span>
           </div>
         {% empty %}
-          <div class="cc-empty">Ma'lumot yo'q</div>
+          <div class="cc-empty">{% trans "Ma'lumot yo'q" %}</div>
         {% endfor %}
       </div>
       <div class="cc-list-card">
-        <p class="cc-trend-title">Shafyorlar</p>
+        <p class="cc-trend-title">{% trans "Shafyorlar" %}</p>
         {% for d in driver_stats %}
           <div class="cc-kv">
             <span class="cc-kv-label">{{ d.first_name }} {{ d.last_name }}</span>
             <span class="cc-kv-value">Faol: {{ d.active_orders }} | Reyting: {{ d.avg_rating|default:0|floatformat:2 }} ({{ d.rating_count }})</span>
           </div>
         {% empty %}
-          <div class="cc-empty">Ma'lumot yo'q</div>
+          <div class="cc-empty">{% trans "Ma'lumot yo'q" %}</div>
         {% endfor %}
       </div>
       <div class="cc-list-card">
-        <p class="cc-trend-title">Klientlar</p>
+        <p class="cc-trend-title">{% trans "Klientlar" %}</p>
         {% for c in client_stats %}
           <div class="cc-kv">
             <span class="cc-kv-label">{{ c.first_name }} {{ c.last_name }}</span>
             <span class="cc-kv-value">Faol: {{ c.active_orders }} | Reyting: {{ c.avg_rating|default:0|floatformat:2 }} ({{ c.rating_count }})</span>
           </div>
         {% empty %}
-          <div class="cc-empty">Ma'lumot yo'q</div>
+          <div class="cc-empty">{% trans "Ma'lumot yo'q" %}</div>
         {% endfor %}
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>7 kunlik trend</h2>
+    <h2>{% trans "7 kunlik trend" %}</h2>
     <div class="cc-trend-grid">
       <div class="cc-trend-card">
-        <p class="cc-trend-title">Yangi foydalanuvchilar</p>
+        <p class="cc-trend-title">{% trans "Yangi foydalanuvchilar" %}</p>
         {% for p in trend_points %}
         <div class="cc-trend-row">
           <div class="cc-trend-label">{{ p.label }}</div>
@@ -500,7 +501,7 @@
         {% endfor %}
       </div>
       <div class="cc-trend-card">
-        <p class="cc-trend-title">Buyurtmalar</p>
+        <p class="cc-trend-title">{% trans "Buyurtmalar" %}</p>
         {% for p in trend_points %}
         <div class="cc-trend-row">
           <div class="cc-trend-label">{{ p.label }}</div>
@@ -510,7 +511,7 @@
         {% endfor %}
       </div>
       <div class="cc-trend-card">
-        <p class="cc-trend-title">Muvaffaqiyatli to'lovlar</p>
+        <p class="cc-trend-title">{% trans "Muvaffaqiyatli to'lovlar" %}</p>
         {% for p in trend_points %}
         <div class="cc-trend-row">
           <div class="cc-trend-label">{{ p.label }}</div>
@@ -523,10 +524,10 @@
   </div>
 
   <div class="cc-section">
-    <h2>Operatsion queue</h2>
+    <h2>{% trans "Operatsion queue" %}</h2>
     <div class="cc-trend-grid">
       <div class="cc-list-card">
-        <p class="cc-trend-title">Muammoli buyurtmalar (oxirgilari)</p>
+        <p class="cc-trend-title">{% trans "Muammoli buyurtmalar (oxirgilari)" %}</p>
         {% for order in recent_problem_orders %}
           <div class="cc-list-item">
             <div>
@@ -536,11 +537,11 @@
             <span class="cc-pill cc-pill-danger">{{ order.status.code }}</span>
           </div>
         {% empty %}
-          <div class="cc-empty">Hozircha muammoli buyurtma yo'q</div>
+          <div class="cc-empty">{% trans "Hozircha muammoli buyurtma yo'q" %}</div>
         {% endfor %}
       </div>
       <div class="cc-list-card">
-        <p class="cc-trend-title">Kutilayotgan haydovchi verifikatsiyasi</p>
+        <p class="cc-trend-title">{% trans "Kutilayotgan haydovchi verifikatsiyasi" %}</p>
         {% for driver in pending_driver_reviews %}
           <div class="cc-list-item">
             <div>
@@ -549,68 +550,68 @@
               </a>
               <div style="font-size:11px; color:#64748b;">{{ driver.phone }}</div>
             </div>
-            <span class="cc-pill cc-pill-warn">Kutilmoqda</span>
+            <span class="cc-pill cc-pill-warn">{% trans "Kutilmoqda" %}</span>
           </div>
         {% empty %}
-          <div class="cc-empty">Kutilayotgan haydovchilar yo'q</div>
+          <div class="cc-empty">{% trans "Kutilayotgan haydovchilar yo'q" %}</div>
         {% endfor %}
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Qo'shimcha boshqaruv bloklari</h2>
+    <h2>{% trans "Qo'shimcha boshqaruv bloklari" %}</h2>
     <div class="cc-trend-grid">
       <div class="cc-list-card">
-        <p class="cc-trend-title">Moliya nazorati</p>
-        <div class="cc-kv"><span class="cc-kv-label">Bugungi tushum</span><span class="cc-kv-value">{{ finance_snapshot.completed_today_amount|floatformat:0 }} so'm</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Haftalik tushum</span><span class="cc-kv-value">{{ finance_snapshot.completed_week_amount|floatformat:0 }} so'm</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Pending to'lovlar</span><span class="cc-kv-value">{{ finance_snapshot.pending_count }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Refund qilingan</span><span class="cc-kv-value">{{ finance_snapshot.refunded_count }}</span></div>
+        <p class="cc-trend-title">{% trans "Moliya nazorati" %}</p>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Bugungi tushum" %}</span><span class="cc-kv-value">{{ finance_snapshot.completed_today_amount|floatformat:0 }} so'm</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Haftalik tushum" %}</span><span class="cc-kv-value">{{ finance_snapshot.completed_week_amount|floatformat:0 }} so'm</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Pending to'lovlar" %}</span><span class="cc-kv-value">{{ finance_snapshot.pending_count }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Refund qilingan" %}</span><span class="cc-kv-value">{{ finance_snapshot.refunded_count }}</span></div>
       </div>
       <div class="cc-list-card">
-        <p class="cc-trend-title">Support / Aloqa nazorati</p>
-        <div class="cc-kv"><span class="cc-kv-label">O'qilmagan xabarlar</span><span class="cc-kv-value">{{ communication_snapshot.unread_messages }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">O'qilmagan notification</span><span class="cc-kv-value">{{ communication_snapshot.unread_notifications }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Bugungi xabarlar</span><span class="cc-kv-value">{{ communication_snapshot.messages_today }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Bugungi notification</span><span class="cc-kv-value">{{ communication_snapshot.notifications_today }}</span></div>
+        <p class="cc-trend-title">{% trans "Support / Aloqa nazorati" %}</p>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "O'qilmagan xabarlar" %}</span><span class="cc-kv-value">{{ communication_snapshot.unread_messages }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "O'qilmagan notification" %}</span><span class="cc-kv-value">{{ communication_snapshot.unread_notifications }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Bugungi xabarlar" %}</span><span class="cc-kv-value">{{ communication_snapshot.messages_today }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Bugungi notification" %}</span><span class="cc-kv-value">{{ communication_snapshot.notifications_today }}</span></div>
       </div>
       <div class="cc-list-card">
-        <p class="cc-trend-title">Moderatsiya navbati</p>
-        <div class="cc-kv"><span class="cc-kv-label">Haydovchi verifikatsiyasi</span><span class="cc-kv-value">{{ moderation_queue.driver_verification_pending }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Transport verifikatsiyasi</span><span class="cc-kv-value">{{ moderation_queue.vehicle_verification_pending }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Ochiq bid muzokara</span><span class="cc-kv-value">{{ moderation_queue.open_bid_negotiations }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Kutilayotgan jalobalar</span><span class="cc-kv-value">{{ moderation_queue.pending_complaints }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Jalobalar (ko'rib chiqilmoqda)</span><span class="cc-kv-value">{{ moderation_queue.complaints_in_review }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Trial o'chirilgan akkauntlar</span><span class="cc-kv-value">{{ moderation_queue.trial_disabled_accounts }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Trial tugagan akkauntlar</span><span class="cc-kv-value">{{ moderation_queue.trial_exhausted_accounts }}</span></div>
-        <div class="cc-kv"><span class="cc-kv-label">Qurilma trial bog'lanishlari</span><span class="cc-kv-value">{{ moderation_queue.trial_device_grants }}</span></div>
+        <p class="cc-trend-title">{% trans "Moderatsiya navbati" %}</p>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Haydovchi verifikatsiyasi" %}</span><span class="cc-kv-value">{{ moderation_queue.driver_verification_pending }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Transport verifikatsiyasi" %}</span><span class="cc-kv-value">{{ moderation_queue.vehicle_verification_pending }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Ochiq bid muzokara" %}</span><span class="cc-kv-value">{{ moderation_queue.open_bid_negotiations }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Kutilayotgan jalobalar" %}</span><span class="cc-kv-value">{{ moderation_queue.pending_complaints }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Jalobalar (ko'rib chiqilmoqda)" %}</span><span class="cc-kv-value">{{ moderation_queue.complaints_in_review }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Trial o'chirilgan akkauntlar" %}</span><span class="cc-kv-value">{{ moderation_queue.trial_disabled_accounts }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Trial tugagan akkauntlar" %}</span><span class="cc-kv-value">{{ moderation_queue.trial_exhausted_accounts }}</span></div>
+        <div class="cc-kv"><span class="cc-kv-label">{% trans "Qurilma trial bog'lanishlari" %}</span><span class="cc-kv-value">{{ moderation_queue.trial_device_grants }}</span></div>
       </div>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Tezkor amallar</h2>
+    <h2>{% trans "Tezkor amallar" %}</h2>
     <div class="cc-links">
       {% for item in control_panel_links %}
         <a href="{{ item.url }}" class="cc-link {{ item.kind }}">{{ item.title }}</a>
       {% endfor %}
-      <a href="/admin/orders/order/?status__code__exact=pending" class="cc-link">Pending buyurtmalar</a>
-      <a href="/admin/orders/order/?driver__isnull__exact=1" class="cc-link">Haydovchisiz buyurtmalar</a>
-      <a href="/admin/payments/payment/?payment_status__exact=pending" class="cc-link">Pending to'lovlar</a>
-      <a href="/admin/chats/message/?is_read__exact=0" class="cc-link">O'qilmagan xabarlar</a>
-      <a href="/admin/notifications/notification/?is_read__exact=0" class="cc-link">O'qilmagan notification</a>
-      <a href="/admin/vehicles/vehicle/?is_verified__exact=0" class="cc-link">Tasdiqlanmagan transportlar</a>
-      <a href="/admin/vehicle-verification/" class="cc-link success">Transport verifikatsiyasi</a>
-      <a href="/admin/driver-verification/" class="cc-link success">Haydovchi verifikatsiyasi</a>
-      <a href="/admin/ratings/complaint/?status__exact=pending" class="cc-link">Kutilayotgan jalobalar</a>
-      <a href="/admin/subscriptions/marketplacetrialaccount/?trial_disabled__exact=1" class="cc-link">Trial o'chirilgan</a>
-      <a href="/admin/subscriptions/trialdevicegrant/" class="cc-link">Qurilma trial ro'yxati</a>
+      <a href="/admin/orders/order/?status__code__exact=pending" class="cc-link">{% trans "Pending buyurtmalar" %}</a>
+      <a href="/admin/orders/order/?driver__isnull__exact=1" class="cc-link">{% trans "Haydovchisiz buyurtmalar" %}</a>
+      <a href="/admin/payments/payment/?payment_status__exact=pending" class="cc-link">{% trans "Pending to'lovlar" %}</a>
+      <a href="/admin/chats/message/?is_read__exact=0" class="cc-link">{% trans "O'qilmagan xabarlar" %}</a>
+      <a href="/admin/notifications/notification/?is_read__exact=0" class="cc-link">{% trans "O'qilmagan notification" %}</a>
+      <a href="/admin/vehicles/vehicle/?is_verified__exact=0" class="cc-link">{% trans "Tasdiqlanmagan transportlar" %}</a>
+      <a href="/admin/vehicle-verification/" class="cc-link success">{% trans "Transport verifikatsiyasi" %}</a>
+      <a href="/admin/driver-verification/" class="cc-link success">{% trans "Haydovchi verifikatsiyasi" %}</a>
+      <a href="/admin/ratings/complaint/?status__exact=pending" class="cc-link">{% trans "Kutilayotgan jalobalar" %}</a>
+      <a href="/admin/subscriptions/marketplacetrialaccount/?trial_disabled__exact=1" class="cc-link">{% trans "Trial o'chirilgan" %}</a>
+      <a href="/admin/subscriptions/trialdevicegrant/" class="cc-link">{% trans "Qurilma trial ro'yxati" %}</a>
     </div>
   </div>
 
   <div class="cc-section">
-    <h2>Modullar</h2>
+    <h2>{% trans "Modullar" %}</h2>
     <div class="cc-apps">
       {% for app in app_list %}
       <div class="cc-app">
@@ -619,8 +620,8 @@
         <div class="cc-model">
           <a href="{{ model.admin_url }}">{{ model.name }}</a>
           <div class="cc-model-links">
-            {% if model.add_url %}<a href="{{ model.add_url }}">Qo'shish</a>{% endif %}
-            {% if model.admin_url %}<a href="{{ model.admin_url }}">Boshqarish</a>{% endif %}
+            {% if model.add_url %}<a href="{{ model.add_url }}">{% trans "Qo'shish" %}</a>{% endif %}
+            {% if model.admin_url %}<a href="{{ model.admin_url }}">{% trans "Boshqarish" %}</a>{% endif %}
           </div>
         </div>
         {% endfor %}

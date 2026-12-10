@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.locations.models import City
 
@@ -59,8 +60,8 @@ class Advertisement(models.Model):
 
     class Meta:
         db_table = 'advertisements'
-        verbose_name = 'Advertisement'
-        verbose_name_plural = 'Advertisements'
+        verbose_name = _('Advertisement')
+        verbose_name_plural = _('Advertisements')
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['client', 'is_closed', 'created_at']),
@@ -81,8 +82,8 @@ class AdvertisementExecution(models.Model):
 
     class Meta:
         db_table = 'advertisement_executions'
-        verbose_name = 'Advertisement Execution'
-        verbose_name_plural = 'Advertisement Executions'
+        verbose_name = _('Advertisement execution')
+        verbose_name_plural = _('Advertisement executions')
         unique_together = ['advertisement', 'driver']
 
     def __str__(self):
@@ -96,8 +97,8 @@ class FavoriteAdvertisement(models.Model):
 
     class Meta:
         db_table = 'favorite_advertisements'
-        verbose_name = 'Favorite Advertisement'
-        verbose_name_plural = 'Favorite Advertisements'
+        verbose_name = _('Favorite advertisement')
+        verbose_name_plural = _('Favorite advertisements')
         unique_together = ['user', 'advertisement']
         ordering = ['-created_at']
 
@@ -122,8 +123,8 @@ class SavedSearch(models.Model):
 
     class Meta:
         db_table = 'saved_searches'
-        verbose_name = 'Saved Search'
-        verbose_name_plural = 'Saved Searches'
+        verbose_name = _('Saved search')
+        verbose_name_plural = _('Saved searches')
         ordering = ['-updated_at']
 
     def __str__(self):

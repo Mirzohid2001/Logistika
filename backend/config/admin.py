@@ -7,6 +7,8 @@ from django.db.models import Count, Sum, Avg, Q, F
 from django.template.response import TemplateResponse
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from datetime import timedelta
 import csv
 from io import BytesIO
@@ -27,46 +29,54 @@ from apps.ratings.models import Rating, Complaint
 from apps.subscriptions.models import MarketplaceTrialAccount, TrialDeviceGrant
 from apps.dispatcher.models import DispatcherAssignment
 from rest_framework_simplejwt.tokens import AccessToken
+from config.admin_i18n import apply_model_meta_i18n, translate_admin_label
 
 
 class CustomAdminSite(AdminSite):
-    site_header = "Logistika Admin Panel"
-    site_title = "Logistika Admin"
-    index_title = "Boshqaruv paneli"
+    site_header = _lazy("Logistika Admin Panel")
+    site_title = _lazy("Logistika Admin")
+    index_title = _lazy("Control panel")
 
     def _sync_default_registry(self):
         """
         App admin.py fayllarining ko'pchiligi default admin.site ga register bo'ladi.
         Custom admin panelda ham hammasi ko'rinishi uchun registry ni sinxron qilamiz.
         """
-        if admin.site is self:
-            return
-        for model, model_admin in admin.site._registry.items():
-            if model not in self._registry:
-                self._registry[model] = model_admin
+        if admin.site is not self:
+            for model, model_admin in admin.site._registry.items():
+                if model not in self._registry:
+                    self._registry[model] = model_admin
+        # Ensure Meta labels are gettext-backed so RU/UZ/EN switch is consistent
+        # on both the sidebar and model pages.
+        apply_model_meta_i18n(list(self._registry.keys()))
 
     def each_context(self, request):
         self._sync_default_registry()
         context = super().each_context(request)
         context["control_panel_links"] = [
-            {"title": "To'liq statistikalar", "url": "/admin/statistics/", "kind": "primary"},
-            {"title": "Operations Intelligence", "url": "/admin/operations/", "kind": "primary"},
-            {"title": "Haydovchi verifikatsiyasi", "url": "/admin/driver-verification/", "kind": "success"},
-            {"title": "Transport verifikatsiyasi", "url": "/admin/vehicle-verification/", "kind": "success"},
-            {"title": "Jalobalar navbati", "url": "/admin/ratings/complaint/?status__exact=pending", "kind": "warning"},
-            {"title": "Trial monitoring", "url": "/admin/subscriptions/marketplacetrialaccount/", "kind": "warning"},
-            {"title": "Buyurtmalar", "url": "/admin/orders/order/", "kind": "default"},
-            {"title": "To'lovlar", "url": "/admin/payments/payment/", "kind": "default"},
-            {"title": "Xizmat to'lovi sozlamalari", "url": "/admin/payments/ordercompletionfeesettings/1/change/", "kind": "warning"},
-            {"title": "Kutilayotgan xizmat to'lovlari", "url": "/admin/payments/ordercompletionfee/?status__exact=pending", "kind": "warning"},
-            {"title": "Foydalanuvchilar", "url": "/admin/users/user/", "kind": "default"},
-            {"title": "Chatlar", "url": "/admin/chats/chat/", "kind": "default"},
+            {"title": _("Full statistics"), "url": "/admin/statistics/", "kind": "primary"},
+            {"title": _("Operations Intelligence"), "url": "/admin/operations/", "kind": "primary"},
+            {"title": _("Driver verification"), "url": "/admin/driver-verification/", "kind": "success"},
+            {"title": _("Vehicle verification"), "url": "/admin/vehicle-verification/", "kind": "success"},
+            {"title": _("Complaints queue"), "url": "/admin/ratings/complaint/?status__exact=pending", "kind": "warning"},
+            {"title": _("Trial monitoring"), "url": "/admin/subscriptions/marketplacetrialaccount/", "kind": "warning"},
+            {"title": _("Orders"), "url": "/admin/orders/order/", "kind": "default"},
+            {"title": _("Payments"), "url": "/admin/payments/payment/", "kind": "default"},
+            {"title": _("Service fee settings"), "url": "/admin/payments/ordercompletionfeesettings/1/change/", "kind": "warning"},
+            {"title": _("Pending service fees"), "url": "/admin/payments/ordercompletionfee/?status__exact=pending", "kind": "warning"},
+            {"title": _("Users"), "url": "/admin/users/user/", "kind": "default"},
+            {"title": _("Chats"), "url": "/admin/chats/chat/", "kind": "default"},
         ]
         return context
 
     def get_app_list(self, request, app_label=None):
         self._sync_default_registry()
-        return super().get_app_list(request, app_label=app_label)
+        app_list = super().get_app_list(request, app_label=app_label)
+        for app in app_list:
+            app['name'] = translate_admin_label(app['name'])
+            for model in app.get('models', []):
+                model['name'] = translate_admin_label(model['name'])
+        return app_list
 
     def _get_filtered_active_orders(self, request):
         status_filter = (request.GET.get('status') or '').strip()

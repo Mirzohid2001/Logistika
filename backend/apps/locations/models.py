@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Country(models.Model):
@@ -9,8 +10,8 @@ class Country(models.Model):
 
     class Meta:
         db_table = 'countries'
-        verbose_name = 'Country'
-        verbose_name_plural = 'Countries'
+        verbose_name = _('Country')
+        verbose_name_plural = _('Countries')
         ordering = ['name_ru']
 
     def __str__(self):
@@ -27,8 +28,8 @@ class City(models.Model):
 
     class Meta:
         db_table = 'cities'
-        verbose_name = 'City'
-        verbose_name_plural = 'Cities'
+        verbose_name = _('City')
+        verbose_name_plural = _('Cities')
         ordering = ['name_ru']
         unique_together = ['country', 'name_ru']
 

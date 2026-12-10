@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.orders.models import Order
 from apps.advertisements.models import Advertisement
@@ -56,8 +57,8 @@ class Notification(models.Model):
 
     class Meta:
         db_table = 'notifications'
-        verbose_name = 'Notification'
-        verbose_name_plural = 'Notifications'
+        verbose_name = _('Notification')
+        verbose_name_plural = _('Notifications')
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['user', 'is_read']),

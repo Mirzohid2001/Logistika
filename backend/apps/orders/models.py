@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal, InvalidOperation
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 from apps.advertisements.models import Advertisement
 
@@ -13,18 +14,26 @@ class OrderStatus(models.Model):
 
     class Meta:
         db_table = 'order_statuses'
-        verbose_name = 'Order Status'
-        verbose_name_plural = 'Order Statuses'
+        verbose_name = _('Order status')
+        verbose_name_plural = _('Order statuses')
 
     def __str__(self):
         return self.name_ru
 
 
 class Order(models.Model):
-    advertisement = models.ForeignKey(Advertisement, on_delete=models.CASCADE, related_name='orders')
-    driver = models.ForeignKey(User, on_delete=models.CASCADE, related_name='driver_orders')
-    client = models.ForeignKey(User, on_delete=models.CASCADE, related_name='client_orders')
-    status = models.ForeignKey(OrderStatus, on_delete=models.PROTECT, related_name='orders')
+    advertisement = models.ForeignKey(
+        Advertisement, on_delete=models.CASCADE, related_name='orders', verbose_name=_('Advertisement')
+    )
+    driver = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='driver_orders', verbose_name=_('Driver')
+    )
+    client = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='client_orders', verbose_name=_('Client')
+    )
+    status = models.ForeignKey(
+        OrderStatus, on_delete=models.PROTECT, related_name='orders', verbose_name=_('Status')
+    )
     agreed_amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -83,8 +92,8 @@ class Order(models.Model):
 
     class Meta:
         db_table = 'orders'
-        verbose_name = 'Order'
-        verbose_name_plural = 'Orders'
+        verbose_name = _('Order')
+        verbose_name_plural = _('Orders')
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['client', 'created_at']),
@@ -216,8 +225,8 @@ class OrderLocationTrack(models.Model):
 
     class Meta:
         db_table = 'order_location_tracks'
-        verbose_name = 'Order Location Track'
-        verbose_name_plural = 'Order Location Tracks'
+        verbose_name = _('Order location track')
+        verbose_name_plural = _('Order location tracks')
         ordering = ['-timestamp']
         indexes = [
             models.Index(fields=['order', 'timestamp']),
@@ -288,8 +297,8 @@ class OrderProofOfDelivery(models.Model):
 
     class Meta:
         db_table = 'order_proof_of_delivery'
-        verbose_name = 'Order Proof Of Delivery'
-        verbose_name_plural = 'Order Proof Of Deliveries'
+        verbose_name = _('Order proof of delivery')
+        verbose_name_plural = _('Order proofs of delivery')
         ordering = ['-delivered_at']
 
     def __str__(self):
@@ -317,8 +326,8 @@ class OrderReturnQuality(models.Model):
 
     class Meta:
         db_table = 'order_return_quality'
-        verbose_name = 'Order Return Quality'
-        verbose_name_plural = 'Order Return Qualities'
+        verbose_name = _('Order return quality')
+        verbose_name_plural = _('Order return qualities')
         ordering = ['-classified_at']
 
     def __str__(self):
@@ -337,8 +346,8 @@ class OrderTrackingShareLink(models.Model):
 
     class Meta:
         db_table = 'order_tracking_share_links'
-        verbose_name = 'Order Tracking Share Link'
-        verbose_name_plural = 'Order Tracking Share Links'
+        verbose_name = _('Order tracking share link')
+        verbose_name_plural = _('Order tracking share links')
         ordering = ['-created_at']
 
     def __str__(self):

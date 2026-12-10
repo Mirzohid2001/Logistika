@@ -174,6 +174,7 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.gzip.GZipMiddleware',  # Response compression
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'apps.common.middleware.RequestValidationMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -194,6 +195,7 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
+                'django.template.context_processors.i18n',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
             ],
@@ -246,10 +248,17 @@ USE_I18N = True
 USE_TZ = True
 
 LANGUAGES = [
-    ('ru', 'Russian'),
+    ('ru', 'Русский'),
+    ('uz', "Oʻzbekcha"),
     ('en', 'English'),
-    ('uz', 'Uzbek'),
 ]
+
+LOCALE_PATHS = [
+    BASE_DIR / 'locale',
+]
+
+LANGUAGE_COOKIE_NAME = 'logivo_admin_language'
+LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'

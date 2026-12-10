@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class UserManager(BaseUserManager):
@@ -78,8 +79,8 @@ class User(AbstractUser):
 
     class Meta:
         db_table = 'users'
-        verbose_name = 'User'
-        verbose_name_plural = 'Users'
+        verbose_name = _('User')
+        verbose_name_plural = _('Users')
         indexes = [
             models.Index(fields=['phone']),  # Already unique, but explicit index for lookups
             models.Index(fields=['is_driver', 'is_verified']),
@@ -131,8 +132,8 @@ class DriverDocument(models.Model):
 
     class Meta:
         db_table = 'driver_documents'
-        verbose_name = 'Driver Document'
-        verbose_name_plural = 'Driver Documents'
+        verbose_name = _('Driver document')
+        verbose_name_plural = _('Driver documents')
         ordering = ['expires_at']
         indexes = [
             models.Index(fields=['user', 'document_type']),

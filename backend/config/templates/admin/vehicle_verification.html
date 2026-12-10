@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extrastyle %}
@@ -59,7 +60,7 @@
 
 {% block content %}
 <h1>{{ title }}</h1>
-<p>Ko'rib chiqish kutilayotgan transport vositalari</p>
+<p>{% trans "Ko'rib chiqish kutilayotgan transport vositalari" %}</p>
 
 <div class="vehicles-container">
     {% for item in vehicles %}
@@ -71,7 +72,7 @@
                 <p>Haydovchi: {{ item.driver.first_name }} {{ item.driver.last_name }} ({{ item.driver.phone }})</p>
                 <p>Yuk: {{ item.vehicle.load_capacity }} kg · Hajm: {{ item.vehicle.cargo_volume }} m³</p>
             </div>
-            <span class="status-badge">Ko'rib chiqilmoqda</span>
+            <span class="status-badge">{% trans "Ko'rib chiqilmoqda" %}</span>
         </div>
 
         <div class="documents-section">
@@ -83,29 +84,29 @@
                 {% endfor %}
             </div>
             {% else %}
-            <p style="color: #999; font-style: italic;">Hujjat rasmlari yo'q</p>
+            <p style="color: #999; font-style: italic;">{% trans "Hujjat rasmlari yo'q" %}</p>
             {% endif %}
         </div>
 
         <div class="action-buttons">
-            <a href="/admin/vehicles/vehicle/{{ item.vehicle.id }}/change/" class="btn btn-view" target="_blank">Batafsil</a>
+            <a href="/admin/vehicles/vehicle/{{ item.vehicle.id }}/change/" class="btn btn-view" target="_blank">{% trans "Batafsil" %}</a>
             <form method="post" action="/admin/vehicle-verification/" style="display: inline;">
                 {% csrf_token %}
                 <input type="hidden" name="vehicle_id" value="{{ item.vehicle.id }}">
                 <input type="hidden" name="action" value="approve">
-                <button type="submit" class="btn btn-verify" onclick="return confirm('{{ item.vehicle.number }} ni tasdiqlashni xohlaysizmi?');">Tasdiqlash</button>
+                <button type="submit" class="btn btn-verify" onclick="return confirm('{{ item.vehicle.number }} ni tasdiqlashni xohlaysizmi?');">{% trans "Tasdiqlash" %}</button>
             </form>
             <form method="post" action="/admin/vehicle-verification/" style="display: inline;">
                 {% csrf_token %}
                 <input type="hidden" name="vehicle_id" value="{{ item.vehicle.id }}">
                 <input type="hidden" name="action" value="reject">
-                <button type="submit" class="btn btn-reject" onclick="return confirm('Rad etishni xohlaysizmi?');">Rad etish</button>
+                <button type="submit" class="btn btn-reject" onclick="return confirm('Rad etishni xohlaysizmi?');">{% trans "Rad etish" %}</button>
             </form>
         </div>
     </div>
     {% empty %}
     <div class="vehicle-card">
-        <p>Tasdiqlash kerak bo'lgan transport yo'q</p>
+        <p>{% trans "Tasdiqlash kerak bo'lgan transport yo'q" %}</p>
     </div>
     {% endfor %}
 </div>

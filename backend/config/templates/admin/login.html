@@ -1,0 +1,39 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .admin-lang-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13px;
+  }
+  .admin-lang-bar select {
+    min-width: 130px;
+    padding: 4px 8px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<form action="{% url 'set_language' %}" method="post" class="admin-lang-bar">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <label for="admin-login-language">{% translate 'Language' %}</label>
+  <select name="language" id="admin-login-language" onchange="this.form.submit()">
+    {% get_current_language as LANGUAGE_CODE %}
+    {% get_available_languages as LANGUAGES %}
+    {% get_language_info_list for LANGUAGES as languages %}
+    {% for language in languages %}
+      <option value="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>
+        {{ language.name_local }}
+      </option>
+    {% endfor %}
+  </select>
+</form>
+{{ block.super }}
+{% endblock %}
